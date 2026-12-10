@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HOLOMORPH — Complex Domain Coloring &amp; Riemann Sphere Studio</title>
+<style>
+  :root {
+    --bg: #05060b;
+    --panel: rgba(10, 12, 22, 0.78);
+    --border: rgba(255, 255, 255, 0.11);
+    --text: #eef1fa;
+    --muted: #8f9bb8;
+    --accent: #f3c46b;
+    --cyan: #6ce9f0;
+    --violet: #c084fc;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas#stage {
+    position: fixed; inset: 0; width: 100vw; height: 100vh; display: block;
+    cursor: grab;
+  }
+  canvas#stage:active { cursor: grabbing; }
+
+  .topbar {
+    position: fixed; top: 14px; left: 16px; right: 16px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    pointer-events: none; transition: opacity 0.28s ease;
+  }
+  .topbar-group {
+    display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+    background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px;
+    pointer-events: auto; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 9px; padding: 0 6px 0 4px;
+    border-right: 1px solid var(--border); margin-right: 2px;
+  }
+  .brand-orb {
+    width: 11px; height: 11px; border-radius: 50%;
+    background: conic-gradient(from 0deg, #ff5f6d, #f3c46b, #56f0b0, #6ce9f0, #c084fc, #ff5f6d);
+    box-shadow: 0 0 12px rgba(108, 233, 240, 0.7);
+  }
+  .brand-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.16em; color: #fff;
+  }
+  .brand-sub {
+    font-size: 9.5px; letter-spacing: 0.09em; color: var(--muted); display: block;
+  }
+  .offline-badge {
+    font-size: 9.5px; font-weight: 600; letter-spacing: 0.08em;
+    color: #7ee8b7; background: rgba(126, 232, 183, 0.11);
+    border: 1px solid rgba(126, 232, 183, 0.26);
+    padding: 3px 8px; border-radius: 999px;
+  }
+
+  .btn {
+    appearance: none; border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-size: 11.5px; font-weight: 500;
+    padding: 5px 10px; border-radius: 999px; cursor: pointer;
+    transition: all 0.18s ease; white-space: nowrap;
+  }
+  .btn:hover { color: #fff; background: rgba(255, 255, 255, 0.07); }
+  .btn.active {
+    color: #fff; background: rgba(108, 233, 240, 0.17);
+    border-color: rgba(108, 233, 240, 0.5);
+    box-shadow: 0 0 14px rgba(108, 233, 240, 0.22);
+  }
+  .btn.outline { border-color: var(--border); color: var(--text); }
+  .btn.outline:hover { border-color: rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.08); }
+  .btn.audio-on {
+    color: #7ee8b7; border-color: rgba(126, 232, 183, 0.45);
+    background: rgba(126, 232, 183, 0.13);
+  }
+
+  .hint-pill {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 15;
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(8, 10, 19, 0.68); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 999px;
+    padding: 5px 14px; font-size: 11px; color: #c7d1e8; pointer-events: none;
+    transition: opacity 0.28s ease; white-space: nowrap;
+  }
+  .hint-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+  }
+
+  .panel {
+    position: fixed; left: 16px; bottom: 16px; z-index: 20; width: 316px;
+    background: var(--panel); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55); transition: opacity 0.28s ease;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .panel-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.13em; color: #dbe2f4;
+  }
+  .panel-formula {
+    font-size: 10.5px; color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .slider-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px;
+  }
+  .ctrl label {
+    display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .ctrl label span {
+    color: #eef1fa; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .ctrl input[type="range"] {
+    width: 100%; accent-color: var(--cyan); cursor: pointer; height: 4px;
+  }
+
+  .action-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 11px;
+  }
+  .mini-btn {
+    appearance: none; background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border); color: var(--text);
+    font-size: 11px; font-weight: 500; padding: 6px 8px; border-radius: 8px;
+    cursor: pointer; transition: all 0.16s ease;
+  }
+  .mini-btn:hover { background: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.24); }
+  .mini-btn.active {
+    background: rgba(192, 132, 252, 0.22); border-color: rgba(192, 132, 252, 0.6); color: #fff;
+  }
+
+  .checks-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;
+    padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .toggle-check {
+    display: flex; align-items: center; gap: 6px; font-size: 11px; color: #cdd6ec; cursor: pointer;
+  }
+  .toggle-check input { accent-color: var(--cyan); cursor: pointer; }
+
+  .stats-badge {
+    position: fixed; right: 16px; bottom: 16px; z-index: 20;
+    background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 12px; padding: 9px 13px;
+    text-align: right; transition: opacity 0.28s ease; pointer-events: none;
+  }
+  .stats-top {
+    font-size: 11.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #eef1fa;
+  }
+  .stats-top .gold { color: var(--accent); }
+  .stats-top .cyan { color: var(--cyan); }
+  .stats-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+  body.hud-hidden .topbar,
+  body.hud-hidden .hint-pill,
+  body.hud-hidden .panel,
+  body.hud-hidden .stats-badge {
+    opacity: 0; pointer-events: none;
+  }
+  .hud-restore {
+    position: fixed; top: 14px; right: 16px; z-index: 30; display: none;
+  }
+  body.hud-hidden .hud-restore { display: inline-block; }
+
+  @media (max-width: 980px) {
+    .hint-pill, .brand-sub, .offline-badge { display: none; }
+    .panel { width: 274px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div class="topbar">
+  <div class="topbar-group">
+    <div class="brand">
+      <div class="brand-orb"></div>
+      <div>
+        <div class="brand-title">HOLOMORPH</div>
+        <span class="brand-sub">COMPLEX DOMAIN &amp; RIEMANN SPHERE</span>
+      </div>
+    </div>
+    <span class="offline-badge">0-DEP OFFLINE</span>
+    <button class="btn active" data-preset="mobius">Möbius</button>
+    <button class="btn" data-preset="zeta">Riemann ζ(s)</button>
+    <button class="btn" data-preset="essential">Essential</button>
+    <button class="btn" data-preset="elliptic">Cathedral</button>
+    <button class="btn" data-preset="julia">Julia</button>
+  </div>
+  <div class="topbar-group">
+    <button class="btn outline" id="btnAudio">Prism Audio</button>
+    <button class="btn outline" id="btnPng">PNG</button>
+    <button class="btn outline" id="btnHud" title="Gallery Mode — Hide HUD (H)">☰</button>
+  </div>
+</div>
+
+<button class="btn outline hud-restore" id="btnHudRestore">Show HUD (H)</button>
+
+<div class="hint-pill" id="hintPill">
+  <span class="hint-dot"></span>
+  <span>Drag ○ zeroes &amp; × poles to warp conformal space · Scroll to zoom · Toggle 3D Riemann Sphere ℂ̂</span>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">ANALYTIC FUNCTION f(z)</span>
+    <span class="panel-formula" id="formulaReadout">∏(z-zₖ)/∏(z-pⱼ)</span>
+  </div>
+
+  <div class="slider-grid">
+    <div class="ctrl">
+      <label>Conformal Grid <span id="valGrid">0.72</span></label>
+      <input type="range" id="slGrid" min="0.00" max="1.00" step="0.02" value="0.72">
+    </div>
+    <div class="ctrl">
+      <label>3D Relief <span id="valRelief">0.85</span></label>
+      <input type="range" id="slRelief" min="0.00" max="1.60" step="0.05" value="0.85">
+    </div>
+    <div class="ctrl">
+      <label>Phase Shift <span id="valPhase">0°</span></label>
+      <input type="range" id="slPhase" min="0" max="360" step="2" value="0">
+    </div>
+    <div class="ctrl">
+      <label>Harmonic Flow <span id="valSpeed">0.55</span></label>
+      <input type="range" id="slSpeed" min="0.00" max="1.50" step="0.05" value="0.55">
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button class="mini-btn" id="btnSphere">3D Riemann Sphere</button>
+    <button class="mini-btn" id="btnResetView">Reset View</button>
+  </div>
+
+  <div class="checks-grid">
+    <label class="toggle-check"><input type="checkbox" id="chkContours" checked> Log|f(z)| Rings</label>
+    <label class="toggle-check"><input type="checkbox" id="chkHandles" checked> Show Zeroes/Poles</label>
+  </div>
+</div>
+
+<div class="stats-badge">
+  <div class="stats-top">
+    <span class="cyan" id="statZ">z = 0.00 + 0.00i</span> · <span class="gold" id="statW">|f(z)| = 1.00</span>
+  </div>
+  <div class="stats-sub">Cauchy–Riemann Conformal Map · Space Pause · H Gallery Mode</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  // Offscreen render buffer (crisp, fast 60fps across all 5 presets + 3D Riemann Sphere)
+  const RW = 384;
+  const RH = 240;
+  const off = document.createElement('canvas');
+  off.width = RW; off.height = RH;
+  const offCtx = off.getContext('2d');
+  const imgData = offCtx.createImageData(RW, RH);
+  const px = imgData.data;
+
+  // Height buffer for instant 2-tap 3D conformal relief normal-mapping!
+  const HBUF = new Float32Array(RW * RH);
+  const RBUF = new Float32Array(RW * RH);
+  const GBUF = new Float32Array(RW * RH);
+  const BBUF = new Float32Array(RW * RH);
+
+  let W = window.innerWidth, H = window.innerHeight;
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W; canvas.height = H;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Precompute Euler-accelerated Borwein/Knopp weights for globally convergent Riemann Zeta ζ(s)!
+  const ZETA_N = 20;
+  const ZETA_W = new Float64Array(ZETA_N);
+  const ZETA_LOG = new Float64Array(ZETA_N);
+  {
+    const binom = (n, k) => {
+      let r = 1;
+      for (let i = 1; i <= k; i++) r = r * (n - i + 1) / i;
+      return r;
+    };
+    for (let k = 0; k < ZETA_N; k++) {
+      ZETA_LOG[k] = Math.log(k + 1);
+      let sum = 0;
+      for (let n = k; n < ZETA_N; n++) {
+        sum += binom(n, k) / Math.pow(2, n + 1);
+      }
+      ZETA_W[k] = (k % 2 === 0 ? 1 : -1) * sum;
+    }
+  }
+
+  // Interactive zeroes (type 1) and poles (type -1) for Möbius Starburst
+  const baseHandles = [
+    { re:  1.18, im:  0.58, type:  1, orbitR: 0.14, freq:  0.75, ph: 0.0 },
+    { re: -1.18, im:  0.56, type:  1, orbitR: 0.14, freq: -0.70, ph: 1.4 },
+    { re:  0.04, im: -0.96, type:  1, orbitR: 0.14, freq:  0.85, ph: 2.6 },
+    { re: -0.95, im: -0.68, type:  1, orbitR: 0.12, freq: -0.65, ph: 4.1 },
+    { re: -0.46, im: -0.16, type: -1, orbitR: 0.12, freq: -0.95, ph: 0.8 },
+    { re:  0.62, im: -0.46, type: -1, orbitR: 0.12, freq:  0.78, ph: 3.7 },
+    { re: -0.08, im:  0.66, type: -1, orbitR: 0.13, freq: -0.82, ph: 4.9 },
+    { re:  1.35, im: -0.52, type: -1, orbitR: 0.12, freq:  0.68, ph: 2.1 }
+  ];
+  let handles = [];
+
+  const PRESETS = {
+    mobius: {
+      formula: '∏(z-zₖ) / ∏(z-pⱼ)',
+      cx: 0, cy: 0, scale: 1.72, grid: 0.72, relief: 0.92, speed: 0.55,
+      hint: 'Drag ○ zeroes & × poles to warp conformal space · Scroll to zoom · Toggle 3D Riemann Sphere ℂ̂'
+    },
+    zeta: {
+      formula: 'ζ(s) = η(s)/(1-2¹⁻ˢ)',
+      cx: 0.5, cy: 13.5, scale: 12.5, grid: 0.58, relief: 0.78, speed: 0.35,
+      hint: 'Analytic continuation of Riemann ζ(s) · Watch non-trivial zeroes align along the Critical Line Re(s)=½!'
+    },
+    essential: {
+      formula: 'exp(1.15/z)·sin(1.8z)',
+      cx: 0, cy: 0, scale: 2.45, grid: 0.64, relief: 0.92, speed: 0.50,
+      hint: 'Picard’s Great Theorem — near z=0, every complex value repeats infinitely in concentric jewel spirals'
+    },
+    elliptic: {
+      formula: 'tan(z)·cot(iz) + 0.3z',
+      cx: 0, cy: 0, scale: 3.2, grid: 0.78, relief: 0.95, speed: 0.45,
+      hint: 'Doubly periodic meromorphic cathedral lattice · Toggle 3D Riemann Sphere to wrap infinity at the North Pole'
+    },
+    julia: {
+      formula: 'f⁽⁵⁾(z) = z² + c(t)',
+      cx: 0, cy: 0, scale: 1.85, grid: 0.52, relief: 0.85, speed: 0.60,
+      hint: '5-fold holomorphic Julia iterate with smooth continuous conformal potential & harmonic phase coloring'
+    }
+  };
+
+  const state = {
+    preset: 'mobius',
+    cx: 0, cy: 0, scale: 2.35,
+    grid: 0.72,
+    relief: 0.88,
+    phaseDeg: 0,
+    speed: 0.55,
+    contours: true,
+    showHandles: true,
+    sphereMode: false,
+    sphereYaw: 0.45,
+    spherePitch: 0.32,
+    paused: false,
+    t: 0,
+    cursorZ: { re: 0, im: 0 },
+    cursorW: { re: 1, im: 0 }
+  };
+
+  function resetHandles() {
+    handles = baseHandles.map(h => ({ ...h, x: h.re, y: h.im }));
+  }
+  resetHandles();
+
+  // Fast complex evaluation returning { re, im } into out[0], out[1]
+  const outW = [0, 0];
+
+  function evalZeta(sr, si, out) {
+    // Alternating Dirichlet eta via Euler-accelerated 20-term series
+    let er = 0, ei = 0;
+    for (let k = 0; k < ZETA_N; k++) {
+      const L = ZETA_LOG[k];
+      const mag = ZETA_W[k] * Math.exp(-sr * L);
+      const ang = -si * L;
+      er += mag * Math.cos(ang);
+      ei += mag * Math.sin(ang);
+    }
+    // Divide by (1 - 2^(1 - s))
+    const ln2 = 0.69314718056;
+    const pMag = Math.exp((1.0 - sr) * ln2);
+    const pAng = -si * ln2;
+    const dr = 1.0 - pMag * Math.cos(pAng);
+    const di = -pMag * Math.sin(pAng);
+    const d2 = dr * dr + di * di + 1e-12;
+    out[0] = (er * dr + ei * di) / d2;
+    out[1] = (ei * dr - er * di) / d2;
+  }
+
+  function evalComplex(zr, zi, out) {
+    const mode = state.preset;
+    if (mode === 'mobius') {
+      let nr = 1, ni = 0, dr = 1, di = 0;
+      for (let k = 0; k < handles.length; k++) {
+        const h = handles[k];
+        const xr = zr - h.x;
+        const xi = zi - h.y;
+        if (h.type > 0) {
+          const tr = nr * xr - ni * xi;
+          ni = nr * xi + ni * xr;
+          nr = tr;
+        } else {
+          const tr = dr * xr - di * xi;
+          di = dr * xi + di * xr;
+          dr = tr;
+        }
+      }
+      const d2 = dr * dr + di * di + 1e-12;
+      out[0] = (nr * dr + ni * di) / d2;
+      out[1] = (ni * dr - nr * di) / d2;
+      return;
+    }
+
+    if (mode === 'zeta') {
+      evalZeta(zr, zi, out);
+      return;
+    }
+
+    if (mode === 'essential') {
+      // exp(a / z) * sin(b * z)
+      const pulse = 1.12 + 0.16 * Math.sin(state.t * 0.7);
+      const r2 = zr * zr + zi * zi + 1e-9;
+      const invR = (pulse * zr) / r2;
+      const invI = (-pulse * zi) / r2;
+      const em = Math.exp(Math.max(-18, Math.min(18, invR)));
+      const er = em * Math.cos(invI);
+      const ei = em * Math.sin(invI);
+
+      const sR = 1.75 * zr, sI = 1.75 * zi;
+      const sinR = Math.sin(sR) * Math.cosh(Math.max(-12, Math.min(12, sI)));
+      const sinI = Math.cos(sR) * Math.sinh(Math.max(-12, Math.min(12, sI)));
+
+      out[0] = er * sinR - ei * sinI;
+      out[1] = er * sinI + ei * sinR;
+      return;
+    }
+
+    if (mode === 'elliptic') {
+      // tan(z + drift) * cot(i*z - drift) — stained glass meromorphic lattice
+      const dr = Math.sin(state.t * 0.45) * 0.35;
+      const aR = zr + dr, aI = zi;
+      const bR = -zi, bI = zr - dr;
+
+      // tan(a) = (sin(2aR) + i sinh(2aI)) / (cos(2aR) + cosh(2aI))
+      const c2aI = Math.cosh(Math.max(-14, Math.min(14, 2 * aI)));
+      const s2aI = Math.sinh(Math.max(-14, Math.min(14, 2 * aI)));
+      const denA = Math.cos(2 * aR) + c2aI + 1e-9;
+      const tAR = Math.sin(2 * aR) / denA;
+      const tAI = s2aI / denA;
+
+      // cot(b) = (sin(2bR) - i sinh(2bI)) / (cosh(2bI) - cos(2bR))
+      const c2bI = Math.cosh(Math.max(-14, Math.min(14, 2 * bI)));
+      const s2bI = Math.sinh(Math.max(-14, Math.min(14, 2 * bI)));
+      const denB = c2bI - Math.cos(2 * bR) + 1e-9;
+      const cBR = Math.sin(2 * bR) / denB;
+      const cBI = -s2bI / denB;
+
+      out[0] = tAR * cBR - tAI * cBI + 0.18 * zr;
+      out[1] = tAR * cBI + tAI * cBR + 0.18 * zi;
+      return;
+    }
+
+    // Julia Holomorph: 5-step complex polynomial iterate z -> z^2 + c(t)
+    const cr = -0.52 + 0.22 * Math.cos(state.t * 0.55);
+    const ci =  0.52 + 0.18 * Math.sin(state.t * 0.43);
+    let wr = zr, wi = zi;
+    for (let it = 0; it < 5; it++) {
+      const nr = wr * wr - wi * wi + cr;
+      const ni = 2 * wr * wi + ci;
+      wr = nr; wi = ni;
+      if (wr * wr + wi * wi > 1e6) break;
+    }
+    out[0] = wr;
+    out[1] = wi;
+  }
+
+  // Jewel-toned perceptual cyclic hue wheel (smoother & richer than raw HSV)
+  function phaseColor(ang, outRGB) {
+    // Cosine palette tuned for gallery-grade sapphire, cyan, gold, coral, violet
+    const a = ang + state.phaseDeg * Math.PI / 180;
+    outRGB[0] = 0.52 + 0.48 * Math.cos(a + 0.15);
+    outRGB[1] = 0.50 + 0.46 * Math.cos(a - 2.05);
+    outRGB[2] = 0.56 + 0.44 * Math.cos(a - 4.10);
+  }
+
+  const rgbTmp = [0, 0, 0];
+
+  function shadePixel(wr, wi, idx) {
+    const mag = Math.hypot(wr, wi);
+    const ang = Math.atan2(wi, wr);
+    const logM = Math.log2(mag + 1e-12);
+
+    phaseColor(ang, rgbTmp);
+    let r = rgbTmp[0], g = rgbTmp[1], b = rgbTmp[2];
+
+    // Smooth lightness curve mapping |f(z)| in (0, ∞) onto (0, 1) like Riemann sphere latitude
+    const satVal = (2 / Math.PI) * Math.atan(mag); // 0 at zeroes, 0.5 at |w|=1, 1 at poles
+    const height = Math.tanh(logM * 0.26); // smooth height field for 3D relief shading
+    HBUF[idx] = height;
+
+    // Dark velvet core at zeroes, incandescent pearl glow at poles
+    const zeroFade = Math.pow(Math.min(1, satVal * 1.95), 0.72);
+    const poleGlow = Math.pow(Math.max(0, (satVal - 0.62) / 0.38), 1.65);
+
+    r = r * zeroFade + poleGlow * (1.0 - r * zeroFade) * 0.92;
+    g = g * zeroFade + poleGlow * (1.0 - g * zeroFade) * 0.92;
+    b = b * zeroFade + poleGlow * (1.0 - b * zeroFade) * 0.95;
+
+    // Logarithmic modulus rings (smooth wave + crisp dark contour line)
+    if (state.contours) {
+      const frac = logM - Math.floor(logM);
+      const ringShade = 0.90 + 0.13 * Math.cos(logM * Math.PI * 2);
+      const ringEdge = Math.exp(-Math.pow(Math.min(frac, 1 - frac) * 26, 2));
+      r = r * ringShade * (1 - ringEdge * 0.36);
+      g = g * ringShade * (1 - ringEdge * 0.36);
+      b = b * ringShade * (1 - ringEdge * 0.32);
+    }
+
+    // Conformal phase rays (12-sector angle gridlines)
+    if (state.grid > 0.01) {
+      const sec = (ang / (Math.PI / 6));
+      const pFrac = sec - Math.floor(sec);
+      const rayLine = Math.exp(-Math.pow(Math.min(pFrac, 1 - pFrac) * 24, 2));
+      const gAmt = state.grid * 0.42;
+      r *= (1 - rayLine * gAmt);
+      g *= (1 - rayLine * gAmt);
+      b *= (1 - rayLine * gAmt * 0.85);
+    }
+
+    RBUF[idx] = r;
+    GBUF[idx] = g;
+    BBUF[idx] = b;
+  }
+
+  function renderFrame() {
+    const aspect = W / H;
+    const sphere = state.sphereMode;
+
+    // 3D Riemann Sphere rotation matrix
+    const cy = Math.cos(state.sphereYaw), sy = Math.sin(state.sphereYaw);
+    const cp = Math.cos(state.spherePitch), sp = Math.sin(state.spherePitch);
+
+    // 1. Evaluate complex function f(z) & base domain color
+    for (let y = 0; y < RH; y++) {
+      const ny = 1.0 - (y + 0.5) / RH * 2.0; // +1 top to -1 bottom
+      const row = y * RW;
+
+      for (let x = 0; x < RW; x++) {
+        const nx = ((x + 0.5) / RW * 2.0 - 1.0) * aspect;
+        const idx = row + x;
+
+        if (sphere) {
+          const sx = nx * 1.18;
+          const sy2 = ny * 1.18;
+          const r2 = sx * sx + sy2 * sy2;
+          if (r2 > 1.0) {
+            // Deep obsidian cosmos backdrop with faint rim halo
+            const d = Math.sqrt(r2) - 1.0;
+            const halo = Math.exp(-d * 18.0) * 0.24;
+            HBUF[idx] = 0;
+            RBUF[idx] = 0.02 + halo * 0.35;
+            GBUF[idx] = 0.025 + halo * 0.72;
+            BBUF[idx] = 0.05 + halo * 1.0;
+            continue;
+          }
+          const sz = Math.sqrt(1.0 - r2);
+          // Rotate sphere point (sx, sy2, sz)
+          const ry = sy2 * cp - sz * sp;
+          const rz = sy2 * sp + sz * cp;
+          const rx = sx * cy + rz * sy;
+          const rz2 = -sx * sy + rz * cy;
+
+          // Stereographic projection from North Pole (0, 1, 0) onto complex plane C
+          const denom = Math.max(0.015, 1.0 - ry);
+          const zr = state.cx + (rx / denom) * (state.scale * 0.55);
+          const zi = state.cy + (rz2 / denom) * (state.scale * 0.55);
+
+          evalComplex(zr, zi, outW);
+          shadePixel(outW[0], outW[1], idx);
+
+          // Glossy 3D sphere lighting + Fresnel glass rim!
+          const lDot = Math.max(0.22, sx * 0.45 + sy2 * 0.52 + sz * 0.72);
+          const spec = Math.pow(Math.max(0, sx * 0.32 + sy2 * 0.42 + sz * 0.85), 26) * 0.55;
+          const fres = Math.pow(1.0 - sz, 3.0) * 0.38;
+          RBUF[idx] = RBUF[idx] * lDot + spec + fres * 0.45;
+          GBUF[idx] = GBUF[idx] * lDot + spec + fres * 0.82;
+          BBUF[idx] = BBUF[idx] * lDot + spec + fres * 1.0;
+        } else {
+          const zr = state.cx + nx * state.scale;
+          const zi = state.cy + ny * state.scale;
+          evalComplex(zr, zi, outW);
+          shadePixel(outW[0], outW[1], idx);
+        }
+      }
+    }
+
+    // 2. Apply 2-tap 3D conformal relief lighting & write to ImageData
+    const rel = sphere ? state.relief * 2.2 : state.relief * 5.2;
+    const lx = Math.cos(state.t * 0.35 + 0.6) * 0.65;
+    const ly = Math.sin(state.t * 0.35 + 0.6) * 0.65;
+    const lz = 0.76;
+
+    for (let y = 0; y < RH; y++) {
+      const yU = Math.max(0, y - 1) * RW;
+      const yM = y * RW;
+      const yD = Math.min(RH - 1, y + 1) * RW;
+      for (let x = 0; x < RW; x++) {
+        const xL = Math.max(0, x - 1);
+        const xR = Math.min(RW - 1, x + 1);
+        const i = yM + x;
+
+        let r = RBUF[i], g = GBUF[i], b = BBUF[i];
+        if (rel > 0.01) {
+          const gx = (HBUF[yM + xR] - HBUF[yM + xL]) * rel;
+          const gy = (HBUF[yD + x] - HBUF[yU + x]) * rel;
+          const invL = 1.0 / Math.sqrt(gx * gx + gy * gy + 1.0);
+          const nx = -gx * invL, ny = -gy * invL, nz = invL;
+          const diff = Math.max(0.55, nx * lx + ny * ly + nz * lz);
+          const hx = lx, hy = ly, hz = lz + 1.0;
+          const hInv = 1.0 / Math.sqrt(hx * hx + hy * hy + hz * hz);
+          const ndh = Math.max(0, (nx * hx + ny * hy + nz * hz) * hInv);
+          const spec = Math.pow(ndh, 22) * 0.34 * state.relief;
+          r = r * diff + spec;
+          g = g * diff + spec;
+          b = b * diff + spec * 1.08;
+        }
+
+        const p = i * 4;
+        px[p]     = (Math.max(0, Math.min(1, r)) * 255) | 0;
+        px[p + 1] = (Math.max(0, Math.min(1, g)) * 255) | 0;
+        px[p + 2] = (Math.max(0, Math.min(1, b)) * 255) | 0;
+        px[p + 3] = 255;
+      }
+    }
+
+    offCtx.putImageData(imgData, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(off, 0, 0, W, H);
+
+    // 3. Crisp vector overlays: Critical Line for Riemann Zeta, or draggable Zero/Pole handles
+    if (!sphere) {
+      if (state.preset === 'zeta') {
+        const sx = complexToScreen(0.5, 0).x;
+        if (sx >= 0 && sx <= W) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 240, 180, 0.55)';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([6, 6]);
+          ctx.beginPath();
+          ctx.moveTo(sx, 0); ctx.lineTo(sx, H);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(255, 240, 180, 0.9)';
+          ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillText('Critical Line Re(s) = ½', sx + 8, 114);
+          ctx.restore();
+        }
+      }
+
+      if (state.preset === 'mobius' && state.showHandles) {
+        ctx.save();
+        for (let k = 0; k < handles.length; k++) {
+          const h = handles[k];
+          const pt = complexToScreen(h.x, h.y);
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 11, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(8, 10, 20, 0.58)';
+          ctx.fill();
+          ctx.lineWidth = 2;
+          if (h.type > 0) {
+            ctx.strokeStyle = '#6ce9f0';
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 4, 0, Math.PI * 2);
+            ctx.stroke();
+          } else {
+            ctx.strokeStyle = '#f3c46b';
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(pt.x - 4.5, pt.y - 4.5); ctx.lineTo(pt.x + 4.5, pt.y + 4.5);
+            ctx.moveTo(pt.x + 4.5, pt.y - 4.5); ctx.lineTo(pt.x - 4.5, pt.y + 4.5);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+    }
+  }
+
+  function screenToComplex(sx, sy) {
+    const aspect = W / H;
+    const nx = (sx / W * 2.0 - 1.0) * aspect;
+    const ny = 1.0 - (sy / H * 2.0);
+    return {
+      re: state.cx + nx * state.scale,
+      im: state.cy + ny * state.scale
+    };
+  }
+
+  function complexToScreen(re, im) {
+    const aspect = W / H;
+    const nx = (re - state.cx) / state.scale;
+    const ny = (im - state.cy) / state.scale;
+    return {
+      x: (nx / aspect + 1.0) * 0.5 * W,
+      y: (1.0 - ny) * 0.5 * H
+    };
+  }
+
+  function syncReadouts() {
+    document.getElementById('valGrid').textContent = state.grid.toFixed(2);
+    document.getElementById('valRelief').textContent = state.relief.toFixed(2);
+    document.getElementById('valPhase').textContent = `${Math.round(state.phaseDeg)}°`;
+    document.getElementById('valSpeed').textContent = state.speed.toFixed(2);
+  }
+
+  function loadPreset(name) {
+    const p = PRESETS[name];
+    if (!p) return;
+    state.preset = name;
+    state.cx = p.cx;
+    state.cy = p.cy;
+    state.scale = p.scale;
+    state.grid = p.grid;
+    state.relief = p.relief;
+    state.speed = p.speed;
+    if (name === 'mobius') resetHandles();
+
+    document.getElementById('slGrid').value = p.grid;
+    document.getElementById('slRelief').value = p.relief;
+    document.getElementById('slSpeed').value = p.speed;
+    document.getElementById('formulaReadout').textContent = p.formula;
+    document.getElementById('hintPill').lastElementChild.textContent = p.hint;
+    syncReadouts();
+
+    document.querySelectorAll('.topbar [data-preset]').forEach(b => {
+      b.classList.toggle('active', b.dataset.preset === name);
+    });
+  }
+
+  // Pointer interaction: drag zero/pole handles, pan complex plane, or rotate 3D Riemann sphere
+  let activeHandle = null, dragging = false, lastPX = 0, lastPY = 0;
+
+  canvas.addEventListener('pointerdown', e => {
+    lastPX = e.clientX; lastPY = e.clientY;
+    if (!state.sphereMode && state.preset === 'mobius' && state.showHandles) {
+      for (let k = 0; k < handles.length; k++) {
+        const pt = complexToScreen(handles[k].x, handles[k].y);
+        if (Math.hypot(pt.x - e.clientX, pt.y - e.clientY) < 22) {
+          activeHandle = handles[k];
+          activeHandle.orbitR = 0; // pin where user drags it!
+          canvas.setPointerCapture(e.pointerId);
+          return;
+        }
+      }
+    }
+    dragging = true;
+    canvas.setPointerCapture(e.pointerId);
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    const z = screenToComplex(e.clientX, e.clientY);
+    state.cursorZ = z;
+    evalComplex(z.re, z.im, outW);
+    state.cursorW = { re: outW[0], im: outW[1] };
+
+    const sgn = z.im >= 0 ? '+' : '-';
+    document.getElementById('statZ').textContent = `z = ${z.re.toFixed(2)} ${sgn} ${Math.abs(z.im).toFixed(2)}i`;
+    const mag = Math.hypot(outW[0], outW[1]);
+    document.getElementById('statW').textContent = `|f(z)| = ${mag > 999 ? '∞' : mag.toFixed(2)}`;
+
+    if (audioOn && filterNode && audioCtx) {
+      const ang = Math.atan2(outW[1], outW[0]);
+      const cutoff = 340 + ((ang + Math.PI) / (2 * Math.PI)) * 1450;
+      filterNode.frequency.setTargetAtTime(cutoff, audioCtx.currentTime, 0.08);
+    }
+
+    if (activeHandle) {
+      activeHandle.re = z.re; activeHandle.im = z.im;
+      activeHandle.x = z.re; activeHandle.y = z.im;
+      return;
+    }
+    if (!dragging) return;
+    const dx = e.clientX - lastPX;
+    const dy = e.clientY - lastPY;
+    lastPX = e.clientX; lastPY = e.clientY;
+
+    if (state.sphereMode) {
+      state.sphereYaw += dx * 0.008;
+      state.spherePitch = Math.max(-1.45, Math.min(1.45, state.spherePitch + dy * 0.008));
+    } else {
+      const aspect = W / H;
+      state.cx -= (dx / W) * 2.0 * aspect * state.scale;
+      state.cy += (dy / H) * 2.0 * state.scale;
+    }
+  });
+
+  canvas.addEventListener('pointerup', () => { activeHandle = null; dragging = false; });
+  canvas.addEventListener('pointercancel', () => { activeHandle = null; dragging = false; });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const factor = e.deltaY > 0 ? 1.12 : 0.89;
+    state.scale = Math.max(0.08, Math.min(45, state.scale * factor));
+  }, { passive: false });
+
+  // UI Bindings
+  document.querySelectorAll('.topbar [data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+  });
+  document.getElementById('slGrid').addEventListener('input', e => {
+    state.grid = parseFloat(e.target.value); syncReadouts();
+  });
+  document.getElementById('slRelief').addEventListener('input', e => {
+    state.relief = parseFloat(e.target.value); syncReadouts();
+  });
+  document.getElementById('slPhase').addEventListener('input', e => {
+    state.phaseDeg = parseFloat(e.target.value); syncReadouts();
+  });
+  document.getElementById('slSpeed').addEventListener('input', e => {
+    state.speed = parseFloat(e.target.value); syncReadouts();
+  });
+  document.getElementById('chkContours').addEventListener('change', e => {
+    state.contours = e.target.checked;
+  });
+  document.getElementById('chkHandles').addEventListener('change', e => {
+    state.showHandles = e.target.checked;
+  });
+  document.getElementById('btnSphere').addEventListener('click', e => {
+    state.sphereMode = !state.sphereMode;
+    e.target.classList.toggle('active', state.sphereMode);
+    e.target.textContent = state.sphereMode ? 'Flat Complex ℂ' : '3D Riemann Sphere';
+  });
+  document.getElementById('btnResetView').addEventListener('click', () => loadPreset(state.preset));
+
+  function toggleHud() { document.body.classList.toggle('hud-hidden'); }
+  document.getElementById('btnHud').addEventListener('click', toggleHud);
+  document.getElementById('btnHudRestore').addEventListener('click', toggleHud);
+
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'KeyH') toggleHud();
+    if (e.code === 'Space') { e.preventDefault(); state.paused = !state.paused; }
+  });
+
+  document.getElementById('btnPng').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `holomorph_${state.preset}${state.sphereMode ? '_sphere' : ''}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+
+  // Web Audio Harmonic Prism
+  let audioCtx = null, masterGain = null, filterNode = null, audioOn = false;
+  function toggleAudio() {
+    const btn = document.getElementById('btnAudio');
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      filterNode = audioCtx.createBiquadFilter();
+      filterNode.type = 'lowpass';
+      filterNode.frequency.value = 720;
+      filterNode.Q.value = 3.2;
+      filterNode.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+
+      // Pure harmonic overtone prism (D2, A2, D3, F#3, A3, C#4)
+      const freqs = [73.42, 110.0, 146.83, 185.0, 220.0, 277.18];
+      freqs.forEach((f, idx) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.value = f;
+        g.gain.value = 0.055 / (1 + idx * 0.24);
+        osc.connect(g);
+        g.connect(filterNode);
+        osc.start();
+      });
+    }
+    audioOn = !audioOn;
+    if (audioOn) {
+      audioCtx.resume();
+      masterGain.gain.setTargetAtTime(0.40, audioCtx.currentTime, 0.3);
+      btn.classList.add('audio-on');
+      btn.textContent = 'Prism: ON';
+    } else {
+      masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.25);
+      btn.classList.remove('audio-on');
+      btn.textContent = 'Harmonic Prism';
+    }
+  }
+  document.getElementById('btnAudio').addEventListener('click', toggleAudio);
+
+  // Main animation loop
+  function tick() {
+    if (!state.paused) {
+      state.t += 0.016 * state.speed;
+      if (state.preset === 'mobius') {
+        for (let k = 0; k < handles.length; k++) {
+          const h = handles[k];
+          if (h.orbitR > 0) {
+            h.x = h.re + Math.cos(state.t * h.freq + h.ph) * h.orbitR;
+            h.y = h.im + Math.sin(state.t * h.freq + h.ph) * h.orbitR;
+          }
+        }
+      }
+      if (state.sphereMode) {
+        state.sphereYaw += 0.004 * state.speed;
+      }
+    }
+    renderFrame();
+    requestAnimationFrame(tick);
+  }
+
+  loadPreset('mobius');
+  renderFrame();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

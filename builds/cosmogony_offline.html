@@ -1,0 +1,940 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COSMOGONY — Offline 3D Cosmic Web &amp; Universe Evolution Simulator</title>
+<style>
+  :root {
+    --bg: #03040a;
+    --panel: rgba(8, 10, 22, 0.84);
+    --panel-border: rgba(168, 152, 255, 0.24);
+    --accent: #a78bfa;
+    --accent-gold: #ffbe6b;
+    --accent-cyan: #67e8f9;
+    --text: #f0f3ff;
+    --muted: #949eb8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #universe {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: grab;
+  }
+  #universe:active { cursor: grabbing; }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; pointer-events: none; z-index: 20;
+    transition: opacity 0.25s ease;
+  }
+  .topbar-group {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 999px;
+    padding: 6px 10px;
+    pointer-events: auto;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.58);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px;
+    padding: 2px 9px 2px 4px;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    margin-right: 2px;
+  }
+  .brand-web {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle, #fff 0%, #ffbe6b 35%, #a78bfa 75%, transparent 100%);
+    box-shadow: 0 0 13px rgba(167, 139, 250, 0.95);
+  }
+  .brand-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.17em; color: #fff;
+  }
+  .brand-sub {
+    font-size: 9px; letter-spacing: 0.11em; color: var(--muted); display: block; margin-top: 1px;
+  }
+  .offline-badge {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+    color: #79f2c0;
+    background: rgba(121, 242, 192, 0.1);
+    border: 1px solid rgba(121, 242, 192, 0.32);
+    border-radius: 999px;
+    padding: 2px 7px;
+  }
+
+  .btn {
+    appearance: none; border: 1px solid transparent;
+    background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 500;
+    padding: 6px 11px; border-radius: 999px;
+    cursor: pointer; transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+  .btn.active {
+    color: #fff;
+    background: rgba(167, 139, 250, 0.22);
+    border-color: rgba(167, 139, 250, 0.68);
+    box-shadow: 0 0 14px rgba(167, 139, 250, 0.28);
+  }
+  .btn.outline {
+    border-color: rgba(255, 255, 255, 0.15);
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .btn.outline:hover { border-color: rgba(167, 139, 250, 0.6); }
+
+  /* Floating Hint */
+  .hint-pill {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    background: rgba(8, 10, 22, 0.74);
+    border: 1px solid rgba(168, 152, 255, 0.2);
+    backdrop-filter: blur(8px);
+    color: #ccd2eb; font-size: 11.5px;
+    padding: 6px 14px; border-radius: 999px;
+    pointer-events: none; z-index: 15;
+    display: flex; align-items: center; gap: 8px;
+    transition: opacity 0.25s ease;
+    white-space: nowrap;
+  }
+  .hint-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent-gold);
+    box-shadow: 0 0 8px var(--accent-gold);
+  }
+
+  /* Bottom-Left Panel */
+  .panel {
+    position: fixed; left: 16px; bottom: 16px; width: 304px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 16px;
+    padding: 14px 15px;
+    z-index: 20;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+    transition: opacity 0.25s ease;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .panel-title {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; color: #c7bef5;
+  }
+  .panel-age {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px; color: var(--accent-gold); font-weight: 600;
+  }
+
+  /* Epoch Timeline Scrubber */
+  .epoch-box {
+    background: rgba(0, 0, 0, 0.34);
+    border: 1px solid rgba(168, 152, 255, 0.18);
+    border-radius: 11px;
+    padding: 9px 10px;
+    margin-bottom: 11px;
+  }
+  .epoch-top {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11px; color: #d6ddf5; margin-bottom: 6px;
+  }
+  .epoch-top span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: var(--accent-cyan);
+  }
+  .epoch-ticks {
+    display: flex; justify-content: space-between;
+    font-size: 9.5px; color: var(--muted); margin-top: 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  .slider-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .ctrl label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; color: var(--muted); margin-bottom: 5px;
+  }
+  .ctrl label span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: #e4e9ff;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(167, 139, 250, 0.9);
+    border: 2px solid #fff;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(167, 139, 250, 0.9);
+    border: 2px solid #fff;
+  }
+
+  .checks-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+    padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .toggle-check {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: #d5dbf0; cursor: pointer;
+  }
+  .toggle-check input { accent-color: var(--accent); cursor: pointer; }
+
+  /* Bottom-Right Telemetry */
+  .stats-badge {
+    position: fixed; right: 16px; bottom: 16px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    padding: 8px 13px;
+    z-index: 20;
+    text-align: right;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    transition: opacity 0.25s ease;
+  }
+  .stats-top {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; font-weight: 600; color: #fff;
+  }
+  .stats-top .gold { color: var(--accent-gold); }
+  .stats-top .cyan { color: var(--accent-cyan); }
+  .stats-sub {
+    font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+
+  body.hud-hidden .topbar,
+  body.hud-hidden .hint-pill,
+  body.hud-hidden .panel,
+  body.hud-hidden .stats-badge {
+    opacity: 0; pointer-events: none;
+  }
+  .hud-restore {
+    position: fixed; top: 14px; right: 16px; z-index: 30;
+    display: none;
+  }
+  body.hud-hidden .hud-restore { display: inline-block; }
+
+  @media (max-width: 920px) {
+    .hint-pill { display: none; }
+    .brand-sub, .offline-badge { display: none; }
+    .panel { width: 272px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="universe"></canvas>
+
+<div class="topbar">
+  <div class="topbar-group">
+    <div class="brand">
+      <div class="brand-web"></div>
+      <div>
+        <div class="brand-title">COSMOGONY</div>
+        <span class="brand-sub">ΛCDM 3D COSMIC WEB</span>
+      </div>
+    </div>
+    <span class="offline-badge">0-DEP OFFLINE</span>
+    <button class="btn active" data-preset="laniakea">Laniakea Web</button>
+    <button class="btn" data-preset="bigbang">Big Bang Replay</button>
+    <button class="btn" data-preset="baryon">Baryon Plasma</button>
+    <button class="btn" data-preset="flythrough">Void Fly-Through</button>
+    <button class="btn" data-preset="darkenergy">Dark Energy Rip</button>
+  </div>
+  <div class="topbar-group">
+    <button class="btn outline" id="btnAudio">CMB Drone</button>
+    <button class="btn outline" id="btnReseed">New Universe</button>
+    <button class="btn outline" id="btnPng">PNG</button>
+    <button class="btn outline" id="btnHud" title="Toggle HUD (H)">☰</button>
+  </div>
+</div>
+
+<button class="btn outline hud-restore" id="btnHudRestore">Show HUD (H)</button>
+
+<div class="hint-pill">
+  <span class="hint-dot"></span>
+  <span>Drag to orbit 400 Mpc of 3D space · Scroll to dive into superclusters · Scrub Cosmic Epoch to rewind 13.8 billion years</span>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">COSMOLOGY</span>
+    <span class="panel-age" id="ageReadout">13.80 Gyr · z = 0.00</span>
+  </div>
+
+  <div class="epoch-box">
+    <div class="epoch-top">
+      <span>Cosmic Epoch</span>
+      <span id="epochPhase">Present-Day Web</span>
+    </div>
+    <input type="range" id="slEpoch" min="0.02" max="1.35" step="0.005" value="1.00">
+    <div class="epoch-ticks">
+      <span>Big Bang</span>
+      <span>Cosmic Dawn</span>
+      <span>13.8 Gyr</span>
+      <span>Future</span>
+    </div>
+  </div>
+
+  <div class="slider-grid">
+    <div class="ctrl">
+      <label>Dark Matter Ωₘ <span id="valDm">1.05</span></label>
+      <input type="range" id="slDm" min="0.25" max="1.85" step="0.05" value="1.05">
+    </div>
+    <div class="ctrl">
+      <label>Dark Energy Ω_Λ <span id="valDe">0.70</span></label>
+      <input type="range" id="slDe" min="0.00" max="1.60" step="0.05" value="0.70">
+    </div>
+    <div class="ctrl">
+      <label>Filament Web <span id="valWeb">1.00</span></label>
+      <input type="range" id="slWeb" min="0.00" max="1.80" step="0.05" value="1.00">
+    </div>
+    <div class="ctrl">
+      <label>Exposure <span id="valExp">1.25</span></label>
+      <input type="range" id="slExp" min="0.60" max="2.10" step="0.05" value="1.25">
+    </div>
+  </div>
+
+  <div class="checks-grid">
+    <label class="toggle-check"><input type="checkbox" id="chkPlay"> Auto-Evolve</label>
+    <label class="toggle-check"><input type="checkbox" id="chkOrbit" checked> 3D Orbit</label>
+    <label class="toggle-check"><input type="checkbox" id="chkNodes" checked> Superclusters</label>
+    <label class="toggle-check"><input type="checkbox" id="chkBox"> 400 Mpc Grid</label>
+  </div>
+</div>
+
+<div class="stats-badge">
+  <div class="stats-top">
+    <span class="gold">16,500 galaxies</span> · <span class="cyan" id="statScale">a(t) = 1.00</span>
+  </div>
+  <div class="stats-sub">3D Zel'dovich Cosmology · Space Evolve · H HUD</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('universe');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let imgData = null;
+  let px = null;
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W;
+    canvas.height = H;
+    imgData = ctx.createImageData(W, H);
+    px = imgData.data;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // 16,500 galaxy halos / dark-matter tracers in a 3D comoving box [-1, 1]^3
+  const COUNT = 16500;
+  const qx = new Float32Array(COUNT);
+  const qy = new Float32Array(COUNT);
+  const qz = new Float32Array(COUNT);
+  // Zel'dovich displacement field d = -grad(Phi(q))
+  const dxArr = new Float32Array(COUNT);
+  const dyArr = new Float32Array(COUNT);
+  const dzArr = new Float32Array(COUNT);
+  // Local overdensity / filament convergence indicator (0 = void, 0.5 = filament, 1.0 = supercluster knot)
+  const density = new Float32Array(COUNT);
+  const phaseJit = new Float32Array(COUNT);
+
+  // Extracted supercluster knots & filament network edges
+  let knots = [];      // { qx, qy, qz, dx, dy, dz, mass }
+  let filaments = [];  // [knotA, knotB, weight]
+
+  const state = {
+    preset: 'laniakea',
+    palette: 'laniakea', // 'laniakea' | 'baryon' | 'darkenergy'
+    epoch: 1.00,         // 0.02 (Big Bang) -> 1.00 (13.8 Gyr) -> 1.35 (Future)
+    dm: 1.05,
+    de: 0.70,
+    webStrength: 1.00,
+    exposure: 1.25,
+    autoPlay: false,
+    autoOrbit: true,
+    flyThrough: false,
+    showNodes: true,
+    showBox: false,
+    time: 0,
+    yaw: 0.55,
+    pitch: 0.36,
+    dist: 2.38,
+    targetYaw: 0.55,
+    targetPitch: 0.36,
+    targetDist: 2.38
+  };
+
+  // Seeded PRNG for crisp reproducible universes
+  let rngState = 1337;
+  function rand() {
+    rngState = (rngState * 1664525 + 1013904223) >>> 0;
+    return rngState / 4294967296;
+  }
+
+  // Generate 3D Cosmic Web: Supercluster Knots, Organic Curved Filaments, Sheets & Deep Voids
+  function buildUniverse(seed) {
+    rngState = seed >>> 0;
+
+    // 1. Place 88 well-spaced 3D supercluster knots in [-0.92, 0.92]^3
+    knots = [];
+    for (let attempt = 0; attempt < 900 && knots.length < 88; attempt++) {
+      const x = (rand() - 0.5) * 1.82;
+      const y = (rand() - 0.5) * 1.82;
+      const z = (rand() - 0.5) * 1.82;
+      let ok = true;
+      for (let k = 0; k < knots.length; k++) {
+        const kn = knots[k];
+        const d2 = (x - kn.p0x) ** 2 + (y - kn.p0y) ** 2 + (z - kn.p0z) ** 2;
+        if (d2 < 0.068) { ok = false; break; }
+      }
+      if (ok) {
+        const mass = 0.65 + Math.pow(rand(), 1.6) * 1.35;
+        // Slight primordial displacement so knots themselves coalesce from Big Bang
+        const jx = (rand() - 0.5) * 0.24;
+        const jy = (rand() - 0.5) * 0.24;
+        const jz = (rand() - 0.5) * 0.24;
+        knots.push({
+          qx: x - jx, qy: y - jy, qz: z - jz,
+          dx: jx, dy: jy, dz: jz,
+          p0x: x, p0y: y, p0z: z,
+          mass
+        });
+      }
+    }
+
+    // 2. Connect nearby superclusters into a 3D Cosmic Web filament network
+    filaments = [];
+    const seen = new Set();
+    for (let i = 0; i < knots.length; i++) {
+      const a = knots[i];
+      const nbrs = [];
+      for (let j = 0; j < knots.length; j++) {
+        if (i === j) continue;
+        const b = knots[j];
+        const d = Math.hypot(a.p0x - b.p0x, a.p0y - b.p0y, a.p0z - b.p0z);
+        if (d < 0.62) nbrs.push({ j, d });
+      }
+      nbrs.sort((u, v) => u.d - v.d);
+      const links = Math.min(3, nbrs.length);
+      for (let m = 0; m < links; m++) {
+        const j = nbrs[m].j;
+        const key = i < j ? (i * 1000 + j) : (j * 1000 + i);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const w = 1 - nbrs[m].d / 0.64;
+        filaments.push([i, j, w]);
+      }
+    }
+
+    // 3. Assign 16,500 galaxies: 58% condense onto curved filaments, 26% into supercluster knots, 16% into sheets/voids
+    for (let i = 0; i < COUNT; i++) {
+      // Uniform primordial Lagrangian position q
+      const ux = (rand() - 0.5) * 2.0;
+      const uy = (rand() - 0.5) * 2.0;
+      const uz = (rand() - 0.5) * 2.0;
+
+      let tx, ty, tz, den;
+      const roll = rand();
+      if (roll < 0.60 && filaments.length > 0) {
+        // Condense onto a curved organic filament bridge between two superclusters
+        const f = filaments[(rand() * filaments.length) | 0];
+        const a = knots[f[0]], b = knots[f[1]];
+        const t = rand();
+        // Gentle organic midpoint bow
+        const bow = Math.sin(t * Math.PI) * 0.045;
+        const bx = a.p0x + (b.p0x - a.p0x) * t + Math.sin(f[0] * 1.7) * bow;
+        const by = a.p0y + (b.p0y - a.p0y) * t + Math.cos(f[1] * 2.3) * bow;
+        const bz = a.p0z + (b.p0z - a.p0z) * t + Math.sin((f[0] + f[1]) * 1.3) * bow;
+        // Tighter filament waist in the middle, wider near supercluster ends
+        const spread = (0.018 + 0.036 * Math.abs(t - 0.5)) * (0.4 + Math.pow(rand(), 1.5));
+        const th = rand() * Math.PI * 2;
+        const ph = Math.acos(2 * rand() - 1);
+        tx = bx + Math.sin(ph) * Math.cos(th) * spread;
+        ty = by + Math.cos(ph) * spread;
+        tz = bz + Math.sin(ph) * Math.sin(th) * spread;
+        // Higher density near endpoints & core axis
+        den = Math.min(1, 0.45 + 0.35 * (1 - Math.abs(t - 0.5) * 1.6) + (1 - spread / 0.06) * 0.25);
+      } else if (roll < 0.86 && knots.length > 0) {
+        // Condense into a blazing supercluster core
+        const kn = knots[(rand() * knots.length) | 0];
+        const r = Math.pow(rand(), 1.9) * 0.075 * kn.mass;
+        const th = rand() * Math.PI * 2;
+        const ph = Math.acos(2 * rand() - 1);
+        tx = kn.p0x + Math.sin(ph) * Math.cos(th) * r;
+        ty = kn.p0y + Math.cos(ph) * r;
+        tz = kn.p0z + Math.sin(ph) * Math.sin(th) * r;
+        den = Math.min(1, 0.72 + (1 - r / 0.12) * 0.28);
+      } else {
+        // Faint field galaxies in outer sheets & voids
+        tx = ux * 0.96; ty = uy * 0.96; tz = uz * 0.96;
+        den = 0.08 + rand() * 0.24;
+      }
+
+      // Primordial position q starts smoothly scattered around the target so Big Bang -> Web looks continuous & physical!
+      const scatter = 0.58;
+      qx[i] = tx * (1 - scatter) + ux * scatter;
+      qy[i] = ty * (1 - scatter) + uy * scatter;
+      qz[i] = tz * (1 - scatter) + uz * scatter;
+      dxArr[i] = tx - qx[i];
+      dyArr[i] = ty - qy[i];
+      dzArr[i] = tz - qz[i];
+      density[i] = den;
+      phaseJit[i] = rand() * Math.PI * 2;
+    }
+  }
+
+  function loadPreset(name) {
+    state.preset = name;
+    state.flyThrough = false;
+
+    if (name === 'laniakea') {
+      state.palette = 'laniakea';
+      setControls({ epoch: 1.00, dm: 1.08, de: 0.70, web: 1.05, exp: 1.28, autoPlay: false, autoOrbit: true });
+      state.targetYaw = 0.55; state.targetPitch = 0.36; state.targetDist = 2.32;
+    } else if (name === 'bigbang') {
+      state.palette = 'laniakea';
+      setControls({ epoch: 0.04, dm: 1.15, de: 0.68, web: 1.00, exp: 1.30, autoPlay: true, autoOrbit: true });
+      state.targetYaw = 0.35; state.targetPitch = 0.30; state.targetDist = 2.45;
+    } else if (name === 'baryon') {
+      state.palette = 'baryon';
+      setControls({ epoch: 1.04, dm: 1.20, de: 0.65, web: 1.30, exp: 1.35, autoPlay: false, autoOrbit: true });
+      state.targetYaw = 1.10; state.targetPitch = 0.42; state.targetDist = 2.15;
+    } else if (name === 'flythrough') {
+      state.palette = 'laniakea';
+      state.flyThrough = true;
+      setControls({ epoch: 1.02, dm: 1.12, de: 0.70, web: 1.15, exp: 1.35, autoPlay: false, autoOrbit: true });
+      state.targetDist = 1.35;
+    } else if (name === 'darkenergy') {
+      state.palette = 'darkenergy';
+      setControls({ epoch: 0.85, dm: 0.95, de: 1.45, web: 1.05, exp: 1.30, autoPlay: true, autoOrbit: true });
+      state.targetYaw = -0.5; state.targetPitch = 0.32; state.targetDist = 2.55;
+    }
+
+    document.querySelectorAll('.topbar [data-preset]').forEach(b => {
+      b.classList.toggle('active', b.dataset.preset === name);
+    });
+  }
+
+  function setControls(c) {
+    if (c.epoch !== undefined) state.epoch = c.epoch;
+    if (c.dm !== undefined) state.dm = c.dm;
+    if (c.de !== undefined) state.de = c.de;
+    if (c.web !== undefined) state.webStrength = c.web;
+    if (c.exp !== undefined) state.exposure = c.exp;
+    if (c.autoPlay !== undefined) state.autoPlay = c.autoPlay;
+    if (c.autoOrbit !== undefined) state.autoOrbit = c.autoOrbit;
+
+    document.getElementById('slEpoch').value = state.epoch;
+    document.getElementById('slDm').value = state.dm;
+    document.getElementById('slDe').value = state.de;
+    document.getElementById('slWeb').value = state.webStrength;
+    document.getElementById('slExp').value = state.exposure;
+    document.getElementById('chkPlay').checked = state.autoPlay;
+    document.getElementById('chkOrbit').checked = state.autoOrbit;
+    syncReadouts();
+  }
+
+  function syncReadouts() {
+    document.getElementById('valDm').textContent = state.dm.toFixed(2);
+    document.getElementById('valDe').textContent = state.de.toFixed(2);
+    document.getElementById('valWeb').textContent = state.webStrength.toFixed(2);
+    document.getElementById('valExp').textContent = state.exposure.toFixed(2);
+  }
+
+  // Camera basis
+  function getCamera() {
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    const cy = Math.cos(state.yaw), sy_ = Math.sin(state.yaw);
+    const pos = [cy * cp * state.dist, sp * state.dist, sy_ * cp * state.dist];
+    const fl = Math.hypot(pos[0], pos[1], pos[2]) || 1;
+    const fwd = [-pos[0] / fl, -pos[1] / fl, -pos[2] / fl];
+    let rx = -fwd[2], rz = fwd[0];
+    const rl = Math.hypot(rx, rz) || 1;
+    rx /= rl; rz /= rl;
+    const ux = -rz * fwd[1];
+    const uy = rz * fwd[0] - rx * fwd[2];
+    const uz = rx * fwd[1];
+    return { pos, fwd, right: [rx, 0, rz], up: [ux, uy, uz] };
+  }
+
+  // Render the 3D Cosmic Web
+  function renderUniverse(cam) {
+    // Deep cosmic background (#03040b)
+    const len = W * H * 4;
+    for (let i = 0; i < len; i += 4) {
+      px[i] = 3; px[i + 1] = 4; px[i + 2] = 11; px[i + 3] = 255;
+    }
+
+    const fov = Math.min(W, H) * 0.92;
+    const hw = W * 0.5, hh = H * 0.5;
+    const cx = cam.pos[0], cy = cam.pos[1], cz = cam.pos[2];
+    const fx = cam.fwd[0], fy = cam.fwd[1], fz = cam.fwd[2];
+    const rx = cam.right[0], ry = cam.right[1], rz = cam.right[2];
+    const ux = cam.up[0], uy = cam.up[1], uz = cam.up[2];
+
+    // Cosmic growth factor D(t) and Dark Energy comoving stretch a(t)
+    const ep = state.epoch;
+    const growth = Math.pow(ep, 0.88) * state.dm;
+    const stretch = 0.68 + 0.32 * Math.pow(ep, 0.72) * (0.72 + state.de * 0.42);
+    const exp = state.exposure;
+    const pal = state.palette;
+    const swirlT = state.time * 0.55;
+
+    // Early-universe CMB primordial warmth tint when epoch < 0.25
+    const cmbMix = Math.max(0, 1 - ep / 0.26);
+
+    for (let i = 0; i < COUNT; i++) {
+      const den = density[i];
+      // Virialized micro-motion inside supercluster knots
+      const jit = den > 0.68 ? 0.014 * growth * (den - 0.68) : 0;
+      const x = (qx[i] + dxArr[i] * growth + Math.cos(swirlT + phaseJit[i]) * jit) * stretch;
+      const y = (qy[i] + dyArr[i] * growth + Math.sin(swirlT * 1.1 + phaseJit[i]) * jit) * stretch;
+      const z = (qz[i] + dzArr[i] * growth) * stretch;
+
+      const ddx = x - cx, ddy = y - cy, ddz = z - cz;
+      const zCam = ddx * fx + ddy * fy + ddz * fz;
+      if (zCam < 0.14) continue;
+
+      const inv = fov / zCam;
+      const x2 = (hw + (ddx * rx + ddy * ry + ddz * rz) * inv) | 0;
+      const y2 = (hh - (ddx * ux + ddy * uy + ddz * uz) * inv) | 0;
+      if (x2 < 1 || x2 >= W - 1 || y2 < 1 || y2 >= H - 1) continue;
+
+      const depthGain = Math.min(2.2, 2.2 / zCam) * exp;
+      // Dim deep voids, illuminate filaments and supercluster knots
+      const lum = (0.14 + Math.pow(den, 1.85) * 1.35) * depthGain;
+
+      let R, Gr, B;
+      if (pal === 'baryon') {
+        // IllustrisTNG X-ray gas temperature: deep crimson -> electric cyan -> white-hot
+        R = (135 + den * 120) * lum * 0.55;
+        Gr = (38 + Math.pow(den, 1.3) * 215) * lum * 0.55;
+        B = (105 + Math.pow(den, 0.9) * 150) * lum * 0.55;
+      } else if (pal === 'darkenergy') {
+        // Deep magenta-indigo stretched filaments & ice-blue clusters
+        R = (145 + den * 110) * lum * 0.52;
+        Gr = (42 + Math.pow(den, 1.6) * 185) * lum * 0.52;
+        B = (210 + den * 45) * lum * 0.58;
+      } else {
+        // Laniakea: deep violet-sapphire dark-matter filaments -> warm golden-white supercluster knots
+        R = (76 + Math.pow(den, 1.6) * 179) * lum * 0.52;
+        Gr = (58 + Math.pow(den, 1.45) * 182) * lum * 0.52;
+        B = (178 + den * 77) * lum * 0.54;
+      }
+
+      // Blend toward glowing golden-orange primordial CMB plasma near Big Bang
+      if (cmbMix > 0.01) {
+        const cm = cmbMix * 0.82;
+        R = R * (1 - cm) + 255 * lum * 0.48 * cm;
+        Gr = Gr * (1 - cm) + 175 * lum * 0.42 * cm;
+        B = B * (1 - cm) + 85 * lum * 0.35 * cm;
+      }
+
+      const o = (y2 * W + x2) * 4;
+      px[o] = Math.min(255, px[o] + R);
+      px[o + 1] = Math.min(255, px[o + 1] + Gr);
+      px[o + 2] = Math.min(255, px[o + 2] + B);
+
+      // Luminous cross halo for bright supercluster galaxies
+      if (den > 0.66) {
+        const hR = R * 0.42, hG = Gr * 0.42, hB = B * 0.42;
+        const o1 = o - 4, o2 = o + 4, o3 = o - W * 4, o4 = o + W * 4;
+        px[o1] = Math.min(255, px[o1] + hR); px[o1 + 1] = Math.min(255, px[o1 + 1] + hG); px[o1 + 2] = Math.min(255, px[o1 + 2] + hB);
+        px[o2] = Math.min(255, px[o2] + hR); px[o2 + 1] = Math.min(255, px[o2 + 1] + hG); px[o2 + 2] = Math.min(255, px[o2 + 2] + hB);
+        px[o3] = Math.min(255, px[o3] + hR); px[o3 + 1] = Math.min(255, px[o3 + 1] + hG); px[o3 + 2] = Math.min(255, px[o3 + 2] + hB);
+        px[o4] = Math.min(255, px[o4] + hR); px[o4 + 1] = Math.min(255, px[o4 + 1] + hG); px[o4 + 2] = Math.min(255, px[o4 + 2] + hB);
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+
+    // Additive 3D Dark-Matter Filament Bridges & Supercluster Node Halos
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    const projKnots = new Array(knots.length);
+    for (let k = 0; k < knots.length; k++) {
+      const kn = knots[k];
+      const x = (kn.qx + kn.dx * growth) * stretch;
+      const y = (kn.qy + kn.dy * growth) * stretch;
+      const z = (kn.qz + kn.dz * growth) * stretch;
+      const ddx = x - cx, ddy = y - cy, ddz = z - cz;
+      const zCam = ddx * fx + ddy * fy + ddz * fz;
+      if (zCam < 0.14) { projKnots[k] = null; continue; }
+      const inv = fov / zCam;
+      projKnots[k] = {
+        x: hw + (ddx * rx + ddy * ry + ddz * rz) * inv,
+        y: hh - (ddx * ux + ddy * uy + ddz * uz) * inv,
+        z: zCam,
+        m: kn.mass
+      };
+    }
+
+    // Draw luminous filament threads between supercluster nodes
+    const webVis = state.webStrength * Math.min(1, ep * 1.45);
+    if (webVis > 0.02) {
+      ctx.lineCap = 'round';
+      for (let f = 0; f < filaments.length; f++) {
+        const [ia, ib, w] = filaments[f];
+        const pa = projKnots[ia], pb = projKnots[ib];
+        if (!pa || !pb) continue;
+        const avgZ = (pa.z + pb.z) * 0.5;
+        const alpha = Math.min(0.50, w * 0.28 * webVis * (2.3 / avgZ));
+        if (alpha < 0.01) continue;
+
+        ctx.strokeStyle = pal === 'baryon'
+          ? `rgba(85, 220, 255, ${alpha.toFixed(3)})`
+          : pal === 'darkenergy'
+          ? `rgba(195, 105, 255, ${alpha.toFixed(3)})`
+          : `rgba(142, 118, 255, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = Math.max(0.8, (2.6 / avgZ) * w * webVis);
+        ctx.beginPath();
+        ctx.moveTo(pa.x, pa.y);
+        ctx.lineTo(pb.x, pb.y);
+        ctx.stroke();
+      }
+    }
+
+    // Supercluster soft volumetric glow halos
+    if (state.showNodes && ep > 0.12) {
+      const nodeVis = Math.min(1, (ep - 0.12) * 1.6) * state.exposure;
+      for (let k = 0; k < projKnots.length; k++) {
+        const p = projKnots[k];
+        if (!p) continue;
+        const rad = Math.min(48, Math.max(8, (24 * p.m) / p.z));
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+        const a0 = Math.min(0.72, 0.36 * nodeVis);
+        if (pal === 'baryon') {
+          g.addColorStop(0, `rgba(235, 252, 255, ${a0.toFixed(2)})`);
+          g.addColorStop(0.4, `rgba(92, 215, 255, ${(a0 * 0.45).toFixed(2)})`);
+        } else {
+          g.addColorStop(0, `rgba(255, 232, 185, ${a0.toFixed(2)})`);
+          g.addColorStop(0.4, `rgba(167, 139, 250, ${(a0 * 0.42).toFixed(2)})`);
+        }
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Optional 400 Mpc comoving bounding box wireframe
+    if (state.showBox) {
+      const s = stretch;
+      const corners = [
+        [-s,-s,-s], [s,-s,-s], [s,s,-s], [-s,s,-s],
+        [-s,-s, s], [s,-s, s], [s,s, s], [-s,s, s]
+      ].map(([x, y, z]) => {
+        const ddx = x - cx, ddy = y - cy, ddz = z - cz;
+        const zCam = ddx * fx + ddy * fy + ddz * fz;
+        if (zCam < 0.1) return null;
+        const inv = fov / zCam;
+        return [hw + (ddx * rx + ddy * ry + ddz * rz) * inv, hh - (ddx * ux + ddy * uy + ddz * uz) * inv];
+      });
+      const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+      ctx.strokeStyle = 'rgba(148, 175, 255, 0.22)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (const [a, b] of edges) {
+        if (corners[a] && corners[b]) {
+          ctx.moveTo(corners[a][0], corners[a][1]);
+          ctx.lineTo(corners[b][0], corners[b][1]);
+        }
+      }
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // Pointer orbit & zoom
+  let dragging = false;
+  let lastX = 0, lastY = 0;
+
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true;
+    lastX = e.clientX; lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    state.targetYaw -= dx * 0.0065;
+    state.targetPitch = Math.max(-1.42, Math.min(1.42, state.targetPitch + dy * 0.0055));
+  });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    state.targetDist = Math.max(0.55, Math.min(4.8, state.targetDist + e.deltaY * 0.0022));
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'h' || e.key === 'H') {
+      document.body.classList.toggle('hud-hidden');
+    } else if (e.key === ' ') {
+      e.preventDefault();
+      state.autoPlay = !state.autoPlay;
+      document.getElementById('chkPlay').checked = state.autoPlay;
+    }
+  });
+
+  // Web Audio CMB Harmonic Drone
+  let audioCtx = null;
+  let audioEnabled = false;
+  let masterGain = null;
+  let lpFilter = null;
+
+  function toggleAudio() {
+    const btn = document.getElementById('btnAudio');
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      lpFilter = audioCtx.createBiquadFilter();
+      lpFilter.type = 'lowpass';
+      lpFilter.frequency.value = 380;
+      lpFilter.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+
+      // Ethereal C-lydian cosmic drone
+      const freqs = [65.41, 130.81, 196.00, 246.94, 369.99];
+      for (let i = 0; i < freqs.length; i++) {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = i < 2 ? 'sine' : 'triangle';
+        osc.frequency.value = freqs[i];
+        g.gain.value = 0.075 / (1 + i * 0.35);
+        osc.connect(g); g.connect(lpFilter);
+        osc.start();
+      }
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioEnabled = !audioEnabled;
+    btn.classList.toggle('active', audioEnabled);
+    const now = audioCtx.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setTargetAtTime(audioEnabled ? 0.28 : 0.0001, now, 0.25);
+  }
+
+  // UI wiring
+  document.querySelectorAll('.topbar [data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+  });
+  document.getElementById('slEpoch').addEventListener('input', e => {
+    state.epoch = parseFloat(e.target.value);
+    state.autoPlay = false;
+    document.getElementById('chkPlay').checked = false;
+  });
+  document.getElementById('slDm').addEventListener('input', e => { state.dm = parseFloat(e.target.value); syncReadouts(); });
+  document.getElementById('slDe').addEventListener('input', e => { state.de = parseFloat(e.target.value); syncReadouts(); });
+  document.getElementById('slWeb').addEventListener('input', e => { state.webStrength = parseFloat(e.target.value); syncReadouts(); });
+  document.getElementById('slExp').addEventListener('input', e => { state.exposure = parseFloat(e.target.value); syncReadouts(); });
+  document.getElementById('chkPlay').addEventListener('change', e => { state.autoPlay = e.target.checked; });
+  document.getElementById('chkOrbit').addEventListener('change', e => { state.autoOrbit = e.target.checked; });
+  document.getElementById('chkNodes').addEventListener('change', e => { state.showNodes = e.target.checked; });
+  document.getElementById('chkBox').addEventListener('change', e => { state.showBox = e.target.checked; });
+  document.getElementById('btnAudio').addEventListener('click', toggleAudio);
+  document.getElementById('btnReseed').addEventListener('click', () => buildUniverse((Math.random() * 1e9) | 0));
+  document.getElementById('btnHud').addEventListener('click', () => document.body.classList.add('hud-hidden'));
+  document.getElementById('btnHudRestore').addEventListener('click', () => document.body.classList.remove('hud-hidden'));
+  document.getElementById('btnPng').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `cosmogony_${state.preset}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+
+  // Main loop
+  let lastT = performance.now();
+  const ageReadout = document.getElementById('ageReadout');
+  const epochPhase = document.getElementById('epochPhase');
+  const statScale = document.getElementById('statScale');
+  const slEpoch = document.getElementById('slEpoch');
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    state.time += dt;
+
+    if (state.autoPlay) {
+      state.epoch += dt * 0.085;
+      if (state.epoch > 1.35) state.epoch = 0.02;
+      slEpoch.value = state.epoch;
+    }
+
+    if (state.autoOrbit && !dragging) {
+      state.targetYaw += dt * (state.flyThrough ? 0.22 : 0.12);
+      if (state.flyThrough) {
+        state.targetPitch = Math.sin(state.time * 0.28) * 0.42;
+        state.targetDist = 1.15 + Math.sin(state.time * 0.35) * 0.38;
+      }
+    }
+
+    state.yaw += (state.targetYaw - state.yaw) * 0.12;
+    state.pitch += (state.targetPitch - state.pitch) * 0.12;
+    state.dist += (state.targetDist - state.dist) * 0.12;
+
+    const cam = getCamera();
+    renderUniverse(cam);
+
+    // Update cosmological telemetry (Age in Gyr, Redshift z, Scale Factor a(t))
+    const ageGyr = state.epoch * 13.8;
+    const zVal = Math.max(0, (1 / Math.max(0.04, state.epoch)) - 1);
+    const aVal = 0.68 + 0.32 * Math.pow(state.epoch, 0.72) * (0.72 + state.de * 0.42);
+
+    ageReadout.textContent = `${ageGyr.toFixed(2)} Gyr · z = ${zVal < 10 ? zVal.toFixed(2) : zVal.toFixed(0)}`;
+    statScale.textContent = `a(t) = ${aVal.toFixed(2)}`;
+    if (state.epoch < 0.14) epochPhase.textContent = 'Primordial CMB';
+    else if (state.epoch < 0.42) epochPhase.textContent = 'Cosmic Dawn';
+    else if (state.epoch < 0.88) epochPhase.textContent = 'Filament Assembly';
+    else if (state.epoch <= 1.06) epochPhase.textContent = 'Present-Day Web';
+    else epochPhase.textContent = 'Dark Energy Era';
+
+    if (audioEnabled && audioCtx && lpFilter) {
+      lpFilter.frequency.setTargetAtTime(220 + state.epoch * 440, audioCtx.currentTime, 0.12);
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  buildUniverse(424242);
+  loadPreset('laniakea');
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

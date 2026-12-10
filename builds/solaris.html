@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SOLARIS MK.II // Zero-Dependency 3D Planet Architect</title>
+  <style>
+    :root {
+      --bg: #03050a;
+      --glass: rgba(9, 13, 24, 0.74);
+      --border: rgba(255, 255, 255, 0.12);
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: #f1f5f9;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    #planetCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+    #planetCanvas:active { cursor: grabbing; }
+    .glass {
+      background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    .hud-layer { transition: opacity 0.28s ease, transform 0.28s ease; }
+    .hud-hidden { opacity: 0 !important; pointer-events: none !important; transform: translateY(6px); }
+    button { font-family: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
+    .top-bar {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none;
+    }
+    .bar-group {
+      pointer-events: auto; border-radius: 16px; padding: 7px 12px;
+      display: flex; align-items: center; gap: 10px; max-width: 100%; overflow-x: auto;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; padding-right: 10px; border-right: 1px solid rgba(255,255,255,0.12); flex-shrink: 0; }
+    .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 12px #38bdf8; }
+    .brand-title { font-size: 12px; font-weight: 800; letter-spacing: 0.18em; line-height: 1; color: #fff; }
+    .brand-sub { font-size: 9px; letter-spacing: 0.12em; color: #94a3b8; margin-top: 3px; line-height: 1; }
+    .badge-off { font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: rgba(52,211,153,0.16); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.35); margin-left: 4px; }
+    .pill-row { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .world-btn {
+      padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 500; color: #cbd5e1;
+      border: 1px solid transparent; transition: all 0.16s ease; white-space: nowrap;
+    }
+    .world-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .world-btn.active { background: rgba(56,189,248,0.2); color: #7dd3fc; border-color: rgba(56,189,248,0.45); font-weight: 600; }
+    .meteor-btn {
+      padding: 6px 10px; border-radius: 11px; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; color: #fff;
+      background: linear-gradient(135deg, #f97316 0%, #ef4444 100%); box-shadow: 0 0 18px rgba(249,115,22,0.45);
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .seed-btn {
+      padding: 6px 11px; border-radius: 11px; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; color: #fff;
+      background: linear-gradient(135deg, #38bdf8 0%, #6366f1 55%, #a855f7 100%); box-shadow: 0 0 18px rgba(99,102,241,0.45);
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .icon-btn {
+      padding: 6px 9px; border-radius: 10px; font-size: 12px; color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.12); display: inline-flex; align-items: center; gap: 5px;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.1); }
+    .dock {
+      position: fixed; bottom: 12px; left: 12px; z-index: 20; width: 308px; max-width: calc(100vw - 24px);
+      border-radius: 18px; padding: 14px;
+    }
+    .dock-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .sec-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #7dd3fc; }
+    .ctrl { margin-bottom: 10px; }
+    .ctrl-meta { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; margin-bottom: 4px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.15); outline: none; cursor: pointer; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #38bdf8; box-shadow: 0 0 10px rgba(56,189,248,0.75); }
+    input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #38bdf8; cursor: pointer; }
+    .toggles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 11px; color: #cbd5e1; }
+    .chk { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+    .chk input { accent-color: #38bdf8; cursor: pointer; }
+    .telemetry { position: fixed; bottom: 12px; right: 12px; z-index: 20; border-radius: 16px; padding: 10px 14px; text-align: right; }
+    .restore-btn { position: fixed; bottom: 12px; right: 12px; z-index: 30; border-radius: 999px; padding: 7px 14px; font-size: 11px; color: #e2e8f0; display: none; }
+    @media (max-width: 640px) { .telemetry { display: none; } }
+  </style>
+</head>
+<body>
+  <canvas id="planetCanvas"></canvas>
+
+  <header id="topHud" class="hud-layer top-bar">
+    <div class="glass bar-group">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <div class="brand-title">SOLARIS <span class="badge-off">0-DEP OFFLINE</span></div>
+          <div class="brand-sub">RAW WEBGL PLANET ARCHITECT</div>
+        </div>
+      </div>
+      <div class="pill-row">
+        <button data-world="magrathea" class="world-btn active">Magrathea</button>
+        <button data-world="gaia" class="world-btn">Gaia Prime</button>
+        <button data-world="vulcan" class="world-btn">Vulcan</button>
+        <button data-world="cryo" class="world-btn">Cryo</button>
+        <button data-world="dune" class="world-btn">Arrakis</button>
+        <button data-world="cyber" class="world-btn">Ecumenopolis</button>
+      </div>
+    </div>
+
+    <div class="glass bar-group" style="gap:6px;padding:7px 9px;">
+      <button id="btnMeteor" class="meteor-btn" title="Launch Meteor Strike (M)">⚡ METEOR</button>
+      <button id="btnRandomSeed" class="seed-btn" title="New Procedural World (R)">↻ NEW WORLD</button>
+      <button id="btnSnapshot" class="icon-btn" title="Save PNG">PNG</button>
+      <button id="btnToggleDock" class="icon-btn" title="Toggle Controls">☰</button>
+    </div>
+  </header>
+
+  <aside id="controlDock" class="hud-layer glass dock">
+    <div class="dock-head">
+      <span class="sec-lbl">Planetary Parameters</span>
+      <span id="seedTag" class="mono" style="font-size:10px;color:#94a3b8;">SEED #4200</span>
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-meta"><span>Sea / Magma Level</span><span id="valSea" class="mono" style="color:#7dd3fc;">0.03</span></div>
+      <input id="sliderSea" type="range" min="-0.35" max="0.38" step="0.01" value="0.03" />
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-meta"><span>Terrain Relief</span><span id="valRelief" class="mono" style="color:#7dd3fc;">0.65</span></div>
+      <input id="sliderRelief" type="range" min="0.1" max="1.4" step="0.05" value="0.65" />
+    </div>
+    <div class="ctrl">
+      <div class="ctrl-meta"><span>Cloud Deck</span><span id="valClouds" class="mono" style="color:#a5b4fc;">48%</span></div>
+      <input id="sliderClouds" type="range" min="0" max="1" step="0.02" value="0.48" />
+    </div>
+    <div class="two-col ctrl">
+      <div>
+        <div class="ctrl-meta"><span>Sun Angle</span><span id="valSun" class="mono" style="color:#fcd34d;">118°</span></div>
+        <input id="sliderSun" type="range" min="0" max="360" step="1" value="118" />
+      </div>
+      <div>
+        <div class="ctrl-meta"><span>City Lights</span><span id="valCities" class="mono" style="color:#fcd34d;">70%</span></div>
+        <input id="sliderCities" type="range" min="0" max="1" step="0.05" value="0.70" />
+      </div>
+    </div>
+    <div class="toggles">
+      <label class="chk"><input id="checkRings" type="checkbox" checked /><span>Rings</span></label>
+      <label class="chk"><input id="checkMoon" type="checkbox" checked /><span>Moon</span></label>
+      <label class="chk"><input id="checkSpin" type="checkbox" checked /><span>Spin</span></label>
+      <label class="chk"><input id="checkAurora" type="checkbox" checked /><span>Auroras</span></label>
+    </div>
+  </aside>
+
+  <div id="telemetryHud" class="hud-layer glass telemetry">
+    <div style="font-size:12px;font-weight:700;color:#6ee7b7;"><span id="statClass">MAGRATHEA · FJORD</span> <span style="color:#475569;">|</span> <span id="statTemp" class="mono" style="color:#7dd3fc;">279 K</span></div>
+    <div style="font-size:10px;color:#94a3b8;margin-top:3px;"><span id="statAtmo" style="color:#cbd5e1;">Award-Winning Fjords · 1.00 atm</span> · <span class="mono" style="color:#e2e8f0;">M</span> Meteor · <span class="mono" style="color:#e2e8f0;">H</span> HUD</div>
+  </div>
+  <button id="btnShowHud" class="glass restore-btn">Show HUD (H)</button>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const canvas = document.getElementById('planetCanvas');
+      const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: false, powerPreference: 'high-performance' });
+      if (!gl) {
+        document.body.innerHTML = '<div style="padding:40px;color:#fb7185;font-family:sans-serif;">WebGL is not supported.</div>';
+        return;
+      }
+
+      const VERT = `attribute vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
+      const FRAG = `
+        precision highp float;
+        uniform vec2 uRes;
+        uniform float uTime;
+        uniform float uSpin;
+        uniform float uSeed;
+        uniform float uSea;
+        uniform float uRelief;
+        uniform float uClouds;
+        uniform float uCities;
+        uniform float uLiquidGlow;
+        uniform float uRings;
+        uniform float uMoon;
+        uniform float uAurora;
+        uniform vec3 uSunDir;
+        uniform vec3 uCamPos;
+        uniform vec3 uColDeep;
+        uniform vec3 uColShallow;
+        uniform vec3 uColLow;
+        uniform vec3 uColMid;
+        uniform vec3 uColHigh;
+        uniform vec3 uColPeak;
+        uniform vec3 uColCity;
+        uniform vec3 uColAtmo;
+        uniform vec3 uColRing;
+        uniform vec3 uImpactPos;
+        uniform float uImpactAge;
+
+        vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+        vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+        vec4 permute(vec4 x) { return mod289(((x * 34.0) + 1.0) * x); }
+        vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+
+        float snoise(vec3 v) {
+          const vec2 C = vec2(1.0 / 6.0, 1.0 / 3.0);
+          const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+          vec3 i  = floor(v + dot(v, C.yyy));
+          vec3 x0 = v - i + dot(i, C.xxx);
+          vec3 g = step(x0.yzx, x0.xyz);
+          vec3 l = 1.0 - g;
+          vec3 i1 = min(g.xyz, l.zxy);
+          vec3 i2 = max(g.xyz, l.zxy);
+          vec3 x1 = x0 - i1 + C.xxx;
+          vec3 x2 = x0 - i2 + C.yyy;
+          vec3 x3 = x0 - D.yyy;
+          i = mod289(i);
+          vec4 p = permute(permute(permute(i.z + vec4(0.0, i1.z, i2.z, 1.0)) + i.y + vec4(0.0, i1.y, i2.y, 1.0)) + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+          float n_ = 0.142857142857;
+          vec3 ns = n_ * D.wyz - D.xzx;
+          vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+          vec4 x_ = floor(j * ns.z);
+          vec4 y_ = floor(j - 7.0 * x_);
+          vec4 x = x_ * ns.x + ns.yyyy;
+          vec4 y = y_ * ns.x + ns.yyyy;
+          vec4 h = 1.0 - abs(x) - abs(y);
+          vec4 b0 = vec4(x.xy, y.xy);
+          vec4 b1 = vec4(x.zw, y.zw);
+          vec4 s0 = floor(b0) * 2.0 + 1.0;
+          vec4 s1 = floor(b1) * 2.0 + 1.0;
+          vec4 sh = -step(h, vec4(0.0));
+          vec4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
+          vec4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
+          vec3 p0 = vec3(a0.xy, h.x);
+          vec3 p1 = vec3(a0.zw, h.y);
+          vec3 p2 = vec3(a1.xy, h.z);
+          vec3 p3 = vec3(a1.zw, h.w);
+          vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
+          p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+          vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+          m = m * m;
+          return 42.0 * dot(m * m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
+        }
+
+        float fbm(vec3 p) {
+          float v = 0.0, a = 0.52;
+          for (int i = 0; i < 5; i++) {
+            v += a * snoise(p);
+            p = p * 2.04 + vec3(13.7, -9.2, 5.4);
+            a *= 0.49;
+          }
+          return v;
+        }
+
+        mat2 rot2(float a) { float s = sin(a), c = cos(a); return mat2(c, -s, s, c); }
+
+        vec2 hitSphere(vec3 ro, vec3 rd, vec3 center, float rad) {
+          vec3 oc = ro - center;
+          float b = dot(oc, rd);
+          float c = dot(oc, oc) - rad * rad;
+          float h = b * b - c;
+          if (h < 0.0) return vec2(-1.0);
+          h = sqrt(h);
+          return vec2(-b - h, -b + h);
+        }
+
+        float terrainH(vec3 p) {
+          float h = fbm(p * 2.2 + vec3(uSeed));
+          float ridge = 1.0 - abs(snoise(p * 4.8 + vec3(uSeed * 1.7)));
+          return h * 0.72 + (ridge * ridge - 0.35) * 0.35;
+        }
+
+        void main() {
+          vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
+          vec3 ro = uCamPos;
+          vec3 fw = normalize(-ro);
+          vec3 rt = normalize(cross(vec3(0.0, 1.0, 0.0), fw));
+          vec3 up = cross(fw, rt);
+          vec3 rd = normalize(fw * 1.55 + rt * uv.x + up * uv.y);
+          vec3 L = normalize(uSunDir);
+
+          // Starfield backdrop
+          vec3 col = vec3(0.01, 0.015, 0.032);
+          float st = fract(sin(dot(floor(gl_FragCoord.xy * 0.65), vec2(127.1, 311.7))) * 43758.5453);
+          if (st > 0.9965) col += vec3(0.75, 0.88, 1.0) * (st - 0.9965) * 190.0;
+
+          // Atmospheric outer limb glow
+          vec2 atmoHit = hitSphere(ro, rd, vec3(0.0), 1.15);
+          vec2 pHit = hitSphere(ro, rd, vec3(0.0), 1.0);
+          float tMin = 1e6;
+
+          // Moon intersection
+          vec3 moonPos = vec3(cos(uTime * 0.3 + 1.2) * 2.55, sin(uTime * 0.21 + 1.2) * 0.38, sin(uTime * 0.3 + 1.2) * 2.55);
+          vec2 mHit = uMoon > 0.5 ? hitSphere(ro, rd, moonPos, 0.16) : vec2(-1.0);
+
+          if (mHit.x > 0.0 && mHit.x < tMin) {
+            tMin = mHit.x;
+            vec3 mp = ro + rd * mHit.x;
+            vec3 mn = normalize(mp - moonPos);
+            float crater = fbm(mn * 6.5 + vec3(2.1));
+            float mDiff = max(dot(mn, L), 0.0);
+            col = vec3(0.76, 0.8, 0.86) * (0.06 + mDiff * 0.96) * (0.82 + crater * 0.28);
+          }
+
+          if (pHit.x > 0.0 && pHit.x < tMin) {
+            tMin = pHit.x;
+            vec3 pos = ro + rd * pHit.x;
+            vec3 N = normalize(pos);
+            vec3 obj = N;
+            obj.xz *= rot2(uSpin);
+
+            float h = terrainH(obj);
+            float relH = h - uSea;
+
+            float eps = 0.012;
+            float hx = terrainH(normalize(obj + vec3(eps, 0.0, 0.0)));
+            float hy = terrainH(normalize(obj + vec3(0.0, eps, 0.0)));
+            vec3 bumpN = normalize(N + vec3(hx - h, hy - h, 0.0) * (relH > 0.0 ? uRelief * 1.4 : 0.03));
+
+            float ndotl = dot(bumpN, L);
+            float diff = smoothstep(-0.16, 0.92, ndotl);
+            float night = smoothstep(0.14, -0.22, ndotl);
+
+            vec3 surf;
+            float specMask = 0.0;
+            if (relH < 0.0) {
+              surf = mix(uColShallow, uColDeep, clamp(-relH * 3.8, 0.0, 1.0));
+              specMask = 0.85;
+            } else if (relH < 0.05) {
+              surf = mix(uColShallow, uColLow, relH / 0.05);
+            } else if (relH < 0.22) {
+              surf = mix(uColLow, uColMid, (relH - 0.05) / 0.17);
+            } else if (relH < 0.42) {
+              surf = mix(uColMid, uColHigh, (relH - 0.22) / 0.20);
+            } else {
+              surf = mix(uColHigh, uColPeak, clamp((relH - 0.42) / 0.22, 0.0, 1.0));
+            }
+
+            float ice = smoothstep(0.76, 0.92, abs(obj.y) + h * 0.14);
+            surf = mix(surf, uColPeak, ice * (1.0 - uLiquidGlow));
+
+            vec3 Hvec = normalize(L - rd);
+            float spec = pow(max(dot(bumpN, Hvec), 0.0), 42.0) * specMask * max(0.0, ndotl);
+            vec3 lit = surf * (0.045 + diff * 1.08) + vec3(1.0, 0.96, 0.9) * spec * 0.55;
+
+            if (uLiquidGlow > 0.1 && relH < 0.02) {
+              float heat = smoothstep(0.02, -0.18, relH);
+              lit += uColShallow * heat * uLiquidGlow * (1.0 + 0.15 * sin(uTime * 2.2 + obj.x * 12.0));
+            }
+
+            if (uCities > 0.01 && relH > 0.01 && relH < 0.28) {
+              float cm = smoothstep(0.18, 0.52, snoise(obj * 7.5 + vec3(uSeed * 3.0))) * smoothstep(0.12, 0.48, snoise(obj * 42.0 + vec3(uSeed)));
+              lit += uColCity * cm * night * uCities * 1.7;
+            }
+
+            // Procedural cloud layer
+            if (uClouds > 0.01) {
+              vec3 cp = obj * 3.1 + vec3(uSeed * 1.3 + uTime * 0.025, 0.0, 0.0);
+              float cn = fbm(cp + vec3(snoise(cp * 1.5) * 0.4));
+              float thr = mix(0.62, -0.22, uClouds);
+              float ca = smoothstep(thr, thr + 0.36, cn) * uClouds * 0.85;
+              float cLit = 0.06 + smoothstep(-0.2, 0.8, dot(N, L)) * 0.96;
+              lit = mix(lit, vec3(0.95, 0.97, 1.0) * cLit, ca);
+            }
+
+            // Polar Auroras on surface rim
+            if (uAurora > 0.5) {
+              float polarBand = smoothstep(0.66, 0.82, abs(obj.y)) * (1.0 - smoothstep(0.86, 0.96, abs(obj.y)));
+              float curtain = sin(atan(obj.z, obj.x) * 14.0 + uTime * 2.0 + snoise(obj * 4.0) * 3.0) * 0.5 + 0.5;
+              vec3 aurCol = mix(vec3(0.2, 0.95, 0.65), vec3(0.65, 0.35, 1.0), curtain);
+              lit += aurCol * polarBand * curtain * (0.45 + night * 0.95) * 0.85;
+            }
+
+            // Meteor impact thermal crater + shockwave
+            if (uImpactAge < 4.5) {
+              float dImp = distance(normalize(obj), normalize(uImpactPos));
+              float ring = smoothstep(0.07, 0.0, abs(dImp - uImpactAge * 0.42)) * max(0.0, 1.0 - uImpactAge / 3.2);
+              float glow = smoothstep(0.16, 0.0, dImp) * max(0.0, 1.0 - uImpactAge / 4.5);
+              lit += vec3(1.0, 0.55, 0.15) * (ring * 2.2 + glow * 1.7);
+            }
+
+            float fres = pow(1.0 - max(dot(N, -rd), 0.0), 3.2);
+            lit += uColAtmo * fres * (0.2 + 0.85 * smoothstep(-0.35, 0.65, dot(N, L)));
+            col = lit;
+          }
+
+          // Outer Atmosphere Halo
+          if (atmoHit.x > 0.0 && pHit.x < 0.0) {
+            vec3 closest = ro + rd * clamp(dot(-ro, rd), atmoHit.x, atmoHit.y);
+            float edge = clamp((1.15 - length(closest)) / 0.15, 0.0, 1.0);
+            float sunSide = smoothstep(-0.35, 0.65, dot(normalize(closest), L));
+            col += uColAtmo * pow(edge, 2.8) * (0.16 + 0.85 * sunSide) * 0.85;
+          }
+
+          // Planetary Rings with planet shadow casting
+          if (uRings > 0.5) {
+            vec3 rN = normalize(vec3(0.12, 0.94, 0.28));
+            float denom = dot(rd, rN);
+            if (abs(denom) > 0.001) {
+              float tR = -dot(ro, rN) / denom;
+              if (tR > 0.0 && tR < tMin) {
+                vec3 rp = ro + rd * tR;
+                float r = length(rp);
+                if (r > 1.38 && r < 2.35) {
+                  float band = sin(r * 34.0) * 0.5 + 0.5;
+                  float fine = sin(r * 92.0) * 0.5 + 0.5;
+                  float gap = smoothstep(0.02, 0.06, abs(r - 1.82));
+                  float fade = smoothstep(1.38, 1.48, r) * (1.0 - smoothstep(2.15, 2.35, r));
+                  float alpha = (0.28 + 0.42 * band * fine) * gap * fade * 0.72;
+                  float proj = dot(rp, L);
+                  float shad = (proj < 0.0 && length(rp - L * proj) < 1.01) ? 0.14 : 1.0;
+                  vec3 rCol = uColRing * (0.7 + 0.3 * band) * shad;
+                  col = mix(col, rCol, alpha);
+                }
+              }
+            }
+          }
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `;
+
+      function compile(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+        return s;
+      }
+
+      const prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FRAG));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'aPos');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+      const U = {};
+      ['uRes','uTime','uSpin','uSeed','uSea','uRelief','uClouds','uCities','uLiquidGlow','uRings','uMoon','uAurora',
+       'uSunDir','uCamPos','uColDeep','uColShallow','uColLow','uColMid','uColHigh','uColPeak','uColCity','uColAtmo','uColRing',
+       'uImpactPos','uImpactAge'].forEach(k => U[k] = gl.getUniformLocation(prog, k));
+
+      function hex3(h) {
+        const n = parseInt(h.slice(1), 16);
+        return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+      }
+
+      const WORLDS = {
+        magrathea: { cls: 'MAGRATHEA · FJORD', temp: '279 K', atmo: 'Award-Winning Fjords · 1.00 atm', sea: 0.03, relief: 0.65, clouds: 0.48, cities: 0.70, glow: 0, rings: true, deep: '#051937', shallow: '#0891b2', low: '#94a3b8', mid: '#0f766e', high: '#475569', peak: '#f8fafc', city: '#38bdf8', atmoC: '#2dd4bf', ringC: '#bae6fd' },
+        gaia:      { cls: 'CLASS-M TERRA', temp: '288 K', atmo: 'N₂ / O₂ · 1.02 atm', sea: 0.02, relief: 0.55, clouds: 0.58, cities: 0.65, glow: 0, rings: true, deep: '#071e46', shallow: '#0e7490', low: '#d4b483', mid: '#1f6f43', high: '#5c5a52', peak: '#f1f5f9', city: '#fbbf24', atmoC: '#38bdf8', ringC: '#cbd5e1' },
+        vulcan:    { cls: 'CLASS-Y MAGMA', temp: '1,140 K', atmo: 'SO₂ / CO₂ · 4.8 atm', sea: -0.02, relief: 0.9, clouds: 0.36, cities: 0.0, glow: 1, rings: false, deep: '#ea580c', shallow: '#fbbf24', low: '#1c1917', mid: '#292524', high: '#44403c', peak: '#78716c', city: '#f97316', atmoC: '#f97316', ringC: '#fb923c' },
+        cryo:      { cls: 'CLASS-P CRYO', temp: '142 K', atmo: 'N₂ / CH₄ · 0.65 atm', sea: -0.06, relief: 0.7, clouds: 0.42, cities: 0.35, glow: 0, rings: true, deep: '#082f49', shallow: '#0284c7', low: '#bae6fd', mid: '#e0f2fe', high: '#94a3b8', peak: '#ffffff', city: '#38bdf8', atmoC: '#7dd3fc', ringC: '#7dd3fc' },
+        dune:      { cls: 'CLASS-H ARRAKIS', temp: '334 K', atmo: 'N₂ / Ar · 0.88 atm', sea: -0.26, relief: 0.8, clouds: 0.24, cities: 0.45, glow: 0, rings: false, deep: '#78350f', shallow: '#b45309', low: '#d97706', mid: '#eab308', high: '#a16207', peak: '#fef3c7', city: '#38bdf8', atmoC: '#f59e0b', ringC: '#fcd34d' },
+        cyber:     { cls: 'ECUMENOPOLIS', temp: '296 K', atmo: 'O₂ / N₂ · 1.15 atm', sea: -0.14, relief: 0.4, clouds: 0.30, cities: 1.0, glow: 0, rings: true, deep: '#090d1a', shallow: '#1e1b4b', low: '#1e293b', mid: '#334155', high: '#475569', peak: '#94a3b8', city: '#22d3ee', atmoC: '#a855f7', ringC: '#c084fc' }
+      };
+
+      const st = {
+        world: 'magrathea', seed: 42.0, sea: 0.03, relief: 0.65, clouds: 0.48, cities: 0.70, sunDeg: 118, glow: 0,
+        rings: true, moon: true, spin: true, aurora: true, hudHidden: false, dockOpen: true,
+        spinAngle: 0, theta: 0.5, phi: 1.24, dist: 3.9, tTheta: 0.5, tPhi: 1.24, tDist: 3.9,
+        dragging: false, lx: 0, ly: 0, impactPos: [0, 1, 0], impactAge: 99,
+        cols: null
+      };
+
+      function applyWorld(k) {
+        const w = WORLDS[k] || WORLDS.magrathea;
+        st.world = k; st.sea = w.sea; st.relief = w.relief; st.clouds = w.clouds; st.cities = w.cities; st.glow = w.glow; st.rings = w.rings;
+        st.cols = { deep: hex3(w.deep), shallow: hex3(w.shallow), low: hex3(w.low), mid: hex3(w.mid), high: hex3(w.high), peak: hex3(w.peak), city: hex3(w.city), atmoC: hex3(w.atmoC), ringC: hex3(w.ringC) };
+
+        document.getElementById('sliderSea').value = String(w.sea);
+        document.getElementById('valSea').textContent = w.sea.toFixed(2);
+        document.getElementById('sliderRelief').value = String(w.relief);
+        document.getElementById('valRelief').textContent = w.relief.toFixed(2);
+        document.getElementById('sliderClouds').value = String(w.clouds);
+        document.getElementById('valClouds').textContent = Math.round(w.clouds * 100) + '%';
+        document.getElementById('sliderCities').value = String(w.cities);
+        document.getElementById('valCities').textContent = Math.round(w.cities * 100) + '%';
+        document.getElementById('checkRings').checked = w.rings;
+        document.getElementById('statClass').textContent = w.cls;
+        document.getElementById('statTemp').textContent = w.temp;
+        document.getElementById('statAtmo').textContent = w.atmo;
+
+        document.querySelectorAll('.world-btn').forEach(b => b.classList.toggle('active', b.dataset.world === k));
+      }
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        canvas.width = Math.floor(window.innerWidth * dpr);
+        canvas.height = Math.floor(window.innerHeight * dpr);
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+
+      function launchMeteor() {
+        const a = Math.random() * Math.PI * 2;
+        const y = (Math.random() - 0.5) * 0.9;
+        const r = Math.sqrt(Math.max(0.01, 1 - y * y));
+        st.impactPos = [Math.cos(a) * r, y, Math.sin(a) * r];
+        st.impactAge = 0;
+      }
+
+      function toggleHud() {
+        st.hudHidden = !st.hudHidden;
+        document.getElementById('topHud').classList.toggle('hud-hidden', st.hudHidden);
+        document.getElementById('controlDock').classList.toggle('hud-hidden', st.hudHidden || !st.dockOpen);
+        document.getElementById('telemetryHud').classList.toggle('hud-hidden', st.hudHidden);
+        document.getElementById('btnShowHud').style.display = st.hudHidden ? 'block' : 'none';
+      }
+
+      function onDown(e) { if (e.target !== canvas) return; st.dragging = true; const p = e.touches ? e.touches[0] : e; st.lx = p.clientX; st.ly = p.clientY; }
+      function onMove(e) {
+        if (!st.dragging) return;
+        const p = e.touches ? e.touches[0] : e;
+        st.tTheta -= (p.clientX - st.lx) * 0.007;
+        st.tPhi = Math.max(0.22, Math.min(Math.PI - 0.22, st.tPhi - (p.clientY - st.ly) * 0.007));
+        st.lx = p.clientX; st.ly = p.clientY;
+      }
+      function onUp() { st.dragging = false; }
+
+      canvas.addEventListener('mousedown', onDown);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      canvas.addEventListener('touchstart', e => { e.preventDefault(); onDown(e); }, { passive: false });
+      window.addEventListener('touchmove', e => { if (st.dragging) onMove(e); }, { passive: true });
+      window.addEventListener('touchend', onUp);
+      canvas.addEventListener('wheel', e => { e.preventDefault(); st.tDist = Math.max(2.0, Math.min(7.5, st.tDist + e.deltaY * 0.003)); }, { passive: false });
+
+      document.querySelectorAll('.world-btn').forEach(b => b.addEventListener('click', () => applyWorld(b.dataset.world)));
+      document.getElementById('btnMeteor').addEventListener('click', launchMeteor);
+      document.getElementById('btnRandomSeed').addEventListener('click', () => {
+        const raw = Math.floor(1000 + Math.random() * 8999);
+        st.seed = raw / 100;
+        document.getElementById('seedTag').textContent = 'SEED #' + raw;
+      });
+      document.getElementById('btnSnapshot').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = 'solaris-' + st.world + '-' + Date.now() + '.png';
+        document.body.appendChild(a); a.click();
+        setTimeout(() => document.body.removeChild(a), 300);
+      });
+      document.getElementById('btnToggleDock').addEventListener('click', () => {
+        st.dockOpen = !st.dockOpen;
+        document.getElementById('controlDock').classList.toggle('hud-hidden', !st.dockOpen);
+      });
+      document.getElementById('btnShowHud').addEventListener('click', toggleHud);
+      document.getElementById('sliderSea').addEventListener('input', e => { st.sea = parseFloat(e.target.value); document.getElementById('valSea').textContent = st.sea.toFixed(2); });
+      document.getElementById('sliderRelief').addEventListener('input', e => { st.relief = parseFloat(e.target.value); document.getElementById('valRelief').textContent = st.relief.toFixed(2); });
+      document.getElementById('sliderClouds').addEventListener('input', e => { st.clouds = parseFloat(e.target.value); document.getElementById('valClouds').textContent = Math.round(st.clouds * 100) + '%'; });
+      document.getElementById('sliderSun').addEventListener('input', e => { st.sunDeg = parseInt(e.target.value, 10); document.getElementById('valSun').textContent = st.sunDeg + '°'; });
+      document.getElementById('sliderCities').addEventListener('input', e => { st.cities = parseFloat(e.target.value); document.getElementById('valCities').textContent = Math.round(st.cities * 100) + '%'; });
+      document.getElementById('checkRings').addEventListener('change', e => st.rings = e.target.checked);
+      document.getElementById('checkMoon').addEventListener('change', e => st.moon = e.target.checked);
+      document.getElementById('checkSpin').addEventListener('change', e => st.spin = e.target.checked);
+      document.getElementById('checkAurora').addEventListener('change', e => st.aurora = e.target.checked);
+
+      window.addEventListener('keydown', e => {
+        if (e.target && e.target.tagName === 'INPUT') return;
+        const k = e.key.toLowerCase();
+        if (k === 'h') toggleHud();
+        else if (k === 'm') launchMeteor();
+        else if (k === 'r') document.getElementById('btnRandomSeed').click();
+      });
+
+      window.addEventListener('resize', resize);
+
+      let animId = null, startMs = performance.now(), lastMs = startMs;
+      function frame(now) {
+        const dt = Math.min(0.05, (now - lastMs) * 0.001);
+        lastMs = now;
+        const elapsed = (now - startMs) * 0.001;
+
+        if (st.spin) st.spinAngle += dt * 0.14;
+        st.impactAge += dt;
+        st.theta += (st.tTheta - st.theta) * 0.09;
+        st.phi += (st.tPhi - st.phi) * 0.09;
+        st.dist += (st.tDist - st.dist) * 0.09;
+
+        const cx = st.dist * Math.sin(st.phi) * Math.cos(st.theta);
+        const cy = st.dist * Math.cos(st.phi);
+        const cz = st.dist * Math.sin(st.phi) * Math.sin(st.theta);
+        const sRad = (st.sunDeg * Math.PI) / 180;
+        const c = st.cols;
+
+        gl.uniform2f(U.uRes, canvas.width, canvas.height);
+        gl.uniform1f(U.uTime, elapsed);
+        gl.uniform1f(U.uSpin, st.spinAngle);
+        gl.uniform1f(U.uSeed, st.seed);
+        gl.uniform1f(U.uSea, st.sea);
+        gl.uniform1f(U.uRelief, st.relief);
+        gl.uniform1f(U.uClouds, st.clouds);
+        gl.uniform1f(U.uCities, st.cities);
+        gl.uniform1f(U.uLiquidGlow, st.glow);
+        gl.uniform1f(U.uRings, st.rings ? 1 : 0);
+        gl.uniform1f(U.uMoon, st.moon ? 1 : 0);
+        gl.uniform1f(U.uAurora, st.aurora ? 1 : 0);
+        gl.uniform3f(U.uSunDir, Math.cos(sRad), 0.32, Math.sin(sRad));
+        gl.uniform3f(U.uCamPos, cx, cy, cz);
+        gl.uniform3fv(U.uColDeep, c.deep);
+        gl.uniform3fv(U.uColShallow, c.shallow);
+        gl.uniform3fv(U.uColLow, c.low);
+        gl.uniform3fv(U.uColMid, c.mid);
+        gl.uniform3fv(U.uColHigh, c.high);
+        gl.uniform3fv(U.uColPeak, c.peak);
+        gl.uniform3fv(U.uColCity, c.city);
+        gl.uniform3fv(U.uColAtmo, c.atmoC);
+        gl.uniform3fv(U.uColRing, c.ringC);
+        gl.uniform3fv(U.uImpactPos, st.impactPos);
+        gl.uniform1f(U.uImpactAge, st.impactAge);
+
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        animId = requestAnimationFrame(frame);
+      }
+
+      window.onload = function () {
+        resize();
+        applyWorld('magrathea');
+        if (animId) cancelAnimationFrame(animId);
+        startMs = performance.now();
+        lastMs = startMs;
+        animId = requestAnimationFrame(frame);
+      };
+    })();
+  </script>
+</body>
+</html>

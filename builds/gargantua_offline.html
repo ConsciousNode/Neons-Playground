@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GARGANTUA — Offline General Relativity Black Hole Raytracer</title>
+<style>
+  :root {
+    --bg: #030408;
+    --panel: rgba(8, 11, 20, 0.82);
+    --panel-border: rgba(255, 198, 128, 0.22);
+    --accent: #ffba66;
+    --accent-cyan: #6ce0ff;
+    --text: #f3f6ff;
+    --muted: #93a1ba;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #gl {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: grab;
+  }
+  #gl:active { cursor: grabbing; }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; pointer-events: none; z-index: 20;
+    transition: opacity 0.25s ease;
+  }
+  .topbar-group {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 999px;
+    padding: 6px 10px;
+    pointer-events: auto;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px;
+    padding: 2px 9px 2px 4px;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    margin-right: 2px;
+  }
+  .brand-ring {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: #020307;
+    border: 2px solid #ffba66;
+    box-shadow: 0 0 12px rgba(255, 186, 102, 0.9), inset 0 0 4px rgba(255, 186, 102, 0.4);
+  }
+  .brand-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.17em; color: #fff;
+  }
+  .brand-sub {
+    font-size: 9px; letter-spacing: 0.11em; color: var(--muted); display: block; margin-top: 1px;
+  }
+  .offline-badge {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+    color: #79f2c0;
+    background: rgba(121, 242, 192, 0.1);
+    border: 1px solid rgba(121, 242, 192, 0.32);
+    border-radius: 999px;
+    padding: 2px 7px;
+  }
+
+  .btn {
+    appearance: none; border: 1px solid transparent;
+    background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 500;
+    padding: 6px 11px; border-radius: 999px;
+    cursor: pointer; transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+  .btn.active {
+    color: #fff6e8;
+    background: rgba(255, 186, 102, 0.2);
+    border-color: rgba(255, 186, 102, 0.65);
+    box-shadow: 0 0 14px rgba(255, 186, 102, 0.25);
+  }
+  .btn.outline {
+    border-color: rgba(255, 255, 255, 0.15);
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .btn.outline:hover { border-color: rgba(255, 186, 102, 0.55); }
+
+  /* Floating Hint */
+  .hint-pill {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    background: rgba(8, 11, 20, 0.72);
+    border: 1px solid rgba(255, 198, 128, 0.18);
+    backdrop-filter: blur(8px);
+    color: #cbd5ea; font-size: 11.5px;
+    padding: 6px 14px; border-radius: 999px;
+    pointer-events: none; z-index: 15;
+    display: flex; align-items: center; gap: 8px;
+    transition: opacity 0.25s ease;
+    white-space: nowrap;
+  }
+  .hint-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  /* Bottom-Left Panel */
+  .panel {
+    position: fixed; left: 16px; bottom: 16px; width: 292px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 16px;
+    padding: 14px 15px;
+    z-index: 20;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.58);
+    transition: opacity 0.25s ease;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 11px;
+  }
+  .panel-title {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; color: #e2c9a6;
+  }
+  .panel-metric {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: var(--accent);
+  }
+
+  .slider-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px;
+    margin-bottom: 11px;
+  }
+  .ctrl label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; color: var(--muted); margin-bottom: 5px;
+  }
+  .ctrl label span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: #f0e6d8;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(255, 186, 102, 0.9);
+    border: 2px solid #fff;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(255, 186, 102, 0.9);
+    border: 2px solid #fff;
+  }
+
+  .checks-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+    padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .toggle-check {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: #d5dce9; cursor: pointer;
+  }
+  .toggle-check input { accent-color: var(--accent); cursor: pointer; }
+
+  /* Bottom-Right Telemetry */
+  .stats-badge {
+    position: fixed; right: 16px; bottom: 16px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    padding: 8px 13px;
+    z-index: 20;
+    text-align: right;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    transition: opacity 0.25s ease;
+  }
+  .stats-top {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; font-weight: 600; color: #fff;
+  }
+  .stats-top .gold { color: var(--accent); }
+  .stats-top .cyan { color: var(--accent-cyan); }
+  .stats-sub {
+    font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+
+  body.hud-hidden .topbar,
+  body.hud-hidden .hint-pill,
+  body.hud-hidden .panel,
+  body.hud-hidden .stats-badge {
+    opacity: 0; pointer-events: none;
+  }
+  .hud-restore {
+    position: fixed; top: 14px; right: 16px; z-index: 30;
+    display: none;
+  }
+  body.hud-hidden .hud-restore { display: inline-block; }
+
+  .fallback-msg {
+    position: fixed; inset: 0; display: none;
+    align-items: center; justify-content: center;
+    background: #05070e; color: #e8f0ff; font-size: 15px; padding: 24px; text-align: center;
+  }
+
+  @media (max-width: 920px) {
+    .hint-pill { display: none; }
+    .brand-sub, .offline-badge { display: none; }
+    .panel { width: 266px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="fallback-msg" id="fallback">WebGL is unavailable in this browser context.</div>
+
+<div class="topbar">
+  <div class="topbar-group">
+    <div class="brand">
+      <div class="brand-ring"></div>
+      <div>
+        <div class="brand-title">GARGANTUA</div>
+        <span class="brand-sub">RELATIVISTIC GEODESIC RAYTRACER</span>
+      </div>
+    </div>
+    <span class="offline-badge">0-DEP OFFLINE</span>
+    <button class="btn active" data-preset="gargantua">Gargantua</button>
+    <button class="btn" data-preset="m87">M87* Blazar</button>
+    <button class="btn" data-preset="cygnus">Cygnus X-1</button>
+    <button class="btn" data-preset="einstein">Einstein Cross</button>
+    <button class="btn" data-preset="quasar">Quasar Core</button>
+  </div>
+  <div class="topbar-group">
+    <button class="btn outline" id="btnAudio">Spacetime Hum</button>
+    <button class="btn outline" id="btnPng">PNG</button>
+    <button class="btn outline" id="btnHud" title="Toggle HUD (H)">☰</button>
+  </div>
+</div>
+
+<button class="btn outline hud-restore" id="btnHudRestore">Show HUD (H)</button>
+
+<div class="hint-pill">
+  <span class="hint-dot"></span>
+  <span>Drag to orbit around the Event Horizon · Scroll to approach Schwarzschild radius · Real-time GR null geodesic integration</span>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">SPACETIME METRIC</span>
+    <span class="panel-metric" id="metricReadout">r = 10.5 rₛ</span>
+  </div>
+
+  <div class="slider-grid">
+    <div class="ctrl">
+      <label>Spin / Doppler <span id="valSpin">1.00</span></label>
+      <input type="range" id="slSpin" min="0.00" max="1.60" step="0.05" value="1.00">
+    </div>
+    <div class="ctrl">
+      <label>Lensing Gravity <span id="valGrav">1.00</span></label>
+      <input type="range" id="slGrav" min="0.20" max="1.60" step="0.05" value="1.00">
+    </div>
+    <div class="ctrl">
+      <label>Disk Density <span id="valDisk">1.15</span></label>
+      <input type="range" id="slDisk" min="0.00" max="1.80" step="0.05" value="1.15">
+    </div>
+    <div class="ctrl">
+      <label>Corona Glow <span id="valBloom">1.10</span></label>
+      <input type="range" id="slBloom" min="0.40" max="1.80" step="0.05" value="1.10">
+    </div>
+  </div>
+
+  <div class="checks-grid">
+    <label class="toggle-check"><input type="checkbox" id="chkDoppler" checked> Doppler Beaming</label>
+    <label class="toggle-check"><input type="checkbox" id="chkJets"> Polar Jets</label>
+    <label class="toggle-check"><input type="checkbox" id="chkOrbit" checked> Auto-Orbit</label>
+    <label class="toggle-check"><input type="checkbox" id="chkHiRes"> Ultra Res</label>
+  </div>
+</div>
+
+<div class="stats-badge">
+  <div class="stats-top">
+    <span class="gold" id="statDilation">dτ/dt = 0.951</span> · <span class="cyan" id="statFps">60 fps</span>
+  </div>
+  <div class="stats-sub">Schwarzschild Geodesics · Drag Orbit · Scroll Zoom · H HUD</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gl');
+  const gl = canvas.getContext('webgl', {
+    antialias: false,
+    alpha: false,
+    preserveDrawingBuffer: true
+  });
+
+  if (!gl) {
+    document.getElementById('fallback').style.display = 'flex';
+    return;
+  }
+
+  const VS_SRC = `
+    attribute vec2 aPos;
+    void main() {
+      gl_Position = vec4(aPos, 0.0, 1.0);
+    }
+  `;
+
+  const FS_SRC = `
+    precision highp float;
+
+    uniform vec2 uRes;
+    uniform float uTime;
+    uniform vec3 uCamPos;
+    uniform vec3 uCamRight;
+    uniform vec3 uCamUp;
+    uniform vec3 uCamFwd;
+    uniform float uSpin;
+    uniform float uGravity;
+    uniform float uDiskDensity;
+    uniform float uBloom;
+    uniform float uDoppler;
+    uniform float uJets;
+    uniform vec3 uColorHot;
+    uniform vec3 uColorMid;
+    uniform vec3 uColorCool;
+    uniform vec3 uJetColor;
+    uniform float uStarBoost;
+
+    float hash31(vec3 p) {
+      p = fract(p * vec3(443.897, 441.423, 437.195));
+      p += dot(p, p.yzx + 19.19);
+      return fract((p.x + p.y) * p.z);
+    }
+
+    float hash21(vec2 p) {
+      p = fract(p * vec2(234.34, 435.345));
+      p += dot(p, p + 34.23);
+      return fract(p.x * p.y);
+    }
+
+    float noise2(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      float a = hash21(i);
+      float b = hash21(i + vec2(1.0, 0.0));
+      float c = hash21(i + vec2(0.0, 1.0));
+      float d = hash21(i + vec2(1.0, 1.0));
+      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    }
+
+    float fbm(vec2 p) {
+      float v = 0.0;
+      float amp = 0.52;
+      mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+      for (int i = 0; i < 3; i++) {
+        v += amp * noise2(p);
+        p = rot * p * 2.04 + vec2(13.7, 7.3);
+        amp *= 0.5;
+      }
+      return v;
+    }
+
+    // Procedural lensed starfield & deep-space nebula band
+    vec3 sampleSky(vec3 dir) {
+      vec3 d = normalize(dir);
+      // Galactic plane dust & soft nebula
+      float gal = exp(-abs(d.y * 1.9 + d.x * 0.45) * 3.8);
+      float neb = fbm(vec2(atan(d.z, d.x) * 2.4, d.y * 4.2));
+      vec3 sky = vec3(0.012, 0.016, 0.032)
+               + gal * neb * vec3(0.09, 0.12, 0.22) * uStarBoost
+               + gal * pow(neb, 3.0) * vec3(0.18, 0.11, 0.24) * uStarBoost;
+
+      // Multi-scale crisp lensed stars
+      vec3 p1 = floor(d * 195.0);
+      float s1 = hash31(p1);
+      if (s1 > 0.991) {
+        float b = pow((s1 - 0.991) / 0.009, 2.2) * 2.4 * uStarBoost;
+        vec3 tint = mix(vec3(0.72, 0.86, 1.0), vec3(1.0, 0.85, 0.68), hash31(p1 + 7.1));
+        sky += tint * b;
+      }
+
+      vec3 p2 = floor(d * 95.0);
+      float s2 = hash31(p2);
+      if (s2 > 0.9945) {
+        float b = pow((s2 - 0.9945) / 0.0055, 2.5) * 3.2 * uStarBoost;
+        vec3 tint = mix(vec3(0.65, 0.85, 1.0), vec3(1.0, 0.78, 0.55), hash31(p2 + 19.3));
+        sky += tint * b;
+      }
+      return sky;
+    }
+
+    // Sample accretion disk emission at equatorial intersection point
+    vec3 sampleDisk(vec3 hitPos, vec3 rayDir) {
+      float r = length(hitPos.xz);
+      float rIn = 1.95;
+      float rOut = 7.4;
+      if (r < rIn || r > rOut) return vec3(0.0);
+
+      float u = (r - rIn) / (rOut - rIn);
+      float radialEnv = smoothstep(0.0, 0.09, u) * pow(1.0 - smoothstep(0.12, 1.0, u), 1.55);
+
+      float phi = atan(hitPos.z, hitPos.x);
+      float omega = 1.55 / pow(r, 1.25);
+      float swirl = phi - uTime * (0.45 + 0.75 * uSpin) * omega + log(r) * 3.8;
+
+      // Multi-layered sheared spiral plasma filaments
+      vec2 uv1 = vec2(r * 1.45, swirl * 1.5);
+      vec2 uv2 = vec2(r * 2.9 - uTime * 0.25, swirl * 2.8);
+      float f1 = fbm(uv1);
+      float f2 = fbm(uv2);
+      float rings = 0.62 + 0.38 * sin(r * 4.8 + f1 * 3.5);
+      float plasma = radialEnv * (0.35 + 0.95 * f1 * f2 * 2.1) * rings;
+
+      // Relativistic Doppler beaming (approaching side blazes bright & blue-shifted)
+      vec3 vel = normalize(vec3(-hitPos.z, 0.0, hitPos.x));
+      float beta = clamp(0.54 * uSpin / sqrt(r), 0.0, 0.72);
+      float cosTheta = dot(rayDir, vel);
+      float doppler = mix(1.0, clamp(1.0 + cosTheta * beta * 2.35, 0.28, 2.35), uDoppler);
+      float beamBoost = pow(doppler, 2.25);
+
+      // Blackbody temperature gradient shifted by Doppler factor
+      float temp = clamp((1.0 - u * 0.78) * mix(1.0, doppler, 0.55), 0.0, 1.35);
+      vec3 col = mix(uColorCool, uColorMid, smoothstep(0.05, 0.58, temp));
+      col = mix(col, uColorHot, smoothstep(0.55, 1.15, temp));
+
+      return col * plasma * beamBoost * uDiskDensity * 1.65;
+    }
+
+    void main() {
+      vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / min(uRes.x, uRes.y);
+      vec3 rd = normalize(uCamFwd + uv.x * uCamRight * 1.18 + uv.y * uCamUp * 1.18);
+      vec3 pos = uCamPos;
+      vec3 dir = rd;
+
+      // Exact Schwarzschild conserved specific angular momentum squared h^2 = |r x v|^2
+      vec3 L = cross(pos, dir);
+      float h2 = dot(L, L);
+
+      vec3 accum = vec3(0.0);
+      float minR = 100.0;
+      bool trapped = false;
+
+      // Symplectic geodesic integration (62 adaptive steps)
+      for (int i = 0; i < 48; i++) {
+        float r2 = dot(pos, pos);
+        float r = sqrt(r2);
+        minR = min(minR, r);
+
+        if (r < 1.03) {
+          trapped = true;
+          break;
+        }
+        if (r > 26.0) {
+          break;
+        }
+
+        // Adaptive step size: fine near photon sphere & equatorial plane, fast in outer space
+        float ds = clamp(r * 0.125, 0.075, 0.85);
+        if (abs(pos.y) < 0.75 && r < 8.5) {
+          ds = min(ds, 0.16);
+        }
+
+        // Exact GR null-geodesic bending acceleration: a = -1.5 * r_s * h^2 / r^5 * pos
+        vec3 accel = -1.5 * uGravity * h2 * pos / (r2 * r2 * r + 0.0001);
+        vec3 nextDir = normalize(dir + accel * ds);
+        vec3 nextPos = pos + nextDir * ds;
+
+        // Equatorial accretion disk crossing check
+        if (uDiskDensity > 0.01 && pos.y * nextPos.y <= 0.0) {
+          float frac = abs(pos.y) / (abs(pos.y) + abs(nextPos.y) + 1e-5);
+          vec3 hitPos = mix(pos, nextPos, frac);
+          accum += sampleDisk(hitPos, nextDir);
+        }
+
+        // Subtle volumetric inner corona & photon-sphere glow
+        float photonGlow = exp(-abs(r - 1.52) * 5.8) * 0.024 * ds * (0.4 + 0.6 * uDiskDensity);
+        accum += mix(uColorMid, uColorHot, 0.65) * photonGlow * uBloom;
+
+        // Optional relativistic polar plasma jets
+        if (uJets > 0.5 && abs(pos.y) > 1.05 && abs(pos.y) < 12.0) {
+          float axialR = length(pos.xz);
+          float jetW = 0.18 + abs(pos.y) * 0.085;
+          if (axialR < jetW * 2.2) {
+            float core = exp(-pow(axialR / jetW, 2.0));
+            float pulse = 0.65 + 0.35 * sin(abs(pos.y) * 3.4 - uTime * 5.2);
+            float fade = exp(-abs(pos.y) * 0.22);
+            accum += uJetColor * core * pulse * fade * ds * 0.28 * uBloom;
+          }
+        }
+
+        pos = nextPos;
+        dir = nextDir;
+      }
+
+      // Escaped rays sample gravitationally lensed background stars & nebula
+      if (!trapped) {
+        accum += sampleSky(dir);
+      }
+
+      // Crisp Einstein photon-ring highlight right outside event horizon shadow
+      if (!trapped && minR < 2.15) {
+        float ring = exp(-pow((minR - 1.50) * 6.5, 2.0)) * 0.52 * uBloom * (0.45 + 0.55 * uDiskDensity);
+        accum += mix(uColorHot, vec3(1.0, 0.96, 0.88), 0.5) * ring;
+      }
+
+      // ACES Filmic Tone-Mapping
+      vec3 col = accum * (0.92 + 0.22 * uBloom);
+      col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+      col = pow(clamp(col, 0.0, 1.0), vec3(0.92));
+
+      // Subtle cinematic vignette
+      float vig = 1.0 - dot(uv * 0.42, uv * 0.42);
+      col *= clamp(vig, 0.72, 1.0);
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+
+  function compile(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error(gl.getShaderInfoLog(sh));
+      return null;
+    }
+    return sh;
+  }
+
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS_SRC));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS_SRC));
+  gl.linkProgram(prog);
+  gl.useProgram(prog);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const aPos = gl.getAttribLocation(prog, 'aPos');
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  const U = {};
+  [
+    'uRes', 'uTime', 'uCamPos', 'uCamRight', 'uCamUp', 'uCamFwd',
+    'uSpin', 'uGravity', 'uDiskDensity', 'uBloom', 'uDoppler', 'uJets',
+    'uColorHot', 'uColorMid', 'uColorCool', 'uJetColor', 'uStarBoost'
+  ].forEach(name => { U[name] = gl.getUniformLocation(prog, name); });
+
+  const PRESETS = {
+    gargantua: {
+      spin: 1.00, gravity: 1.00, disk: 1.15, bloom: 1.10, doppler: true, jets: false,
+      yaw: 0.35, pitch: 0.21, dist: 10.6, starBoost: 1.0,
+      hot: [1.0, 0.96, 0.86], mid: [1.0, 0.62, 0.22], cool: [0.68, 0.16, 0.05], jet: [0.45, 0.78, 1.0]
+    },
+    m87: {
+      spin: 1.25, gravity: 1.05, disk: 1.25, bloom: 1.25, doppler: true, jets: true,
+      yaw: 0.85, pitch: 0.30, dist: 11.4, starBoost: 0.9,
+      hot: [1.0, 0.88, 0.65], mid: [1.0, 0.42, 0.12], cool: [0.55, 0.07, 0.04], jet: [0.42, 0.76, 1.0]
+    },
+    cygnus: {
+      spin: 1.45, gravity: 1.00, disk: 1.20, bloom: 1.20, doppler: true, jets: true,
+      yaw: -0.45, pitch: 0.24, dist: 10.2, starBoost: 1.1,
+      hot: [0.88, 0.98, 1.0], mid: [0.24, 0.72, 1.0], cool: [0.36, 0.12, 0.78], jet: [0.72, 0.46, 1.0]
+    },
+    einstein: {
+      spin: 0.40, gravity: 1.30, disk: 0.14, bloom: 0.95, doppler: false, jets: false,
+      yaw: 0.15, pitch: 0.12, dist: 9.2, starBoost: 2.35,
+      hot: [0.85, 0.93, 1.0], mid: [0.45, 0.68, 1.0], cool: [0.22, 0.32, 0.65], jet: [0.5, 0.8, 1.0]
+    },
+    quasar: {
+      spin: 1.55, gravity: 1.15, disk: 1.55, bloom: 1.45, doppler: true, jets: true,
+      yaw: 1.15, pitch: 0.17, dist: 11.2, starBoost: 1.0,
+      hot: [1.0, 0.99, 0.95], mid: [1.0, 0.78, 0.38], cool: [0.85, 0.28, 0.55], jet: [0.92, 0.75, 1.0]
+    }
+  };
+
+  const state = {
+    preset: 'gargantua',
+    spin: 1.00,
+    gravity: 1.00,
+    disk: 1.15,
+    bloom: 1.10,
+    doppler: true,
+    jets: false,
+    autoOrbit: true,
+    hiRes: false,
+    yaw: 0.35,
+    pitch: 0.21,
+    dist: 10.6,
+    targetYaw: 0.35,
+    targetPitch: 0.21,
+    targetDist: 10.6,
+    time: 0,
+    colors: PRESETS.gargantua
+  };
+
+  function resize() {
+    const scale = state.hiRes ? Math.min(window.devicePixelRatio || 1, 1.5) : 0.72;
+    canvas.width = Math.max(1, Math.floor(window.innerWidth * scale));
+    canvas.height = Math.max(1, Math.floor(window.innerHeight * scale));
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function loadPreset(name) {
+    const p = PRESETS[name];
+    if (!p) return;
+    state.preset = name;
+    state.spin = p.spin;
+    state.gravity = p.gravity;
+    state.disk = p.disk;
+    state.bloom = p.bloom;
+    state.doppler = p.doppler;
+    state.jets = p.jets;
+    state.targetYaw = p.yaw;
+    state.targetPitch = p.pitch;
+    state.targetDist = p.dist;
+    state.colors = p;
+
+    document.getElementById('slSpin').value = state.spin;
+    document.getElementById('slGrav').value = state.gravity;
+    document.getElementById('slDisk').value = state.disk;
+    document.getElementById('slBloom').value = state.bloom;
+    document.getElementById('chkDoppler').checked = state.doppler;
+    document.getElementById('chkJets').checked = state.jets;
+    syncReadouts();
+    document.querySelectorAll('.topbar [data-preset]').forEach(b => {
+      b.classList.toggle('active', b.dataset.preset === name);
+    });
+  }
+
+  function syncReadouts() {
+    document.getElementById('valSpin').textContent = state.spin.toFixed(2);
+    document.getElementById('valGrav').textContent = state.gravity.toFixed(2);
+    document.getElementById('valDisk').textContent = state.disk.toFixed(2);
+    document.getElementById('valBloom').textContent = state.bloom.toFixed(2);
+  }
+
+  // Orbit camera interaction
+  let dragging = false;
+  let lastX = 0, lastY = 0;
+
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true;
+    lastX = e.clientX; lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    state.targetYaw -= dx * 0.0065;
+    state.targetPitch = Math.max(-1.35, Math.min(1.35, state.targetPitch + dy * 0.0055));
+  });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    state.targetDist = Math.max(4.0, Math.min(20.0, state.targetDist + e.deltaY * 0.008));
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'h' || e.key === 'H') {
+      document.body.classList.toggle('hud-hidden');
+    } else if (e.key === '+' || e.key === '=') {
+      state.targetDist = Math.max(4.0, state.targetDist - 0.8);
+    } else if (e.key === '-') {
+      state.targetDist = Math.min(20.0, state.targetDist + 0.8);
+    }
+  });
+
+  // Web Audio Spacetime Gravitational Hum (Interstellar-inspired deep organ/pad)
+  let audioCtx = null;
+  let audioEnabled = false;
+  let masterGain = null;
+  const padOscs = [];
+
+  function toggleAudio() {
+    const btn = document.getElementById('btnAudio');
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 460;
+      filter.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+
+      // Deep A-minor / fifth cosmic organ chord
+      const freqs = [55.0, 110.0, 164.81, 220.0, 329.63];
+      for (let i = 0; i < freqs.length; i++) {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = i < 2 ? 'sine' : 'triangle';
+        osc.frequency.value = freqs[i];
+        g.gain.value = i === 0 ? 0.22 : (0.075 / (1 + i * 0.3));
+        osc.connect(g);
+        g.connect(filter);
+        osc.start();
+        padOscs.push({ osc, base: freqs[i] });
+      }
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioEnabled = !audioEnabled;
+    btn.classList.toggle('active', audioEnabled);
+    const now = audioCtx.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setTargetAtTime(audioEnabled ? 0.30 : 0.0001, now, 0.25);
+  }
+
+  // UI wiring
+  document.querySelectorAll('.topbar [data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+  });
+  document.getElementById('slSpin').addEventListener('input', e => { state.spin = parseFloat(e.target.value); syncReadouts(); });
+  document.getElementById('slGrav').addEventListener('input', e => { state.gravity = parseFloat(e.target.value); syncReadouts(); });
+  document.getElementById('slDisk').addEventListener('input', e => { state.disk = parseFloat(e.target.value); syncReadouts(); });
+  document.getElementById('slBloom').addEventListener('input', e => { state.bloom = parseFloat(e.target.value); syncReadouts(); });
+  document.getElementById('chkDoppler').addEventListener('change', e => { state.doppler = e.target.checked; });
+  document.getElementById('chkJets').addEventListener('change', e => { state.jets = e.target.checked; });
+  document.getElementById('chkOrbit').addEventListener('change', e => { state.autoOrbit = e.target.checked; });
+  document.getElementById('chkHiRes').addEventListener('change', e => { state.hiRes = e.target.checked; resize(); });
+  document.getElementById('btnAudio').addEventListener('click', toggleAudio);
+  document.getElementById('btnHud').addEventListener('click', () => document.body.classList.add('hud-hidden'));
+  document.getElementById('btnHudRestore').addEventListener('click', () => document.body.classList.remove('hud-hidden'));
+  document.getElementById('btnPng').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `gargantua_${state.preset}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+
+  // Vector helpers
+  function norm3(v) {
+    const l = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0] / l, v[1] / l, v[2] / l];
+  }
+  function cross3(a, b) {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+
+  let lastT = performance.now();
+  let fpsAccum = 0, fpsCount = 0;
+  const statDilation = document.getElementById('statDilation');
+  const statFps = document.getElementById('statFps');
+  const metricReadout = document.getElementById('metricReadout');
+
+  function render(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    state.time += dt;
+
+    if (state.autoOrbit && !dragging) {
+      state.targetYaw += dt * 0.14;
+    }
+
+    // Smooth camera damping
+    state.yaw += (state.targetYaw - state.yaw) * 0.12;
+    state.pitch += (state.targetPitch - state.pitch) * 0.12;
+    state.dist += (state.targetDist - state.dist) * 0.12;
+
+    const cp = Math.cos(state.pitch);
+    const camPos = [
+      Math.cos(state.yaw) * cp * state.dist,
+      Math.sin(state.pitch) * state.dist,
+      Math.sin(state.yaw) * cp * state.dist
+    ];
+    const camFwd = norm3([-camPos[0], -camPos[1], -camPos[2]]);
+    const camRight = norm3(cross3(camFwd, [0, 1, 0]));
+    const camUp = cross3(camRight, camFwd);
+
+    const c = state.colors;
+    gl.uniform2f(U.uRes, canvas.width, canvas.height);
+    gl.uniform1f(U.uTime, state.time);
+    gl.uniform3fv(U.uCamPos, camPos);
+    gl.uniform3fv(U.uCamRight, camRight);
+    gl.uniform3fv(U.uCamUp, camUp);
+    gl.uniform3fv(U.uCamFwd, camFwd);
+    gl.uniform1f(U.uSpin, state.spin);
+    gl.uniform1f(U.uGravity, state.gravity);
+    gl.uniform1f(U.uDiskDensity, state.disk);
+    gl.uniform1f(U.uBloom, state.bloom);
+    gl.uniform1f(U.uDoppler, state.doppler ? 1.0 : 0.0);
+    gl.uniform1f(U.uJets, state.jets ? 1.0 : 0.0);
+    gl.uniform3fv(U.uColorHot, c.hot);
+    gl.uniform3fv(U.uColorMid, c.mid);
+    gl.uniform3fv(U.uColorCool, c.cool);
+    gl.uniform3fv(U.uJetColor, c.jet);
+    gl.uniform1f(U.uStarBoost, c.starBoost);
+
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    // Gravitational time dilation readout: dtau/dt = sqrt(1 - r_s / r)
+    const dilation = Math.sqrt(Math.max(0.05, 1.0 - (state.gravity / state.dist)));
+    metricReadout.textContent = `r = ${state.dist.toFixed(1)} rₛ`;
+    statDilation.textContent = `dτ/dt = ${dilation.toFixed(3)}`;
+
+    if (audioEnabled && audioCtx) {
+      const shift = 0.72 + dilation * 0.30;
+      const t = audioCtx.currentTime;
+      for (const p of padOscs) {
+        p.osc.frequency.setTargetAtTime(p.base * shift, t, 0.15);
+      }
+    }
+
+    fpsAccum += dt;
+    fpsCount++;
+    if (fpsAccum >= 0.4) {
+      statFps.textContent = `${Math.round(fpsCount / fpsAccum)} fps`;
+      fpsAccum = 0;
+      fpsCount = 0;
+    }
+
+    requestAnimationFrame(render);
+  }
+
+  loadPreset('gargantua');
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

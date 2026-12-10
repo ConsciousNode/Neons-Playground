@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PHOTONICA — Offline Spectral Ray-Tracing &amp; Caustics Lab</title>
+<style>
+  :root {
+    --bg: #05070e;
+    --panel: rgba(9, 13, 24, 0.84);
+    --panel-border: rgba(148, 179, 255, 0.18);
+    --accent: #68d8ff;
+    --accent-warm: #ffbe5c;
+    --text: #e9f1ff;
+    --muted: #8b9bb8;
+    --chip-bg: rgba(255, 255, 255, 0.045);
+    --chip-active: rgba(104, 216, 255, 0.18);
+    --chip-active-border: rgba(104, 216, 255, 0.62);
+    --danger: #ff6b81;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #bench {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: crosshair;
+  }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; pointer-events: none; z-index: 20;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .topbar-group {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 999px;
+    padding: 6px 10px;
+    pointer-events: auto;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px;
+    padding: 2px 8px 2px 4px;
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    margin-right: 2px;
+  }
+  .brand-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: conic-gradient(from 0deg, #ff5e7e, #ffbe5c, #68ff9e, #68d8ff, #b37bff, #ff5e7e);
+    box-shadow: 0 0 12px rgba(104, 216, 255, 0.8);
+  }
+  .brand-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.16em;
+    color: #fff;
+  }
+  .brand-sub {
+    font-size: 9px; letter-spacing: 0.12em; color: var(--muted);
+    display: block; margin-top: 1px;
+  }
+  .offline-badge {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+    color: #79f2c0;
+    background: rgba(121, 242, 192, 0.1);
+    border: 1px solid rgba(121, 242, 192, 0.32);
+    border-radius: 999px;
+    padding: 2px 7px;
+  }
+
+  .btn {
+    appearance: none; border: 1px solid transparent;
+    background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 500;
+    padding: 6px 11px; border-radius: 999px;
+    cursor: pointer; transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+  .btn.active {
+    color: #fff;
+    background: var(--chip-active);
+    border-color: var(--chip-active-border);
+    box-shadow: 0 0 14px rgba(104, 216, 255, 0.22);
+  }
+  .btn.warm.active {
+    color: #fff4df;
+    background: rgba(255, 190, 92, 0.2);
+    border-color: rgba(255, 190, 92, 0.65);
+    box-shadow: 0 0 14px rgba(255, 190, 92, 0.25);
+  }
+  .btn.outline {
+    border-color: rgba(255, 255, 255, 0.14);
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .btn.outline:hover { border-color: rgba(104, 216, 255, 0.5); }
+
+  /* Floating Hint */
+  .hint-pill {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    background: rgba(8, 12, 22, 0.72);
+    border: 1px solid rgba(148, 179, 255, 0.16);
+    backdrop-filter: blur(8px);
+    color: #b7c8e6; font-size: 11.5px;
+    padding: 6px 14px; border-radius: 999px;
+    pointer-events: none; z-index: 15;
+    display: flex; align-items: center; gap: 8px;
+    transition: opacity 0.25s ease;
+    white-space: nowrap;
+  }
+  .hint-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  /* Bottom-Left Control Panel */
+  .panel {
+    position: fixed; left: 16px; bottom: 16px; width: 296px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 16px;
+    padding: 14px 15px;
+    z-index: 20;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.52);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .panel-title {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em;
+    color: #a9c4eb;
+  }
+  .panel-readout {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: var(--accent-warm);
+  }
+
+  .seg-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+    background: rgba(0, 0, 0, 0.32);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px; padding: 3px;
+    margin-bottom: 12px;
+  }
+  .seg-btn {
+    border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-size: 11px; font-weight: 600;
+    padding: 5px 4px; border-radius: 7px; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .seg-btn:hover { color: #fff; }
+  .seg-btn.active {
+    background: rgba(104, 216, 255, 0.18);
+    border-color: rgba(104, 216, 255, 0.5);
+    color: #fff;
+  }
+
+  .slider-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .ctrl label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; color: var(--muted); margin-bottom: 5px;
+  }
+  .ctrl label span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: #dbe9ff;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(104, 216, 255, 0.85);
+    border: 2px solid #fff;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(104, 216, 255, 0.85);
+    border: 2px solid #fff;
+  }
+
+  .section-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.12em;
+    color: var(--muted); text-transform: uppercase;
+    margin: 4px 0 7px;
+  }
+  .add-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+    margin-bottom: 9px;
+  }
+  .mini-btn {
+    appearance: none;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #d6e4ff; font-size: 11px; font-weight: 500;
+    padding: 6px 4px; border-radius: 8px;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .mini-btn:hover {
+    background: rgba(104, 216, 255, 0.16);
+    border-color: rgba(104, 216, 255, 0.45);
+    color: #fff;
+  }
+  .footer-actions {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .toggle-check {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: #c4d5f2; cursor: pointer;
+  }
+  .toggle-check input { accent-color: var(--accent); cursor: pointer; }
+  .del-btn {
+    appearance: none;
+    background: rgba(255, 107, 129, 0.12);
+    border: 1px solid rgba(255, 107, 129, 0.35);
+    color: #ff9aa8; font-size: 11px; font-weight: 600;
+    padding: 4px 9px; border-radius: 7px; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .del-btn:hover:not(:disabled) {
+    background: rgba(255, 107, 129, 0.25); color: #fff;
+  }
+  .del-btn:disabled { opacity: 0.35; cursor: default; }
+
+  /* Bottom-Right Stats Badge */
+  .stats-badge {
+    position: fixed; right: 16px; bottom: 16px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    padding: 8px 13px;
+    z-index: 20;
+    text-align: right;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    transition: opacity 0.25s ease;
+  }
+  .stats-top {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; font-weight: 600; color: #fff;
+  }
+  .stats-top .gold { color: var(--accent-warm); }
+  .stats-top .cyan { color: var(--accent); }
+  .stats-sub {
+    font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+
+  body.hud-hidden .topbar,
+  body.hud-hidden .hint-pill,
+  body.hud-hidden .panel,
+  body.hud-hidden .stats-badge {
+    opacity: 0; pointer-events: none;
+  }
+  .hud-restore {
+    position: fixed; top: 14px; right: 16px; z-index: 30;
+    display: none;
+  }
+  body.hud-hidden .hud-restore { display: inline-block; }
+
+  @media (max-width: 920px) {
+    .hint-pill { display: none; }
+    .brand-sub, .offline-badge { display: none; }
+    .panel { width: 266px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="bench"></canvas>
+
+<div class="topbar">
+  <div class="topbar-group">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <div class="brand-title">PHOTONICA</div>
+        <span class="brand-sub">SPECTRAL CAUSTICS LAB</span>
+      </div>
+    </div>
+    <span class="offline-badge">0-DEP OFFLINE</span>
+    <button class="btn active" data-preset="newton">Newton's Prism</button>
+    <button class="btn" data-preset="diamond">Diamond Caustic</button>
+    <button class="btn" data-preset="einstein">Einstein Lens</button>
+    <button class="btn" data-preset="cathedral">Laser Cathedral</button>
+    <button class="btn" data-preset="fiber">Fiber Trap</button>
+  </div>
+  <div class="topbar-group">
+    <button class="btn warm outline" id="btnAudio">Harmonica</button>
+    <button class="btn outline" id="btnReset">Reset</button>
+    <button class="btn outline" id="btnPng">PNG</button>
+    <button class="btn outline" id="btnHud" title="Toggle HUD (H)">☰</button>
+  </div>
+</div>
+
+<button class="btn outline hud-restore" id="btnHudRestore">Show HUD (H)</button>
+
+<div class="hint-pill">
+  <span class="hint-dot"></span>
+  <span>Drag any prism, lens, mirror, or emitter · Scroll wheel or Q/E to rotate · Real-time Cauchy dispersion &amp; Snell optics</span>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">OPTICAL BENCH</span>
+    <span class="panel-readout" id="iorMaterial">Crown Glass · n=1.54</span>
+  </div>
+
+  <div class="seg-row" id="beamModes">
+    <button class="seg-btn active" data-mode="laser">Laser Beam</button>
+    <button class="seg-btn" data-mode="fan">Parallel Fan</button>
+    <button class="seg-btn" data-mode="star">Starburst</button>
+  </div>
+
+  <div class="slider-grid">
+    <div class="ctrl">
+      <label>Glass IOR <span id="valIor">1.54</span></label>
+      <input type="range" id="slIor" min="1.22" max="2.42" step="0.02" value="1.54">
+    </div>
+    <div class="ctrl">
+      <label>Dispersion <span id="valDisp">0.14</span></label>
+      <input type="range" id="slDisp" min="0.00" max="0.28" step="0.01" value="0.14">
+    </div>
+    <div class="ctrl">
+      <label>Ray Density <span id="valRays">22</span></label>
+      <input type="range" id="slRays" min="8" max="44" step="2" value="22">
+    </div>
+    <div class="ctrl">
+      <label>Caustic Glow <span id="valGlow">1.15x</span></label>
+      <input type="range" id="slGlow" min="0.50" max="2.00" step="0.05" value="1.15">
+    </div>
+  </div>
+
+  <div class="section-label">Add Optical Element</div>
+  <div class="add-grid">
+    <button class="mini-btn" data-add="prism">+ Prism</button>
+    <button class="mini-btn" data-add="lens">+ Lens</button>
+    <button class="mini-btn" data-add="orb">+ Orb</button>
+    <button class="mini-btn" data-add="mirror">+ Mirror</button>
+    <button class="mini-btn" data-add="splitter">+ Splitter</button>
+    <button class="mini-btn" data-add="blackhole">+ Singularity</button>
+  </div>
+
+  <div class="footer-actions">
+    <label class="toggle-check">
+      <input type="checkbox" id="chkSweep"> Auto-Sweep Beam
+    </label>
+    <button class="del-btn" id="btnDelete" disabled>Delete</button>
+  </div>
+</div>
+
+<div class="stats-badge">
+  <div class="stats-top">
+    <span class="gold" id="statSegments">0 segs</span> · <span class="cyan" id="statSpectrum">13 bands</span>
+  </div>
+  <div class="stats-sub">Snell · Fresnel · TIR · Scroll/Q/E Rotate · H HUD</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('bench');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', () => {
+    const oldW = W, oldH = H;
+    resize();
+    if (oldW > 0 && oldH > 0) {
+      const sx = W / oldW, sy = H / oldH;
+      for (const e of emitters) { e.x *= sx; e.y *= sy; }
+      for (const o of elements) { o.x *= sx; o.y *= sy; }
+    }
+  });
+  resize();
+
+  // 13-band visible spectrum (410nm violet -> 675nm red)
+  const SPECTRUM = [
+    { nm: 415, dn:  0.54, rgb: [122,  58, 255] },
+    { nm: 438, dn:  0.42, rgb: [ 86,  92, 255] },
+    { nm: 460, dn:  0.31, rgb: [ 54, 146, 255] },
+    { nm: 482, dn:  0.21, rgb: [ 36, 204, 255] },
+    { nm: 504, dn:  0.12, rgb: [ 42, 245, 212] },
+    { nm: 526, dn:  0.04, rgb: [ 72, 255, 142] },
+    { nm: 548, dn: -0.04, rgb: [154, 255,  76] },
+    { nm: 570, dn: -0.12, rgb: [232, 248,  58] },
+    { nm: 592, dn: -0.20, rgb: [255, 206,  48] },
+    { nm: 614, dn: -0.28, rgb: [255, 148,  42] },
+    { nm: 636, dn: -0.36, rgb: [255,  92,  48] },
+    { nm: 656, dn: -0.44, rgb: [255,  54,  68] },
+    { nm: 676, dn: -0.52, rgb: [224,  34,  92] }
+  ];
+
+  // App state
+  const state = {
+    preset: 'newton',
+    beamMode: 'laser',
+    ior: 1.54,
+    dispersion: 0.14,
+    rayDensity: 22,
+    glow: 1.15,
+    autoSweep: false,
+    time: 0,
+    segmentCount: 0,
+    dispersedHits: 0
+  };
+
+  let emitters = [];
+  let elements = [];
+  let selected = null;
+  let hovered = null;
+  let dragging = null;
+  let dragOffset = { x: 0, y: 0 };
+  let rotating = false;
+
+  // Presets
+  function loadPreset(name) {
+    state.preset = name;
+    selected = null;
+    emitters = [];
+    elements = [];
+    const cx = W * 0.52;
+    const cy = H * 0.50;
+    const sc = Math.min(W, H) / 760;
+
+    if (name === 'newton') {
+      setControls({ beamMode: 'laser', ior: 1.54, dispersion: 0.15, rayDensity: 22, glow: 1.18 });
+      emitters.push({ type: 'emitter', x: cx - 340 * sc, y: cy + 52 * sc, angle: -0.17, spread: 0.0, width: 22 * sc });
+      elements.push({ type: 'prism', x: cx - 45 * sc, y: cy + 10 * sc, angle: -Math.PI / 2, size: 125 * sc });
+      elements.push({ type: 'mirror', x: cx + 255 * sc, y: cy + 155 * sc, angle: Math.PI + 0.18, length: 280 * sc, curve: 0.34 });
+      elements.push({ type: 'orb', x: cx + 105 * sc, y: cy - 165 * sc, angle: 0, radius: 56 * sc });
+    } else if (name === 'diamond') {
+      setControls({ beamMode: 'star', ior: 2.12, dispersion: 0.22, rayDensity: 32, glow: 1.12 });
+      emitters.push({ type: 'emitter', x: cx, y: cy, angle: 0.2, spread: Math.PI * 2, width: 0 });
+      const ringR = 175 * sc;
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + 0.18;
+        if (i % 2 === 0) {
+          elements.push({ type: 'prism', x: cx + Math.cos(a) * ringR, y: cy + Math.sin(a) * ringR, angle: a + Math.PI, size: 78 * sc });
+        } else {
+          elements.push({ type: 'orb', x: cx + Math.cos(a) * ringR, y: cy + Math.sin(a) * ringR, angle: 0, radius: 54 * sc });
+        }
+      }
+      elements.push({ type: 'mirror', x: cx + 340 * sc, y: cy, angle: Math.PI, length: 300 * sc, curve: 0.36 });
+      elements.push({ type: 'mirror', x: cx - 340 * sc, y: cy, angle: 0, length: 300 * sc, curve: 0.36 });
+    } else if (name === 'einstein') {
+      setControls({ beamMode: 'fan', ior: 1.62, dispersion: 0.16, rayDensity: 30, glow: 1.22 });
+      emitters.push({ type: 'emitter', x: cx - 370 * sc, y: cy, angle: 0, spread: 0, width: 250 * sc });
+      elements.push({ type: 'blackhole', x: cx - 55 * sc, y: cy, angle: 0, radius: 42 * sc, mass: 1.25 });
+      elements.push({ type: 'prism', x: cx + 190 * sc, y: cy + 8 * sc, angle: -Math.PI / 2, size: 104 * sc });
+      elements.push({ type: 'orb', x: cx + 325 * sc, y: cy - 125 * sc, angle: 0, radius: 48 * sc });
+    } else if (name === 'cathedral') {
+      setControls({ beamMode: 'laser', ior: 1.68, dispersion: 0.18, rayDensity: 20, glow: 1.25 });
+      emitters.push({ type: 'emitter', x: cx - 350 * sc, y: cy, angle: 0, spread: 0, width: 18 * sc });
+      elements.push({ type: 'splitter', x: cx - 155 * sc, y: cy, angle: Math.PI / 4, length: 130 * sc });
+      elements.push({ type: 'lens', x: cx + 10 * sc, y: cy, angle: 0, height: 150 * sc, radius: 145 * sc });
+      elements.push({ type: 'prism', x: cx + 175 * sc, y: cy, angle: -Math.PI / 2, size: 96 * sc });
+      elements.push({ type: 'mirror', x: cx - 155 * sc, y: cy - 195 * sc, angle: Math.PI / 4 + Math.PI / 2, length: 150 * sc, curve: 0.12 });
+      elements.push({ type: 'mirror', x: cx - 155 * sc, y: cy + 195 * sc, angle: -Math.PI / 4 - Math.PI / 2, length: 150 * sc, curve: 0.12 });
+      elements.push({ type: 'orb', x: cx + 40 * sc, y: cy - 195 * sc, angle: 0, radius: 56 * sc });
+    } else if (name === 'fiber') {
+      setControls({ beamMode: 'laser', ior: 1.72, dispersion: 0.17, rayDensity: 24, glow: 1.20 });
+      emitters.push({ type: 'emitter', x: cx - 340 * sc, y: cy + 125 * sc, angle: -0.46, spread: 0, width: 16 * sc });
+      // Glass waveguide slab built from a tall stretched prism/slab
+      elements.push({ type: 'slab', x: cx - 40 * sc, y: cy, angle: 0, w: 380 * sc, h: 120 * sc });
+      elements.push({ type: 'prism', x: cx + 235 * sc, y: cy - 12 * sc, angle: -Math.PI / 2 + 0.25, size: 100 * sc });
+      elements.push({ type: 'lens', x: cx + 335 * sc, y: cy + 120 * sc, angle: -0.45, height: 135 * sc, radius: 130 * sc });
+    }
+
+    updatePresetButtons();
+    updateDeleteButton();
+  }
+
+  function setControls(cfg) {
+    if (cfg.beamMode !== undefined) state.beamMode = cfg.beamMode;
+    if (cfg.ior !== undefined) state.ior = cfg.ior;
+    if (cfg.dispersion !== undefined) state.dispersion = cfg.dispersion;
+    if (cfg.rayDensity !== undefined) state.rayDensity = cfg.rayDensity;
+    if (cfg.glow !== undefined) state.glow = cfg.glow;
+
+    document.getElementById('slIor').value = state.ior;
+    document.getElementById('slDisp').value = state.dispersion;
+    document.getElementById('slRays').value = state.rayDensity;
+    document.getElementById('slGlow').value = state.glow;
+    syncReadouts();
+  }
+
+  function materialName(n) {
+    if (n < 1.36) return 'Water';
+    if (n < 1.48) return 'Fused Quartz';
+    if (n < 1.58) return 'Crown Glass';
+    if (n < 1.72) return 'Flint Glass';
+    if (n < 1.95) return 'Sapphire';
+    if (n < 2.25) return 'Cubic Zirconia';
+    return 'Diamond';
+  }
+
+  function syncReadouts() {
+    document.getElementById('valIor').textContent = state.ior.toFixed(2);
+    document.getElementById('valDisp').textContent = state.dispersion.toFixed(2);
+    document.getElementById('valRays').textContent = String(state.rayDensity);
+    document.getElementById('valGlow').textContent = state.glow.toFixed(2) + 'x';
+    document.getElementById('iorMaterial').textContent = `${materialName(state.ior)} · n=${state.ior.toFixed(2)}`;
+    document.querySelectorAll('#beamModes .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === state.beamMode);
+    });
+  }
+
+  function updatePresetButtons() {
+    document.querySelectorAll('.topbar [data-preset]').forEach(b => {
+      b.classList.toggle('active', b.dataset.preset === state.preset);
+    });
+  }
+
+  function updateDeleteButton() {
+    const btn = document.getElementById('btnDelete');
+    btn.disabled = !(selected && selected.type !== 'emitter');
+  }
+
+  // Geometry helpers
+  function getPrismVertices(el) {
+    const verts = [];
+    for (let i = 0; i < 3; i++) {
+      const a = el.angle + (i * Math.PI * 2) / 3;
+      verts.push({ x: el.x + Math.cos(a) * el.size, y: el.y + Math.sin(a) * el.size });
+    }
+    return verts;
+  }
+
+  function getSlabVertices(el) {
+    const hw = el.w * 0.5, hh = el.h * 0.5;
+    const c = Math.cos(el.angle), s = Math.sin(el.angle);
+    const local = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]];
+    return local.map(([lx, ly]) => ({
+      x: el.x + lx * c - ly * s,
+      y: el.y + lx * s + ly * c
+    }));
+  }
+
+  function getLensArcs(el) {
+    // Two intersecting circles forming a symmetric biconvex lens
+    const halfH = el.height * 0.5;
+    const R = Math.max(el.radius, halfH + 10);
+    const d = Math.sqrt(Math.max(1, R * R - halfH * halfH));
+    const c = Math.cos(el.angle), s = Math.sin(el.angle);
+    const halfAng = Math.asin(Math.min(0.99, halfH / R));
+    // Circle 1 center shifted in -localX -> forms right (+localX) face
+    const c1 = { x: el.x - d * c, y: el.y - d * s, R, midAng: el.angle, halfAng };
+    // Circle 2 center shifted in +localX -> forms left (-localX) face
+    const c2 = { x: el.x + d * c, y: el.y + d * s, R, midAng: el.angle + Math.PI, halfAng };
+    return [c1, c2];
+  }
+
+  function angleDiff(a, b) {
+    let d = a - b;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  }
+
+  // Ray-segment intersection
+  function intersectSegment(ox, oy, dx, dy, ax, ay, bx, by) {
+    const sx = bx - ax, sy = by - ay;
+    const denom = dx * sy - dy * sx;
+    if (Math.abs(denom) < 1e-9) return null;
+    const qpx = ax - ox, qpy = ay - oy;
+    const t = (qpx * sy - qpy * sx) / denom;
+    const u = (qpx * dy - qpy * dx) / denom;
+    if (t > 0.08 && u >= 0 && u <= 1) {
+      const len = Math.hypot(sx, sy) || 1;
+      // Outward normal for CCW polygon (or perpendicular)
+      let nx = sy / len, ny = -sx / len;
+      return { t, x: ox + dx * t, y: oy + dy * t, nx, ny };
+    }
+    return null;
+  }
+
+  // Ray-circle intersection (returns both roots > eps)
+  function intersectCircle(ox, oy, dx, dy, cx, cy, R) {
+    const fx = ox - cx, fy = oy - cy;
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - R * R;
+    const disc = b * b - 4 * c;
+    if (disc < 0) return [];
+    const sq = Math.sqrt(disc);
+    const hits = [];
+    const t1 = (-b - sq) * 0.5;
+    const t2 = (-b + sq) * 0.5;
+    if (t1 > 0.08) hits.push(t1);
+    if (t2 > 0.08) hits.push(t2);
+    return hits;
+  }
+
+  function intersectMirror(ox, oy, dx, dy, el) {
+    if (Math.abs(el.curve || 0) < 0.02) {
+      const half = el.length * 0.5;
+      const tx = -Math.sin(el.angle), ty = Math.cos(el.angle);
+      const hit = intersectSegment(ox, oy, dx, dy, el.x - tx * half, el.y - ty * half, el.x + tx * half, el.y + ty * half);
+      if (hit) {
+        hit.nx = Math.cos(el.angle);
+        hit.ny = Math.sin(el.angle);
+      }
+      return hit;
+    }
+    const half = el.length * 0.5;
+    const R = half / Math.min(0.88, Math.abs(el.curve));
+    const halfAng = Math.asin(Math.min(0.95, half / R));
+    const cx = el.x + Math.cos(el.angle) * R;
+    const cy = el.y + Math.sin(el.angle) * R;
+    const ts = intersectCircle(ox, oy, dx, dy, cx, cy, R);
+    let best = null;
+    for (const t of ts) {
+      const hx = ox + dx * t, hy = oy + dy * t;
+      const ang = Math.atan2(hy - cy, hx - cx);
+      if (Math.abs(angleDiff(ang, el.angle + Math.PI)) <= halfAng) {
+        if (!best || t < best.t) {
+          // Normal points inward toward center of curvature
+          best = { t, x: hx, y: hy, nx: (cx - hx) / R, ny: (cy - hy) / R };
+        }
+      }
+    }
+    return best;
+  }
+
+  // Find closest intersection across all optical elements
+  function castRay(ox, oy, dx, dy) {
+    let best = null;
+    for (let i = 0; i < elements.length; i++) {
+      const el = elements[i];
+      if (el.type === 'prism' || el.type === 'slab') {
+        const verts = el.type === 'prism' ? getPrismVertices(el) : getSlabVertices(el);
+        for (let j = 0; j < verts.length; j++) {
+          const a = verts[j], b = verts[(j + 1) % verts.length];
+          const hit = intersectSegment(ox, oy, dx, dy, a.x, a.y, b.x, b.y);
+          if (hit && (!best || hit.t < best.t)) {
+            // Ensure outward normal points away from polygon center
+            const mx = (a.x + b.x) * 0.5 - el.x;
+            const my = (a.y + b.y) * 0.5 - el.y;
+            if (hit.nx * mx + hit.ny * my < 0) { hit.nx = -hit.nx; hit.ny = -hit.ny; }
+            best = { ...hit, el };
+          }
+        }
+      } else if (el.type === 'orb') {
+        const ts = intersectCircle(ox, oy, dx, dy, el.x, el.y, el.radius);
+        for (const t of ts) {
+          if (!best || t < best.t) {
+            const hx = ox + dx * t, hy = oy + dy * t;
+            best = { t, x: hx, y: hy, nx: (hx - el.x) / el.radius, ny: (hy - el.y) / el.radius, el };
+          }
+        }
+      } else if (el.type === 'lens') {
+        const arcs = getLensArcs(el);
+        for (const arc of arcs) {
+          const ts = intersectCircle(ox, oy, dx, dy, arc.x, arc.y, arc.R);
+          for (const t of ts) {
+            const hx = ox + dx * t, hy = oy + dy * t;
+            const ang = Math.atan2(hy - arc.y, hx - arc.x);
+            if (Math.abs(angleDiff(ang, arc.midAng)) <= arc.halfAng) {
+              if (!best || t < best.t) {
+                best = { t, x: hx, y: hy, nx: (hx - arc.x) / arc.R, ny: (hy - arc.y) / arc.R, el };
+              }
+            }
+          }
+        }
+      } else if (el.type === 'mirror') {
+        const hit = intersectMirror(ox, oy, dx, dy, el);
+        if (hit && (!best || hit.t < best.t)) {
+          best = { ...hit, el };
+        }
+      } else if (el.type === 'splitter') {
+        const half = el.length * 0.5;
+        const tx = -Math.sin(el.angle), ty = Math.cos(el.angle);
+        const hit = intersectSegment(ox, oy, dx, dy, el.x - tx * half, el.y - ty * half, el.x + tx * half, el.y + ty * half);
+        if (hit && (!best || hit.t < best.t)) {
+          hit.nx = Math.cos(el.angle);
+          hit.ny = Math.sin(el.angle);
+          best = { ...hit, el };
+        }
+      } else if (el.type === 'blackhole') {
+        const ts = intersectCircle(ox, oy, dx, dy, el.x, el.y, el.radius);
+        for (const t of ts) {
+          if (!best || t < best.t) {
+            const hx = ox + dx * t, hy = oy + dy * t;
+            best = { t, x: hx, y: hy, nx: (hx - el.x) / el.radius, ny: (hy - el.y) / el.radius, el };
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  // Check if any black holes exist for geodesic stepping
+  function hasBlackHoles() {
+    for (let i = 0; i < elements.length; i++) {
+      if (elements[i].type === 'blackhole') return true;
+    }
+    return false;
+  }
+
+  // Trace a ray (with optional gravitational lensing & chromatic dispersion)
+  const MAX_DEPTH = 8;
+  const MAX_SEGMENTS = 7500;
+  const segments = []; // { x1, y1, x2, y2, band, intensity } band=-1 => white
+
+  function traceRay(ox, oy, dx, dy, band, intensity, depth) {
+    if (depth > MAX_DEPTH || intensity < 0.035 || segments.length >= MAX_SEGMENTS) return;
+
+    // If black holes exist, march in adaptive steps whenever near a singularity
+    if (hasBlackHoles()) {
+      let cx = ox, cy = oy, vx = dx, vy = dy;
+      let totalDist = 0;
+      const maxDist = Math.hypot(W, H) * 1.45;
+      while (totalDist < maxDist && segments.length < MAX_SEGMENTS) {
+        // Compute gravitational pull and nearest blackhole distance
+        let nearestBH = Infinity;
+        let ax = 0, ay = 0;
+        let absorbed = false;
+        for (let i = 0; i < elements.length; i++) {
+          const bh = elements[i];
+          if (bh.type !== 'blackhole') continue;
+          const rx = bh.x - cx, ry = bh.y - cy;
+          const r2 = rx * rx + ry * ry;
+          const r = Math.sqrt(r2);
+          if (r < bh.radius * 0.98) { absorbed = true; break; }
+          if (r < nearestBH) nearestBH = r;
+          const influence = bh.radius * 7.5;
+          if (r < influence) {
+            // Relativistic lensing acceleration perpendicular to ray
+            const strength = (bh.mass || 1.2) * (bh.radius * bh.radius) * 1.85 / (r2 * r);
+            ax += rx * strength;
+            ay += ry * strength;
+          }
+        }
+        if (absorbed) return;
+
+        const step = nearestBH < 320 ? Math.max(8, Math.min(28, nearestBH * 0.14)) : 160;
+        const hit = castRay(cx, cy, vx, vy);
+        if (hit && hit.t <= step) {
+          segments.push({ x1: cx, y1: cy, x2: hit.x, y2: hit.y, band, intensity });
+          handleHit(hit, vx, vy, band, intensity, depth);
+          return;
+        }
+        const nx = cx + vx * step;
+        const ny = cy + vy * step;
+        segments.push({ x1: cx, y1: cy, x2: nx, y2: ny, band, intensity });
+        // Deflect velocity
+        vx += ax * step;
+        vy += ay * step;
+        const vlen = Math.hypot(vx, vy) || 1;
+        vx /= vlen; vy /= vlen;
+        cx = nx; cy = ny;
+        totalDist += step;
+        if (cx < -120 || cx > W + 120 || cy < -120 || cy > H + 120) return;
+      }
+      return;
+    }
+
+    // Fast straight-line analytical raycast
+    const hit = castRay(ox, oy, dx, dy);
+    if (!hit) {
+      const far = Math.hypot(W, H) * 1.3;
+      segments.push({ x1: ox, y1: oy, x2: ox + dx * far, y2: oy + dy * far, band, intensity });
+      return;
+    }
+    segments.push({ x1: ox, y1: oy, x2: hit.x, y2: hit.y, band, intensity });
+    handleHit(hit, dx, dy, band, intensity, depth);
+  }
+
+  function handleHit(hit, dx, dy, band, intensity, depth) {
+    const el = hit.el;
+    if (el.type === 'blackhole') return;
+
+    // Reflect helper
+    let nx = hit.nx, ny = hit.ny;
+    let dot = dx * nx + dy * ny;
+
+    if (el.type === 'mirror') {
+      if (dot > 0) { nx = -nx; ny = -ny; dot = -dot; }
+      const rx = dx - 2 * dot * nx;
+      const ry = dy - 2 * dot * ny;
+      traceRay(hit.x + nx * 0.35, hit.y + ny * 0.35, rx, ry, band, intensity * 0.94, depth + 1);
+      return;
+    }
+
+    if (el.type === 'splitter') {
+      if (dot > 0) { nx = -nx; ny = -ny; dot = -dot; }
+      const rx = dx - 2 * dot * nx;
+      const ry = dy - 2 * dot * ny;
+      // Reflected half
+      traceRay(hit.x + nx * 0.35, hit.y + ny * 0.35, rx, ry, band, intensity * 0.56, depth + 1);
+      // Transmitted half
+      traceRay(hit.x - nx * 0.35, hit.y - ny * 0.35, dx, dy, band, intensity * 0.56, depth + 1);
+      return;
+    }
+
+    // Dielectric (prism, orb, lens, slab): Snell + Fresnel + Cauchy Dispersion
+    const entering = dot < 0;
+    if (!entering) { nx = -nx; ny = -ny; dot = -dot; }
+    const cosI = -dot;
+
+    // Split white ray into spectral bands on first dispersive encounter
+    if (band === -1 && state.dispersion > 0.005) {
+      state.dispersedHits++;
+      const subIntensity = intensity * 0.34;
+      for (let b = 0; b < SPECTRUM.length; b++) {
+        refractBand(hit, dx, dy, nx, ny, cosI, entering, b, subIntensity, depth);
+      }
+      return;
+    }
+
+    refractBand(hit, dx, dy, nx, ny, cosI, entering, band, intensity, depth);
+  }
+
+  function refractBand(hit, dx, dy, nx, ny, cosI, entering, band, intensity, depth) {
+    const dn = band >= 0 ? SPECTRUM[band].dn : 0;
+    const nMat = Math.max(1.05, state.ior + state.dispersion * dn);
+    const n1 = entering ? 1.0 : nMat;
+    const n2 = entering ? nMat : 1.0;
+    const eta = n1 / n2;
+    const k = 1.0 - eta * eta * (1.0 - cosI * cosI);
+
+    const rx = dx + 2 * cosI * nx;
+    const ry = dy + 2 * cosI * ny;
+
+    if (k < 0) {
+      // Total Internal Reflection!
+      traceRay(hit.x + nx * 0.35, hit.y + ny * 0.35, rx, ry, band, intensity * 0.93, depth + 1);
+      return;
+    }
+
+    // Schlick Fresnel approximation
+    const r0 = ((n1 - n2) / (n1 + n2)) ** 2;
+    const fresnel = r0 + (1 - r0) * Math.pow(1 - cosI, 5);
+
+    const cosT = Math.sqrt(k);
+    const tx = eta * dx + (eta * cosI - cosT) * nx;
+    const ty = eta * dy + (eta * cosI - cosT) * ny;
+
+    // Transmitted ray
+    traceRay(hit.x - nx * 0.35, hit.y - ny * 0.35, tx, ty, band, intensity * (1 - fresnel) * 0.96, depth + 1);
+
+    // Partial Fresnel reflection (keep secondary glints crisp without exploding count)
+    if (fresnel > 0.09 && depth <= 3) {
+      traceRay(hit.x + nx * 0.35, hit.y + ny * 0.35, rx, ry, band, intensity * Math.max(0.18, fresnel) * 0.72, depth + 2);
+    }
+  }
+
+  // Emit rays from all light sources
+  function computeOptics() {
+    segments.length = 0;
+    state.dispersedHits = 0;
+
+    for (const em of emitters) {
+      const baseAngle = em.angle + (state.autoSweep ? Math.sin(state.time * 0.75) * 0.34 : 0);
+      const nRays = state.rayDensity;
+
+      if (state.beamMode === 'star') {
+        for (let i = 0; i < nRays; i++) {
+          const a = baseAngle + (i / nRays) * Math.PI * 2;
+          traceRay(em.x, em.y, Math.cos(a), Math.sin(a), -1, 0.78, 0);
+        }
+      } else if (state.beamMode === 'fan') {
+        const span = Math.max(120, em.width || 220);
+        const px = -Math.sin(baseAngle), py = Math.cos(baseAngle);
+        const dx = Math.cos(baseAngle), dy = Math.sin(baseAngle);
+        for (let i = 0; i < nRays; i++) {
+          const u = nRays === 1 ? 0 : (i / (nRays - 1) - 0.5);
+          const ox = em.x + px * u * span;
+          const oy = em.y + py * u * span;
+          traceRay(ox, oy, dx, dy, -1, 0.72, 0);
+        }
+      } else {
+        // Tight laser beam with slight aperture width for rich prism dispersion
+        const span = Math.max(12, Math.min(28, em.width || 20));
+        const px = -Math.sin(baseAngle), py = Math.cos(baseAngle);
+        const dx = Math.cos(baseAngle), dy = Math.sin(baseAngle);
+        for (let i = 0; i < nRays; i++) {
+          const u = nRays === 1 ? 0 : (i / (nRays - 1) - 0.5);
+          const ox = em.x + px * u * span;
+          const oy = em.y + py * u * span;
+          traceRay(ox, oy, dx, dy, -1, 0.65, 0);
+        }
+      }
+    }
+    state.segmentCount = segments.length;
+  }
+
+  // Background optical breadboard
+  function drawBreadboard() {
+    const grad = ctx.createRadialGradient(W * 0.5, H * 0.5, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
+    grad.addColorStop(0, '#0a1020');
+    grad.addColorStop(0.55, '#060913');
+    grad.addColorStop(1, '#03050a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle Thorlabs-style threaded hole grid
+    const spacing = 38;
+    ctx.fillStyle = 'rgba(130, 165, 230, 0.085)';
+    for (let x = (W % spacing) * 0.5; x < W; x += spacing) {
+      for (let y = (H % spacing) * 0.5; y < H; y += spacing) {
+        ctx.fillRect(x - 0.75, y - 0.75, 1.5, 1.5);
+      }
+    }
+  }
+
+  // Draw all traced rays with additive HDR bloom
+  function drawRays() {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+
+    const g = state.glow;
+
+    // Pass 1: Soft outer caustic glow
+    for (let i = 0; i < segments.length; i++) {
+      const s = segments[i];
+      const alpha = Math.min(0.45, s.intensity * 0.14 * g);
+      if (s.band === -1) {
+        ctx.strokeStyle = `rgba(215, 235, 255, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 4.6;
+      } else {
+        const [r, gr, b] = SPECTRUM[s.band].rgb;
+        ctx.strokeStyle = `rgba(${r},${gr},${b},${alpha.toFixed(3)})`;
+        ctx.lineWidth = 4.2;
+      }
+      ctx.beginPath();
+      ctx.moveTo(s.x1, s.y1);
+      ctx.lineTo(s.x2, s.y2);
+      ctx.stroke();
+    }
+
+    // Pass 2: Crisp luminous core
+    for (let i = 0; i < segments.length; i++) {
+      const s = segments[i];
+      const alpha = Math.min(0.92, s.intensity * 0.42 * g);
+      if (s.band === -1) {
+        ctx.strokeStyle = `rgba(248, 252, 255, ${alpha.toFixed(3)})`;
+        ctx.lineWidth = 1.45;
+      } else {
+        const [r, gr, b] = SPECTRUM[s.band].rgb;
+        ctx.strokeStyle = `rgba(${r},${gr},${b},${alpha.toFixed(3)})`;
+        ctx.lineWidth = 1.35;
+      }
+      ctx.beginPath();
+      ctx.moveTo(s.x1, s.y1);
+      ctx.lineTo(s.x2, s.y2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // Draw optical elements & emitters
+  function drawElements() {
+    for (const el of elements) {
+      const isSel = el === selected;
+      const isHov = el === hovered;
+      ctx.save();
+
+      if (el.type === 'prism' || el.type === 'slab') {
+        const verts = el.type === 'prism' ? getPrismVertices(el) : getSlabVertices(el);
+        ctx.beginPath();
+        ctx.moveTo(verts[0].x, verts[0].y);
+        for (let i = 1; i < verts.length; i++) ctx.lineTo(verts[i].x, verts[i].y);
+        ctx.closePath();
+
+        const g = ctx.createLinearGradient(el.x - 80, el.y - 80, el.x + 80, el.y + 80);
+        g.addColorStop(0, 'rgba(130, 210, 255, 0.14)');
+        g.addColorStop(0.5, 'rgba(90, 150, 255, 0.06)');
+        g.addColorStop(1, 'rgba(200, 235, 255, 0.16)');
+        ctx.fillStyle = g;
+        ctx.fill();
+
+        ctx.strokeStyle = isSel ? '#68d8ff' : (isHov ? 'rgba(160, 228, 255, 0.85)' : 'rgba(155, 215, 255, 0.52)');
+        ctx.lineWidth = isSel ? 2.2 : 1.5;
+        ctx.stroke();
+      } else if (el.type === 'orb') {
+        const g = ctx.createRadialGradient(
+          el.x - el.radius * 0.32, el.y - el.radius * 0.32, el.radius * 0.08,
+          el.x, el.y, el.radius
+        );
+        g.addColorStop(0, 'rgba(220, 245, 255, 0.22)');
+        g.addColorStop(0.65, 'rgba(95, 165, 255, 0.07)');
+        g.addColorStop(1, 'rgba(135, 215, 255, 0.24)');
+        ctx.beginPath();
+        ctx.arc(el.x, el.y, el.radius, 0, Math.PI * 2);
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.strokeStyle = isSel ? '#68d8ff' : (isHov ? 'rgba(170, 232, 255, 0.85)' : 'rgba(155, 215, 255, 0.52)');
+        ctx.lineWidth = isSel ? 2.2 : 1.5;
+        ctx.stroke();
+      } else if (el.type === 'lens') {
+        const [c1, c2] = getLensArcs(el);
+        ctx.beginPath();
+        ctx.arc(c1.x, c1.y, c1.R, c1.midAng - c1.halfAng, c1.midAng + c1.halfAng);
+        ctx.arc(c2.x, c2.y, c2.R, c2.midAng - c2.halfAng, c2.midAng + c2.halfAng);
+        ctx.closePath();
+
+        const g = ctx.createLinearGradient(el.x - 40, el.y - 60, el.x + 40, el.y + 60);
+        g.addColorStop(0, 'rgba(160, 235, 255, 0.18)');
+        g.addColorStop(0.5, 'rgba(90, 175, 255, 0.07)');
+        g.addColorStop(1, 'rgba(180, 240, 255, 0.20)');
+        ctx.fillStyle = g;
+        ctx.fill();
+        ctx.strokeStyle = isSel ? '#68d8ff' : (isHov ? 'rgba(170, 232, 255, 0.85)' : 'rgba(155, 215, 255, 0.58)');
+        ctx.lineWidth = isSel ? 2.2 : 1.6;
+        ctx.stroke();
+      } else if (el.type === 'mirror') {
+        const half = el.length * 0.5;
+        ctx.lineCap = 'round';
+        if (Math.abs(el.curve || 0) < 0.02) {
+          const tx = -Math.sin(el.angle), ty = Math.cos(el.angle);
+          ctx.beginPath();
+          ctx.moveTo(el.x - tx * half, el.y - ty * half);
+          ctx.lineTo(el.x + tx * half, el.y + ty * half);
+        } else {
+          const R = half / Math.min(0.88, Math.abs(el.curve));
+          const halfAng = Math.asin(Math.min(0.95, half / R));
+          const cx = el.x + Math.cos(el.angle) * R;
+          const cy = el.y + Math.sin(el.angle) * R;
+          ctx.beginPath();
+          ctx.arc(cx, cy, R, el.angle + Math.PI - halfAng, el.angle + Math.PI + halfAng);
+        }
+        ctx.strokeStyle = 'rgba(255, 200, 115, 0.28)';
+        ctx.lineWidth = 7;
+        ctx.stroke();
+        ctx.strokeStyle = isSel ? '#68d8ff' : '#f2d9a0';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+      } else if (el.type === 'splitter') {
+        const half = el.length * 0.5;
+        const tx = -Math.sin(el.angle), ty = Math.cos(el.angle);
+        ctx.beginPath();
+        ctx.moveTo(el.x - tx * half, el.y - ty * half);
+        ctx.lineTo(el.x + tx * half, el.y + ty * half);
+        ctx.strokeStyle = isSel ? '#68d8ff' : 'rgba(165, 225, 255, 0.78)';
+        ctx.lineWidth = 3.2;
+        ctx.setLineDash([7, 5]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else if (el.type === 'blackhole') {
+        // Accretion photon ring
+        const ring = ctx.createRadialGradient(el.x, el.y, el.radius * 0.85, el.x, el.y, el.radius * 2.5);
+        ring.addColorStop(0, 'rgba(255, 195, 110, 0.85)');
+        ring.addColorStop(0.22, 'rgba(165, 105, 255, 0.36)');
+        ring.addColorStop(0.55, 'rgba(85, 130, 255, 0.10)');
+        ring.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.beginPath();
+        ctx.arc(el.x, el.y, el.radius * 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = ring;
+        ctx.fill();
+
+        // Event horizon core
+        ctx.beginPath();
+        ctx.arc(el.x, el.y, el.radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#020307';
+        ctx.fill();
+        ctx.strokeStyle = isSel ? '#68d8ff' : 'rgba(255, 206, 130, 0.75)';
+        ctx.lineWidth = isSel ? 2.2 : 1.4;
+        ctx.stroke();
+      }
+
+      // Selection ring & rotation handle
+      if (isSel && el.type !== 'orb' && el.type !== 'blackhole') {
+        const hr = getHandleRadius(el);
+        const hx = el.x + Math.cos(el.angle) * hr;
+        const hy = el.y + Math.sin(el.angle) * hr;
+        ctx.beginPath();
+        ctx.moveTo(el.x, el.y);
+        ctx.lineTo(hx, hy);
+        ctx.strokeStyle = 'rgba(104, 216, 255, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.beginPath();
+        ctx.arc(hx, hy, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#68d8ff';
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Draw emitters
+    for (const em of emitters) {
+      const isSel = em === selected;
+      const a = em.angle + (state.autoSweep ? Math.sin(state.time * 0.75) * 0.34 : 0);
+      ctx.save();
+      ctx.translate(em.x, em.y);
+      ctx.rotate(a);
+
+      // Glowing aperture
+      const glow = ctx.createRadialGradient(12, 0, 1, 12, 0, 26);
+      glow.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      glow.addColorStop(0.35, 'rgba(125, 225, 255, 0.45)');
+      glow.addColorStop(1, 'rgba(125, 225, 255, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(12, 0, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Anodized emitter body
+      ctx.fillStyle = '#151f33';
+      ctx.strokeStyle = isSel ? '#68d8ff' : '#6c88b8';
+      ctx.lineWidth = isSel ? 2.2 : 1.5;
+      ctx.beginPath();
+      ctx.roundRect(-18, -11, 32, 22, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Core aperture lens
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(11, -6, 4, 12);
+      ctx.restore();
+
+      if (isSel) {
+        const hx = em.x + Math.cos(em.angle) * 44;
+        const hy = em.y + Math.sin(em.angle) * 44;
+        ctx.beginPath();
+        ctx.arc(hx, hy, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffbe5c';
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+  }
+
+  function getHandleRadius(el) {
+    if (el.type === 'prism') return el.size + 18;
+    if (el.type === 'slab') return el.w * 0.5 + 18;
+    if (el.type === 'lens') return el.height * 0.45 + 18;
+    return (el.length || 120) * 0.45 + 18;
+  }
+
+  // Hit-testing for pointer interaction
+  function pickAt(mx, my) {
+    // First check rotation handle of currently selected item
+    if (selected && selected.type !== 'orb' && selected.type !== 'blackhole') {
+      const hr = selected.type === 'emitter' ? 44 : getHandleRadius(selected);
+      const hx = selected.x + Math.cos(selected.angle) * hr;
+      const hy = selected.y + Math.sin(selected.angle) * hr;
+      if (Math.hypot(mx - hx, my - hy) < 14) {
+        return { item: selected, handle: true };
+      }
+    }
+    for (const em of emitters) {
+      if (Math.hypot(mx - em.x, my - em.y) < 26) return { item: em, handle: false };
+    }
+    for (let i = elements.length - 1; i >= 0; i--) {
+      const el = elements[i];
+      if (el.type === 'orb' || el.type === 'blackhole') {
+        if (Math.hypot(mx - el.x, my - el.y) <= el.radius + 10) return { item: el, handle: false };
+      } else if (el.type === 'prism') {
+        if (Math.hypot(mx - el.x, my - el.y) <= el.size * 0.85) return { item: el, handle: false };
+      } else if (el.type === 'slab') {
+        const dx = mx - el.x, dy = my - el.y;
+        const c = Math.cos(-el.angle), s = Math.sin(-el.angle);
+        const lx = dx * c - dy * s, ly = dx * s + dy * c;
+        if (Math.abs(lx) <= el.w * 0.52 && Math.abs(ly) <= el.h * 0.52) return { item: el, handle: false };
+      } else if (el.type === 'lens') {
+        if (Math.hypot(mx - el.x, my - el.y) <= el.height * 0.52) return { item: el, handle: false };
+      } else if (el.type === 'mirror' || el.type === 'splitter') {
+        const dx = mx - el.x, dy = my - el.y;
+        const c = Math.cos(-el.angle), s = Math.sin(-el.angle);
+        const lx = dx * c - dy * s, ly = dx * s + dy * c;
+        if (Math.abs(lx) <= 26 && Math.abs(ly) <= el.length * 0.54) return { item: el, handle: false };
+      }
+    }
+    return null;
+  }
+
+  // Pointer events
+  canvas.addEventListener('pointerdown', e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const hit = pickAt(mx, my);
+    if (hit) {
+      selected = hit.item;
+      dragging = hit.item;
+      rotating = hit.handle;
+      dragOffset.x = mx - hit.item.x;
+      dragOffset.y = my - hit.item.y;
+      canvas.setPointerCapture(e.pointerId);
+    } else {
+      selected = null;
+    }
+    updateDeleteButton();
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    if (dragging) {
+      if (rotating) {
+        dragging.angle = Math.atan2(my - dragging.y, mx - dragging.x);
+      } else {
+        dragging.x = Math.max(24, Math.min(W - 24, mx - dragOffset.x));
+        dragging.y = Math.max(24, Math.min(H - 24, my - dragOffset.y));
+      }
+      return;
+    }
+    const hit = pickAt(mx, my);
+    hovered = hit ? hit.item : null;
+    canvas.style.cursor = hit ? (hit.handle ? 'grab' : 'move') : 'crosshair';
+  });
+
+  canvas.addEventListener('pointerup', () => {
+    dragging = null;
+    rotating = false;
+  });
+
+  canvas.addEventListener('wheel', e => {
+    const target = selected || hovered;
+    if (!target || target.type === 'orb' || target.type === 'blackhole') return;
+    e.preventDefault();
+    target.angle += (e.deltaY > 0 ? 1 : -1) * 0.065;
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'h' || e.key === 'H') {
+      document.body.classList.toggle('hud-hidden');
+    } else if ((e.key === 'q' || e.key === 'Q') && selected) {
+      selected.angle -= 0.08;
+    } else if ((e.key === 'e' || e.key === 'E') && selected) {
+      selected.angle += 0.08;
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && selected && selected.type !== 'emitter') {
+      elements = elements.filter(el => el !== selected);
+      selected = null;
+      updateDeleteButton();
+    }
+  });
+
+  // Web Audio Glass Harmonica Synth
+  let audioCtx = null;
+  let audioEnabled = false;
+  let masterGain = null;
+  const voices = [];
+
+  function toggleAudio() {
+    const btn = document.getElementById('btnAudio');
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      masterGain.connect(audioCtx.destination);
+
+      // Luminous pentatonic glass-harmonica overtones
+      const freqs = [261.63, 329.63, 392.00, 493.88, 587.33, 783.99];
+      for (let i = 0; i < freqs.length; i++) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.value = freqs[i];
+        gain.gain.value = 0.025 / (1 + i * 0.35);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start();
+        voices.push({ osc, gain, baseFreq: freqs[i] });
+      }
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioEnabled = !audioEnabled;
+    btn.classList.toggle('active', audioEnabled);
+    const now = audioCtx.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setTargetAtTime(audioEnabled ? 0.24 : 0.0001, now, 0.18);
+  }
+
+  function updateAudio() {
+    if (!audioEnabled || !audioCtx) return;
+    const energy = Math.min(1, state.segmentCount / 2200);
+    const dispFactor = state.dispersion * 3.2;
+    const now = audioCtx.currentTime;
+    for (let i = 0; i < voices.length; i++) {
+      const v = voices[i];
+      const shimmer = 1 + Math.sin(state.time * (0.9 + i * 0.23)) * 0.004 * (1 + dispFactor);
+      const iorShift = 0.85 + (state.ior - 1.2) * 0.22;
+      v.osc.frequency.setTargetAtTime(v.baseFreq * iorShift * shimmer, now, 0.12);
+      const targetG = (0.015 + energy * 0.032) / (1 + i * 0.28);
+      v.gain.setTargetAtTime(targetG, now, 0.15);
+    }
+  }
+
+  // UI wiring
+  document.querySelectorAll('.topbar [data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+  });
+  document.querySelectorAll('#beamModes .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.beamMode = btn.dataset.mode;
+      syncReadouts();
+    });
+  });
+  document.getElementById('slIor').addEventListener('input', e => {
+    state.ior = parseFloat(e.target.value); syncReadouts();
+  });
+  document.getElementById('slDisp').addEventListener('input', e => {
+    state.dispersion = parseFloat(e.target.value); syncReadouts();
+  });
+  document.getElementById('slRays').addEventListener('input', e => {
+    state.rayDensity = parseInt(e.target.value, 10); syncReadouts();
+  });
+  document.getElementById('slGlow').addEventListener('input', e => {
+    state.glow = parseFloat(e.target.value); syncReadouts();
+  });
+  document.getElementById('chkSweep').addEventListener('change', e => {
+    state.autoSweep = e.target.checked;
+  });
+  document.getElementById('btnAudio').addEventListener('click', toggleAudio);
+  document.getElementById('btnReset').addEventListener('click', () => loadPreset(state.preset));
+  document.getElementById('btnHud').addEventListener('click', () => document.body.classList.add('hud-hidden'));
+  document.getElementById('btnHudRestore').addEventListener('click', () => document.body.classList.remove('hud-hidden'));
+  document.getElementById('btnDelete').addEventListener('click', () => {
+    if (selected && selected.type !== 'emitter') {
+      elements = elements.filter(el => el !== selected);
+      selected = null;
+      updateDeleteButton();
+    }
+  });
+  document.getElementById('btnPng').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `photonica_${state.preset}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+
+  document.querySelectorAll('[data-add]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const t = btn.dataset.add;
+      const x = W * 0.54 + (Math.random() - 0.5) * 140;
+      const y = H * 0.5 + (Math.random() - 0.5) * 140;
+      let el;
+      if (t === 'prism') el = { type: 'prism', x, y, angle: -Math.PI / 2, size: 95 };
+      else if (t === 'lens') el = { type: 'lens', x, y, angle: 0, height: 145, radius: 140 };
+      else if (t === 'orb') el = { type: 'orb', x, y, angle: 0, radius: 52 };
+      else if (t === 'mirror') el = { type: 'mirror', x, y, angle: Math.PI, length: 180, curve: 0.28 };
+      else if (t === 'splitter') el = { type: 'splitter', x, y, angle: Math.PI / 4, length: 130 };
+      else if (t === 'blackhole') el = { type: 'blackhole', x, y, angle: 0, radius: 38, mass: 1.2 };
+      if (el) {
+        elements.push(el);
+        selected = el;
+        updateDeleteButton();
+      }
+    });
+  });
+
+  // Main render loop
+  let lastT = performance.now();
+  const statSeg = document.getElementById('statSegments');
+  const statSpec = document.getElementById('statSpectrum');
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    state.time += dt;
+
+    computeOptics();
+    drawBreadboard();
+    drawRays();
+    drawElements();
+    updateAudio();
+
+    statSeg.textContent = `${state.segmentCount.toLocaleString()} segs`;
+    statSpec.textContent = state.dispersion > 0.005 ? `${SPECTRUM.length} bands` : 'monochrome';
+
+    requestAnimationFrame(frame);
+  }
+
+  loadPreset('newton');
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

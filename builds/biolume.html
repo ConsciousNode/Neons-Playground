@@ -1,0 +1,1662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BIOLUME // Abyssal Evolution Lab</title>
+<style>
+    /* Inline Zero-Dependency Utility Styles */
+    button, select, input { font-family: inherit; color: inherit; }
+    button { background: transparent; border: 0; padding: 0; cursor: pointer; }
+    h1, h2, h3, p { margin: 0; }
+    .-translate-x-1\/2{transform:translateX(-50%)}
+    .accent-teal-400{accent-color:rgb(45,212,191)}
+    .accent-violet-400{accent-color:rgb(167,139,250)}
+    .bg-amber-400{background-color:rgb(251,191,36)}
+    .bg-black\/35{background-color:rgba(0,0,0, 0.35)}
+    .bg-black\/45{background-color:rgba(0,0,0, 0.45)}
+    .bg-emerald-500\/20{background-color:rgba(16,185,129, 0.20)}
+    .bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-from,#34d399),var(--tw-via,var(--tw-to,#38bdf8)),var(--tw-to,#38bdf8))}
+    .bg-sky-400{background-color:rgb(56,189,248)}
+    .bg-teal-400{background-color:rgb(45,212,191)}
+    .bg-teal-500\/15{background-color:rgba(20,184,166, 0.15)}
+    .bg-teal-500\/20{background-color:rgba(20,184,166, 0.20)}
+    .bg-teal-500\/25{background-color:rgba(20,184,166, 0.25)}
+    .bg-violet-400{background-color:rgb(167,139,250)}
+    .bg-violet-500\/25{background-color:rgba(139,92,246, 0.25)}
+    .bg-white\/10{background-color:rgba(255,255,255, 0.10)}
+    .border{border-width:1px;border-style:solid}
+    .border-emerald-400\/45{border-color:rgba(52,211,153, 0.45)}
+    .border-r{border-right-width:1px;border-right-style:solid}
+    .border-t{border-top-width:1px;border-top-style:solid}
+    .border-teal-300\/15{border-color:rgba(94,234,212, 0.15)}
+    .border-teal-400\/15{border-color:rgba(45,212,191, 0.15)}
+    .border-teal-400\/35{border-color:rgba(45,212,191, 0.35)}
+    .border-teal-400\/40{border-color:rgba(45,212,191, 0.40)}
+    .border-transparent{border-color:transparent}
+    .border-violet-400\/40{border-color:rgba(167,139,250, 0.40)}
+    .border-white\/10{border-color:rgba(255,255,255, 0.10)}
+    .border-white\/5{border-color:rgba(255,255,255, 0.05)}
+    .bottom-3{bottom:0.75rem}
+    .cursor-pointer{cursor:pointer}
+    .duration-150{transition-duration:150ms}
+    .duration-300{transition-duration:300ms}
+    .duration-500{transition-duration:500ms}
+    .fixed{position:fixed}
+    .flex{display:flex}
+    .flex-wrap{flex-wrap:wrap}
+    .font-bold{font-weight:700}
+    .font-medium{font-weight:500}
+    .font-semibold{font-weight:600}
+    .from-teal-400{--tw-from:rgb(45,212,191)}
+    .gap-1{gap:0.25rem}
+    .gap-1\.5{gap:0.375rem}
+    .gap-2{gap:0.5rem}
+    .gap-3{gap:0.75rem}
+    .grid{display:grid}
+    .grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .h-1{height:0.25rem}
+    .h-1\.5{height:0.375rem}
+    .h-2\.5{height:0.625rem}
+    .h-3\.5{height:0.875rem}
+    .h-4{height:1.0rem}
+    .h-full{height:100%}
+    .hidden{display:none}
+    .hover\:bg-teal-500\/25:hover{background-color:rgba(20,184,166, 0.25)}
+    .hover\:bg-teal-500\/35:hover{background-color:rgba(20,184,166, 0.35)}
+    .hover\:bg-violet-500\/35:hover{background-color:rgba(139,92,246, 0.35)}
+    .hover\:bg-white\/10:hover{background-color:rgba(255,255,255, 0.10)}
+    .hover\:text-rose-300:hover{color:rgb(253,164,175)}
+    .hover\:text-white:hover{color:rgb(255,255,255)}
+    .items-center{align-items:center}
+    .items-start{align-items:flex-start}
+    .justify-between{justify-content:space-between}
+    .justify-end{justify-content:flex-end}
+    .leading-none{line-height:1}
+    .left-1\/2{left:50%}
+    .left-3{left:0.75rem}
+    .max-w-\[calc\(100vw-24px\)\]{max-width:calc(100vw-24px)}
+    .max-w-full{max-width:100%}
+    .mb-1{margin-bottom:0.25rem}
+    .mb-1\.5{margin-bottom:0.375rem}
+    .mb-2{margin-bottom:0.5rem}
+    .mb-2\.5{margin-bottom:0.625rem}
+    .mb-3{margin-bottom:0.75rem}
+    .mt-0\.5{margin-top:0.125rem}
+    .mt-1{margin-top:0.25rem}
+    .overflow-hidden{overflow:hidden}
+    .overflow-x-auto{overflow-x:auto}
+    .p-1{padding:0.25rem}
+    .p-1\.5{padding:0.375rem}
+    .p-3\.5{padding:0.875rem}
+    .pointer-events-auto{pointer-events:auto}
+    .pointer-events-none{pointer-events:none}
+    .pr-2{padding-right:0.5rem}
+    .pt-2{padding-top:0.5rem}
+    .px-1{padding-left:0.25rem;padding-right:0.25rem}
+    .px-1\.5{padding-left:0.375rem;padding-right:0.375rem}
+    .px-2\.5{padding-left:0.625rem;padding-right:0.625rem}
+    .px-3{padding-left:0.75rem;padding-right:0.75rem}
+    .px-3\.5{padding-left:0.875rem;padding-right:0.875rem}
+    .px-4{padding-left:1.0rem;padding-right:1.0rem}
+    .py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}
+    .py-1{padding-top:0.25rem;padding-bottom:0.25rem}
+    .py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}
+    .py-2{padding-top:0.5rem;padding-bottom:0.5rem}
+    .py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}
+    .right-3{right:0.75rem}
+    .rounded{border-radius:0.25rem}
+    .rounded-2xl{border-radius:1rem}
+    .rounded-full{border-radius:9999px}
+    .rounded-lg{border-radius:0.5rem}
+    .rounded-xl{border-radius:0.75rem}
+    .shadow-\[0_0_12px_\#2dd4bf\]{box-shadow:0 0 12px #2dd4bf}
+    .shrink-0{flex-shrink:0}
+    @media (min-width: 640px){.sm\:flex{display:flex}}
+    .space-y-1\.5 > * + *{margin-top:0.375rem}
+    .space-y-2\.5 > * + *{margin-top:0.625rem}
+    .text-\[10px\]{font-size:10px}
+    .text-\[11px\]{font-size:11px}
+    .text-amber-300{color:rgb(252,211,77)}
+    .text-cyan-300{color:rgb(103,232,249)}
+    .text-emerald-200{color:rgb(167,243,208)}
+    .text-emerald-300{color:rgb(110,231,183)}
+    .text-right{text-align:right}
+    .text-rose-400{color:rgb(251,113,133)}
+    .text-slate-200{color:rgb(226,232,240)}
+    .text-slate-300{color:rgb(203,213,225)}
+    .text-slate-400{color:rgb(148,163,184)}
+    .text-teal-100\/90{color:rgba(204,251,241, 0.90)}
+    .text-teal-200{color:rgb(153,246,228)}
+    .text-teal-300{color:rgb(94,234,212)}
+    .text-teal-300\/75{color:rgba(94,234,212, 0.75)}
+    .text-teal-300\/80{color:rgba(94,234,212, 0.80)}
+    .text-violet-200{color:rgb(221,214,254)}
+    .text-violet-300{color:rgb(196,181,253)}
+    .text-white{color:rgb(255,255,255)}
+    .text-xs{font-size:0.75rem}
+    .to-cyan-300{--tw-to:rgb(103,232,249)}
+    .top-20{top:5.0rem}
+    .top-3{top:0.75rem}
+    .tracking-\[0\.14em\]{letter-spacing:0.14em}
+    .tracking-\[0\.2em\]{letter-spacing:0.2em}
+    .tracking-wide{letter-spacing:0.025em}
+    .tracking-wider{letter-spacing:0.05em}
+    .transition-all{transition:all 0.15s ease}
+    .transition-colors{transition:color 0.15s ease,background-color 0.15s ease,border-color 0.15s ease}
+    .transition-opacity{transition:opacity 0.15s ease}
+    .uppercase{text-transform:uppercase}
+    .w-1\.5{width:0.375rem}
+    .w-2\.5{width:0.625rem}
+    .w-3\.5{width:0.875rem}
+    .w-4{width:1.0rem}
+    .w-\[256px\]{width:256px}
+    .w-\[320px\]{width:320px}
+    .w-full{width:100%}
+    .z-20{z-index:20}
+    .z-30{z-index:30}
+
+    :root {
+      --abyss-bg: #020812;
+      --glass-bg: rgba(4, 15, 28, 0.72);
+      --glass-border: rgba(94, 234, 212, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--abyss-bg);
+      color: #e2f1f8;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    #oceanCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(165, 243, 252, 0.08);
+    }
+
+    input[type="range"].bio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].bio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ecfeff;
+      border: 2px solid #2dd4bf;
+      box-shadow: 0 0 10px rgba(45, 212, 191, 0.75);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].bio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    input[type="range"].bio-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ecfeff;
+      border: 2px solid #2dd4bf;
+      box-shadow: 0 0 10px rgba(45, 212, 191, 0.75);
+      cursor: pointer;
+    }
+
+    .pill-btn {
+      transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .bloom-btn {
+      background: linear-gradient(135deg, #06b6d4 0%, #10b981 55%, #8b5cf6 100%);
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.42);
+      transition: all 0.18s ease;
+    }
+    .bloom-btn:hover {
+      filter: brightness(1.14);
+      box-shadow: 0 0 30px rgba(6, 182, 212, 0.65);
+    }
+    .bloom-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud-layer {
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .hud-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(6px);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="oceanCanvas"></canvas>
+
+  <!-- Floating Top Header -->
+  <header id="topHud" class="hud-layer fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Brand + Biome Presets -->
+    <div class="glass-panel pointer-events-auto rounded-2xl px-3.5 py-2 flex items-center gap-3 max-w-full overflow-x-auto">
+      <div class="flex items-center gap-2 shrink-0 pr-2 border-r border-teal-300/15">
+        <span class="w-2.5 h-2.5 rounded-full bg-teal-400 shadow-[0_0_12px_#2dd4bf]"></span>
+        <div>
+          <div class="text-xs font-bold tracking-[0.2em] text-white leading-none">BIOLUME</div>
+          <div class="text-[10px] text-teal-300/75 tracking-wider mt-0.5 leading-none">ABYSSAL EVOLUTION LAB</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1 shrink-0">
+        <button data-biome="reef" class="pill-btn biome-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-teal-500/20 text-teal-200 border border-teal-400/40">Midnight Reef</button>
+        <button data-biome="trench" class="pill-btn biome-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-white/10 border border-transparent">Thermal Trench</button>
+        <button data-biome="swarm" class="pill-btn biome-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-white/10 border border-transparent">Pelagic Swarm</button>
+        <button data-biome="predator" class="pill-btn biome-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-white/10 border border-transparent">Apex Hunt</button>
+      </div>
+    </div>
+
+    <!-- Hydrophone Audio, Pause, Cambrian Surge, Toggle Dock -->
+    <div class="glass-panel pointer-events-auto rounded-2xl px-2.5 py-2 flex items-center gap-1.5">
+      <button id="btnAudio" class="pill-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-500/15 text-teal-200 border border-teal-400/35 hover:bg-teal-500/25" title="Toggle Abyssal Hydrophone Audio">
+        <svg id="iconAudioOn" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+        <svg id="iconAudioOff" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+        <span id="audioLabel">Hydrophone</span>
+      </button>
+
+      <button id="btnPause" class="pill-btn p-1.5 rounded-xl text-slate-200 hover:bg-white/10 border border-white/10" title="Pause / Resume (Space)">
+        <svg id="iconPause" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+        <svg id="iconPlay" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+      </button>
+
+      <button id="btnSurge" class="bloom-btn px-3 py-1.5 rounded-xl text-xs font-bold tracking-wide text-white flex items-center gap-1.5" title="Trigger Cambrian Bloom & Sonar Pulse (B)">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <span>CAMBRIAN SURGE</span>
+      </button>
+
+      <button id="btnToggleDock" class="pill-btn p-1.5 rounded-xl text-slate-300 hover:bg-white/10 border border-white/10" title="Toggle Lab Controls">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Hint / Toast -->
+  <div id="toastBanner" class="hud-layer fixed top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-opacity duration-500">
+    <div class="glass-panel rounded-full px-4 py-1.5 text-[11px] text-teal-100/90 tracking-wide flex items-center gap-2">
+      <span class="w-1.5 h-1.5 rounded-full bg-teal-400"></span>
+      <span id="toastText">Drag to swirl ocean currents · Click any creature to inspect its live genome</span>
+    </div>
+  </div>
+
+  <!-- Live Specimen Bio-Scanner Panel (Top-Right, appears when a creature is selected) -->
+  <section id="scannerCard" class="hud-layer fixed top-20 right-3 z-20 w-[256px] glass-panel rounded-2xl p-3.5 hidden">
+    <div class="flex items-start justify-between mb-2">
+      <div>
+        <div class="flex items-center gap-1.5">
+          <span id="scanDot" class="w-2.5 h-2.5 rounded-full"></span>
+          <span id="scanSpecies" class="text-xs font-bold tracking-wide text-white">DRIFTER</span>
+          <span id="scanGen" class="mono text-[10px] px-1.5 py-0.5 rounded bg-teal-500/20 text-teal-300">GEN 1</span>
+        </div>
+        <div id="scanId" class="mono text-[10px] text-slate-400 mt-0.5">SPECIMEN #A04</div>
+      </div>
+      <button id="btnCloseScan" class="text-slate-400 hover:text-white text-xs px-1" title="Close Scanner">✕</button>
+    </div>
+
+    <!-- Energy & Age -->
+    <div class="mb-2.5">
+      <div class="flex justify-between text-[10px] text-slate-300 mb-1">
+        <span>Vital Energy</span>
+        <span id="scanEnergyVal" class="mono text-teal-300">84%</span>
+      </div>
+      <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+        <div id="scanEnergyBar" class="h-full rounded-full bg-gradient-to-r from-teal-400 to-cyan-300 transition-all duration-150" style="width: 84%"></div>
+      </div>
+    </div>
+
+    <!-- Genetic Traits -->
+    <div class="space-y-1.5 text-[10px] mb-3">
+      <div>
+        <div class="flex justify-between text-slate-400"><span>Speed Gene</span><span id="geneSpeed" class="mono text-slate-200">1.2</span></div>
+        <div class="w-full h-1 rounded-full bg-white/10 mt-0.5"><div id="barSpeed" class="h-full rounded-full bg-sky-400" style="width: 60%"></div></div>
+      </div>
+      <div>
+        <div class="flex justify-between text-slate-400"><span>Sense Radius</span><span id="geneSense" class="mono text-slate-200">140</span></div>
+        <div class="w-full h-1 rounded-full bg-white/10 mt-0.5"><div id="barSense" class="h-full rounded-full bg-violet-400" style="width: 55%"></div></div>
+      </div>
+      <div>
+        <div class="flex justify-between text-slate-400"><span>Body Mass</span><span id="geneSize" class="mono text-slate-200">1.0</span></div>
+        <div class="w-full h-1 rounded-full bg-white/10 mt-0.5"><div id="barSize" class="h-full rounded-full bg-amber-400" style="width: 50%"></div></div>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between text-[10px] text-slate-400 mb-2.5 pt-2 border-t border-white/10">
+      <span>Age: <strong id="scanAge" class="mono text-slate-200">12s</strong></span>
+      <span>Offspring: <strong id="scanKids" class="mono text-emerald-300">0</strong></span>
+    </div>
+
+    <div class="grid grid-cols-2 gap-1.5">
+      <button id="btnMutateSpecimen" class="pill-btn py-1.5 rounded-lg text-[11px] font-semibold bg-violet-500/25 text-violet-200 border border-violet-400/40 hover:bg-violet-500/35">Mutate</button>
+      <button id="btnCloneSpecimen" class="pill-btn py-1.5 rounded-lg text-[11px] font-semibold bg-teal-500/25 text-teal-200 border border-teal-400/40 hover:bg-teal-500/35">Mitosis Split</button>
+    </div>
+  </section>
+
+  <!-- Collapsible Bottom-Left Lab Control Dock -->
+  <aside id="controlDock" class="hud-layer fixed bottom-3 left-3 z-20 w-[320px] max-w-[calc(100vw-24px)] glass-panel rounded-2xl p-3.5 transition-all duration-300">
+    <div class="mb-3">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-teal-300/80">Abyssal Tool</span>
+        <button id="btnClear" class="text-[10px] font-medium text-rose-400 hover:text-rose-300 transition-colors">Reset Ocean</button>
+      </div>
+      <div class="grid grid-cols-3 gap-1 bg-black/35 p-1 rounded-xl border border-white/5 mb-1.5">
+        <button data-tool="current" class="tool-btn pill-btn py-1.5 rounded-lg text-[11px] font-semibold bg-teal-500/25 text-teal-200 border border-teal-400/40">Current</button>
+        <button data-tool="feed" class="tool-btn pill-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white border border-transparent">Feed Bloom</button>
+        <button data-tool="vent" class="tool-btn pill-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white border border-transparent">Thermal Vent</button>
+      </div>
+      <div class="grid grid-cols-3 gap-1 bg-black/35 p-1 rounded-xl border border-white/5">
+        <button data-tool="drifter" class="tool-btn pill-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white border border-transparent">+ Drifter</button>
+        <button data-tool="glider" class="tool-btn pill-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white border border-transparent">+ Glider</button>
+        <button data-tool="stalker" class="tool-btn pill-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white border border-transparent">+ Stalker</button>
+      </div>
+    </div>
+
+    <div class="space-y-2.5">
+      <div>
+        <div class="flex justify-between text-[11px] mb-1">
+          <span class="text-slate-300">Mutation Rate</span>
+          <span id="valMutation" class="mono text-violet-300">25%</span>
+        </div>
+        <input id="sliderMutation" type="range" min="0.05" max="0.8" step="0.05" value="0.25" class="bio-slider" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <div class="flex justify-between text-[11px] mb-1">
+            <span class="text-slate-300">Nutrient Rain</span>
+            <span id="valNutrients" class="mono text-emerald-300">1.0x</span>
+          </div>
+          <input id="sliderNutrients" type="range" min="0.2" max="2.5" step="0.1" value="1.0" class="bio-slider" />
+        </div>
+        <div>
+          <div class="flex justify-between text-[11px] mb-1">
+            <span class="text-slate-300">Sim Speed</span>
+            <span id="valSpeed" class="mono text-teal-300">1.0x</span>
+          </div>
+          <input id="sliderSpeed" type="range" min="0.3" max="2.2" step="0.1" value="1.0" class="bio-slider" />
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-white/10">
+        <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+          <input id="checkCaustics" type="checkbox" checked class="accent-teal-400 rounded cursor-pointer" />
+          <span>Light Shafts</span>
+        </label>
+        <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+          <input id="checkVision" type="checkbox" class="accent-violet-400 rounded cursor-pointer" />
+          <span>Sense Rings</span>
+        </label>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom-Right Ecosystem Population Graph & Telemetry -->
+  <div id="telemetryHud" class="hud-layer fixed bottom-3 right-3 z-20 hidden sm:flex items-center gap-3 glass-panel rounded-2xl px-3.5 py-2.5">
+    <canvas id="popCanvas" width="132" height="42" class="rounded-lg bg-black/45 border border-teal-400/15"></canvas>
+    <div class="text-right">
+      <div class="flex items-center justify-end gap-2 text-[11px] mono">
+        <span class="text-cyan-300" title="Drifters">D:<strong id="cntDrifter">0</strong></span>
+        <span class="text-emerald-300" title="Gliders">G:<strong id="cntGlider">0</strong></span>
+        <span class="text-rose-400" title="Stalkers">S:<strong id="cntStalker">0</strong></span>
+      </div>
+      <div class="text-[10px] text-slate-400 mt-1">
+        Max Gen <span id="statMaxGen" class="mono text-amber-300">1</span> · <span class="mono text-slate-300">H</span> HUD · <span class="mono text-slate-300">B</span> Surge
+      </div>
+    </div>
+  </div>
+
+  <button id="btnShowHud" class="fixed bottom-3 right-3 z-30 hidden glass-panel rounded-full px-3 py-1.5 text-[11px] text-teal-200 hover:text-white">
+    Show HUD (H)
+  </button>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. UNDERWATER HYDROPHONE AMBIENT AUDIO ENGINE
+      // ============================================================
+      const hydro = {
+        ctx: null,
+        master: null,
+        droneGain: null,
+        enabled: false,
+
+        init() {
+          if (this.ctx) return;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+          this.master = this.ctx.createGain();
+          this.master.gain.value = 0.65;
+          this.master.connect(this.ctx.destination);
+
+          // Deep ocean sub-current bed
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 140;
+
+          this.droneGain = this.ctx.createGain();
+          this.droneGain.gain.value = 0.0001;
+
+          [55, 82.41, 110.5].forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            osc.type = idx === 0 ? 'sine' : 'triangle';
+            osc.frequency.value = f;
+            const g = this.ctx.createGain();
+            g.gain.value = idx === 0 ? 0.35 : 0.14;
+            osc.connect(g);
+            g.connect(filter);
+            osc.start();
+          });
+
+          filter.connect(this.droneGain);
+          this.droneGain.connect(this.master);
+        },
+
+        toggle() {
+          this.init();
+          if (!this.ctx) return;
+          if (this.enabled) {
+            this.enabled = false;
+            this.droneGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.25);
+          } else {
+            if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+            this.enabled = true;
+            this.droneGain.gain.setTargetAtTime(0.16, this.ctx.currentTime, 0.4);
+          }
+          updateAudioUI();
+        },
+
+        plink(freq = 520, vol = 0.08, dur = 0.45) {
+          if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.18, now + dur * 0.6);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(vol, now + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(g);
+          g.connect(this.master);
+          osc.start(now);
+          osc.stop(now + dur + 0.05);
+        },
+
+        sonarPing() {
+          if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+          const now = this.ctx.currentTime;
+          [587.33, 880, 1174.66].forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            const g = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f, now + idx * 0.08);
+            g.gain.setValueAtTime(0.0001, now + idx * 0.08);
+            g.gain.linearRampToValueAtTime(0.1 / (idx + 1), now + idx * 0.08 + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.08 + 1.8);
+            osc.connect(g);
+            g.connect(this.master);
+            osc.start(now + idx * 0.08);
+            osc.stop(now + idx * 0.08 + 1.9);
+          });
+        }
+      };
+
+      // ============================================================
+      // 2. CANVAS & ECOSYSTEM STATE
+      // ============================================================
+      const canvas = document.getElementById('oceanCanvas');
+      const ctx = canvas.getContext('2d');
+      const popCanvas = document.getElementById('popCanvas');
+      const popCtx = popCanvas ? popCanvas.getContext('2d') : null;
+
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let nextSpecimenNum = 1;
+
+      const state = {
+        paused: false,
+        tool: 'current', // current | feed | vent | drifter | glider | stalker
+        biome: 'reef',
+        mutationRate: 0.25,
+        nutrientRate: 1.0,
+        simSpeed: 1.0,
+        showCaustics: true,
+        showVision: false,
+        hudHidden: false,
+        dockOpen: true,
+        selectedId: null,
+        creatures: [],
+        nutrients: [],
+        vents: [],
+        currents: [],   // Temporary fluid impulse eddies
+        pulses: [],     // Bioluminescent sonar / mitosis ripples
+        marineSnow: [],
+        popHistory: [], // [{d, g, s}]
+        maxGen: 1,
+        pointer: { down: false, x: 0, y: 0, px: 0, py: 0 }
+      };
+
+      const MAX_CREATURES = 95;
+      const MAX_NUTRIENTS = 260;
+
+      function clamp(v, lo, hi) {
+        return Math.max(lo, Math.min(hi, v));
+      }
+
+      function initMarineSnow() {
+        state.marineSnow = [];
+        const count = Math.min(140, Math.floor((width * height) / 8500));
+        for (let i = 0; i < count; i++) {
+          state.marineSnow.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: Math.random() * 1.4 + 0.35,
+            vy: Math.random() * 0.25 + 0.08,
+            vx: (Math.random() - 0.5) * 0.12,
+            alpha: Math.random() * 0.32 + 0.08
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        initMarineSnow();
+      }
+
+      // ============================================================
+      // 3. PROCEDURAL CREATURE GENOME & KINEMATIC FACTORY
+      // ============================================================
+      function createGenome(species, parentGenome = null) {
+        const m = state.mutationRate;
+        const jitter = (val, range, lo, hi) => clamp(val + (Math.random() * 2 - 1) * range * m, lo, hi);
+
+        if (parentGenome) {
+          return {
+            hue: (parentGenome.hue + (Math.random() * 2 - 1) * 34 * m + 360) % 360,
+            speed: jitter(parentGenome.speed, 0.55, 0.55, 2.8),
+            size: jitter(parentGenome.size, 0.35, 0.65, 1.85),
+            sense: jitter(parentGenome.sense, 45, 70, 260),
+            tentacles: Math.round(clamp(parentGenome.tentacles + (Math.random() < m ? (Math.random() < 0.5 ? -1 : 1) : 0), 3, 7))
+          };
+        }
+
+        if (species === 'drifter') {
+          return {
+            hue: 185 + (Math.random() * 36 - 18),
+            speed: 0.85 + Math.random() * 0.35,
+            size: 0.95 + Math.random() * 0.35,
+            sense: 120 + Math.random() * 45,
+            tentacles: 4 + Math.floor(Math.random() * 3)
+          };
+        } else if (species === 'glider') {
+          return {
+            hue: 152 + (Math.random() * 30 - 15),
+            speed: 1.45 + Math.random() * 0.45,
+            size: 0.9 + Math.random() * 0.25,
+            sense: 155 + Math.random() * 45,
+            tentacles: 3
+          };
+        } else {
+          // Apex Stalker
+          return {
+            hue: 332 + (Math.random() * 32 - 16),
+            speed: 1.95 + Math.random() * 0.45,
+            size: 1.15 + Math.random() * 0.3,
+            sense: 195 + Math.random() * 50,
+            tentacles: 5
+          };
+        }
+      }
+
+      function createCreature(species, x, y, parent = null) {
+        const genome = createGenome(species, parent ? parent.genome : null);
+        const gen = parent ? parent.gen + 1 : 1;
+        if (gen > state.maxGen) state.maxGen = gen;
+
+        const segCount = species === 'stalker' ? 12 : (species === 'glider' ? 8 : 7);
+        const segments = [];
+        for (let i = 0; i < segCount; i++) {
+          segments.push({ x, y });
+        }
+
+        const ang = Math.random() * Math.PI * 2;
+        return {
+          id: 'BIO-' + String(nextSpecimenNum++).padStart(3, '0'),
+          species,
+          gen,
+          genome,
+          x,
+          y,
+          vx: Math.cos(ang) * genome.speed,
+          vy: Math.sin(ang) * genome.speed,
+          angle: ang,
+          energy: parent ? 68 : (72 + Math.random() * 25),
+          maxEnergy: 135,
+          age: 0,
+          offspring: 0,
+          phase: Math.random() * Math.PI * 2,
+          flash: 0.8,
+          segments
+        };
+      }
+
+      function spawnNutrient(x, y, energy = 26, hue = 158) {
+        if (state.nutrients.length >= MAX_NUTRIENTS) {
+          state.nutrients.shift();
+        }
+        state.nutrients.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 0.35,
+          vy: (Math.random() - 0.5) * 0.35 - 0.08,
+          energy,
+          hue: hue + (Math.random() * 24 - 12),
+          r: 2.2 + Math.random() * 2.1,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      function spawnPulse(x, y, color, maxR = 80) {
+        state.pulses.push({ x, y, r: 5, maxR, color, alpha: 0.88 });
+      }
+
+      // ============================================================
+      // 4. BIOME PRESETS
+      // ============================================================
+      function loadBiome(name) {
+        state.biome = name;
+        state.creatures = [];
+        state.nutrients = [];
+        state.vents = [];
+        state.currents = [];
+        state.pulses = [];
+        state.popHistory = [];
+        state.selectedId = null;
+        state.maxGen = 1;
+        hideScanner();
+
+        const cx = width / 2;
+        const cy = height / 2;
+
+        if (name === 'reef') {
+          state.vents.push({ x: cx - width * 0.22, y: height - 48, power: 1.0, phase: 0 });
+          state.vents.push({ x: cx + width * 0.22, y: height - 48, power: 1.0, phase: 2.1 });
+          for (let i = 0; i < 12; i++) state.creatures.push(createCreature('drifter', Math.random() * width, Math.random() * height));
+          for (let i = 0; i < 12; i++) state.creatures.push(createCreature('glider', Math.random() * width, Math.random() * height));
+          for (let i = 0; i < 4; i++) state.creatures.push(createCreature('stalker', Math.random() * width, Math.random() * height));
+          for (let i = 0; i < 80; i++) spawnNutrient(Math.random() * width, Math.random() * height);
+        } else if (name === 'trench') {
+          for (let k = 0; k < 4; k++) {
+            state.vents.push({ x: width * (0.2 + k * 0.2), y: height - 42, power: 1.35, phase: k * 1.4 });
+          }
+          for (let i = 0; i < 18; i++) state.creatures.push(createCreature('drifter', Math.random() * width, Math.random() * height));
+          for (let i = 0; i < 6; i++) state.creatures.push(createCreature('glider', Math.random() * width, Math.random() * height));
+          for (let i = 0; i < 3; i++) state.creatures.push(createCreature('stalker', Math.random() * width, Math.random() * height));
+          for (let i = 0; i < 95; i++) spawnNutrient(Math.random() * width, Math.random() * height, 28, 175);
+        } else if (name === 'swarm') {
+          state.vents.push({ x: cx, y: height - 46, power: 1.2, phase: 0 });
+          for (let i = 0; i < 28; i++) {
+            state.creatures.push(createCreature('glider', cx + (Math.random() - 0.5) * 320, cy + (Math.random() - 0.5) * 240));
+          }
+          for (let i = 0; i < 6; i++) state.creatures.push(createCreature('drifter', Math.random() * width, Math.random() * height));
+          for (let i = 0; i < 3; i++) state.creatures.push(createCreature('stalker', Math.random() * width, Math.random() * height));
+          for (let i = 0; i < 110; i++) spawnNutrient(Math.random() * width, Math.random() * height);
+        } else if (name === 'predator') {
+          state.vents.push({ x: cx - 180, y: height - 45, power: 1.1, phase: 0 });
+          state.vents.push({ x: cx + 180, y: height - 45, power: 1.1, phase: 1.7 });
+          for (let i = 0; i < 14; i++) state.creatures.push(createCreature('glider', Math.random() * width, Math.random() * height));
+          for (let i = 0; i < 10; i++) state.creatures.push(createCreature('drifter', Math.random() * width, Math.random() * height));
+          for (let i = 0; i < 9; i++) state.creatures.push(createCreature('stalker', Math.random() * width, Math.random() * height));
+          for (let i = 0; i < 90; i++) spawnNutrient(Math.random() * width, Math.random() * height);
+        }
+
+        updateBiomeButtons();
+        recordPopSample();
+      }
+
+      // ============================================================
+      // 5. SIMULATION & ARTIFICIAL LIFE ENGINE
+      // ============================================================
+      function stepSim(dt) {
+        const effDt = dt * state.simSpeed;
+
+        // Ambient nutrient rain
+        if (Math.random() < 0.22 * state.nutrientRate * state.simSpeed && state.nutrients.length < MAX_NUTRIENTS) {
+          spawnNutrient(Math.random() * width, Math.random() * 40, 24, 160);
+        }
+
+        // Hydrothermal vents emit warm nutrient plumes
+        for (let v of state.vents) {
+          v.phase += effDt * 2.2;
+          if (Math.random() < 0.14 * v.power * state.simSpeed && state.nutrients.length < MAX_NUTRIENTS) {
+            spawnNutrient(v.x + (Math.random() - 0.5) * 26, v.y - 10, 28, 38);
+            const last = state.nutrients[state.nutrients.length - 1];
+            if (last) last.vy = -0.9 - Math.random() * 0.7;
+          }
+        }
+
+        // Decay fluid current impulses
+        for (let i = state.currents.length - 1; i >= 0; i--) {
+          state.currents[i].life -= dt * 1.4;
+          if (state.currents[i].life <= 0) state.currents.splice(i, 1);
+        }
+
+        // Update nutrients
+        for (let n of state.nutrients) {
+          n.phase += effDt * 2.4;
+          for (let cur of state.currents) {
+            const dx = n.x - cur.x;
+            const dy = n.y - cur.y;
+            const d = Math.hypot(dx, dy);
+            if (d < cur.r) {
+              const w = (1 - d / cur.r) * cur.life * 0.35;
+              n.vx += cur.vx * w;
+              n.vy += cur.vy * w;
+            }
+          }
+          n.vx *= 0.96;
+          n.vy = n.vy * 0.96 + 0.015; // Gentle sink unless buoyed by vents
+          n.x = (n.x + n.vx * effDt * 60 + width) % width;
+          n.y += n.vy * effDt * 60;
+          if (n.y > height + 8) n.y = -6;
+          if (n.y < -12) n.y = height - 8;
+        }
+
+        // Update creatures (steering, flocking, feeding, hunting, mitosis)
+        const newborns = [];
+        for (let i = state.creatures.length - 1; i >= 0; i--) {
+          const c = state.creatures[i];
+          const g = c.genome;
+          c.age += effDt;
+          c.phase += effDt * (c.species === 'drifter' ? 3.2 : 5.4) * (0.7 + g.speed * 0.3);
+          c.flash = Math.max(0, c.flash - dt * 1.6);
+
+          // Basal metabolism cost
+          const metab = (0.85 + g.speed * 0.55 + g.size * 0.45) * (c.species === 'stalker' ? 1.25 : 0.78);
+          c.energy -= metab * effDt;
+
+          if (c.energy <= 0) {
+            // Decompose into glowing nutrient cloud
+            for (let k = 0; k < 4; k++) {
+              spawnNutrient(c.x + (Math.random() - 0.5) * 20, c.y + (Math.random() - 0.5) * 20, 22, g.hue);
+            }
+            if (state.selectedId === c.id) {
+              state.selectedId = null;
+              hideScanner();
+            }
+            state.creatures.splice(i, 1);
+            continue;
+          }
+
+          let steerX = Math.cos(c.angle + Math.sin(c.phase * 0.35) * 0.4) * 0.14;
+          let steerY = Math.sin(c.angle + Math.sin(c.phase * 0.35) * 0.4) * 0.14;
+
+          // React to fluid currents
+          for (let cur of state.currents) {
+            const dx = c.x - cur.x;
+            const dy = c.y - cur.y;
+            const d = Math.hypot(dx, dy);
+            if (d < cur.r) {
+              const w = (1 - d / cur.r) * cur.life * 0.25;
+              c.vx += cur.vx * w;
+              c.vy += cur.vy * w;
+            }
+          }
+
+          // Species-specific neural behavior
+          if (c.species === 'drifter' || c.species === 'glider') {
+            // Seek nearest nutrient
+            let bestN = null;
+            let bestD = g.sense;
+            let bestIdx = -1;
+            for (let ni = 0; ni < state.nutrients.length; ni++) {
+              const n = state.nutrients[ni];
+              const d = Math.hypot(n.x - c.x, n.y - c.y);
+              if (d < bestD) {
+                bestD = d;
+                bestN = n;
+                bestIdx = ni;
+              }
+            }
+            if (bestN) {
+              steerX += ((bestN.x - c.x) / (bestD || 1)) * 0.65;
+              steerY += ((bestN.y - c.y) / (bestD || 1)) * 0.65;
+              if (bestD < 13 * g.size) {
+                c.energy = Math.min(c.maxEnergy, c.energy + bestN.energy);
+                c.flash = 0.85;
+                state.nutrients.splice(bestIdx, 1);
+              }
+            }
+
+            // Flocking for Gliders + Predator Avoidance for both
+            let alignX = 0, alignY = 0, cohX = 0, cohY = 0, sepX = 0, sepY = 0, flockCount = 0;
+            for (let other of state.creatures) {
+              if (other === c) continue;
+              const dx = other.x - c.x;
+              const dy = other.y - c.y;
+              const d = Math.hypot(dx, dy);
+              if (d > g.sense || d === 0) continue;
+
+              if (other.species === 'stalker') {
+                // Evade predator!
+                steerX -= (dx / d) * 1.45;
+                steerY -= (dy / d) * 1.45;
+              } else if (c.species === 'glider' && other.species === 'glider') {
+                alignX += other.vx;
+                alignY += other.vy;
+                cohX += other.x;
+                cohY += other.y;
+                flockCount++;
+                if (d < 34) {
+                  sepX -= dx / d;
+                  sepY -= dy / d;
+                }
+              }
+            }
+            if (flockCount > 0) {
+              steerX += (alignX / flockCount) * 0.16 + ((cohX / flockCount - c.x) * 0.004) + sepX * 0.42;
+              steerY += (alignY / flockCount) * 0.16 + ((cohY / flockCount - c.y) * 0.004) + sepY * 0.42;
+            }
+          } else {
+            // Apex Stalker: hunt Drifters & Gliders
+            let prey = null;
+            let bestD = g.sense;
+            let preyIdx = -1;
+            for (let pi = 0; pi < state.creatures.length; pi++) {
+              const other = state.creatures[pi];
+              if (other.species === 'stalker') continue;
+              const d = Math.hypot(other.x - c.x, other.y - c.y);
+              if (d < bestD) {
+                bestD = d;
+                prey = other;
+                preyIdx = pi;
+              }
+            }
+            if (prey) {
+              steerX += ((prey.x - c.x) / (bestD || 1)) * 1.1;
+              steerY += ((prey.y - c.y) / (bestD || 1)) * 1.1;
+              if (bestD < 16 * g.size) {
+                c.energy = Math.min(c.maxEnergy, c.energy + 48);
+                c.flash = 1.0;
+                spawnPulse(prey.x, prey.y, `hsl(${g.hue}, 95%, 65%)`, 58);
+                hydro.plink(280 + Math.random() * 90, 0.06, 0.35);
+                if (state.selectedId === prey.id) {
+                  state.selectedId = null;
+                  hideScanner();
+                }
+                state.creatures.splice(preyIdx, 1);
+                if (preyIdx < i) i--;
+              }
+            }
+          }
+
+          // Soft boundary turn-back so creatures stay gracefully on screen
+          const margin = 52;
+          if (c.x < margin) steerX += 0.65;
+          if (c.x > width - margin) steerX -= 0.65;
+          if (c.y < margin) steerY += 0.65;
+          if (c.y > height - margin) steerY -= 0.65;
+
+          // Jellyfish rhythmic pulse thrust vs smooth swimming
+          const thrustMul = c.species === 'drifter' ? (0.65 + 0.55 * Math.max(0, Math.sin(c.phase))) : 1.0;
+          c.vx += steerX * effDt * 4.2;
+          c.vy += steerY * effDt * 4.2;
+
+          const maxSpd = g.speed * 1.9 * thrustMul;
+          const spd = Math.hypot(c.vx, c.vy) || 0.001;
+          if (spd > maxSpd) {
+            c.vx = (c.vx / spd) * maxSpd;
+            c.vy = (c.vy / spd) * maxSpd;
+          }
+
+          c.x += c.vx * effDt * 58;
+          c.y += c.vy * effDt * 58;
+          c.angle = Math.atan2(c.vy, c.vx);
+
+          // Update articulated kinematic spine / trailing segments
+          c.segments[0].x = c.x;
+          c.segments[0].y = c.y;
+          const segDist = (c.species === 'stalker' ? 8.5 : 7.0) * g.size;
+          for (let s = 1; s < c.segments.length; s++) {
+            const prev = c.segments[s - 1];
+            const curr = c.segments[s];
+            const dx = curr.x - prev.x;
+            const dy = curr.y - prev.y;
+            const d = Math.hypot(dx, dy) || 0.001;
+            curr.x = prev.x + (dx / d) * segDist;
+            curr.y = prev.y + (dy / d) * segDist;
+          }
+
+          // Mitosis reproduction when well-fed
+          if (c.energy >= 112 && state.creatures.length + newborns.length < MAX_CREATURES) {
+            c.energy *= 0.52;
+            c.offspring++;
+            c.flash = 1.0;
+            const child = createCreature(c.species, c.x + (Math.random() - 0.5) * 16, c.y + (Math.random() - 0.5) * 16, c);
+            newborns.push(child);
+            spawnPulse(c.x, c.y, `hsl(${child.genome.hue}, 95%, 68%)`, 52);
+            hydro.plink(480 + (child.genome.hue % 180) * 2.2, 0.055, 0.42);
+          }
+        }
+
+        if (newborns.length > 0) {
+          state.creatures.push(...newborns);
+        }
+
+        // Prevent total extinction of primary prey so the ocean stays eternally alive
+        const preyCount = state.creatures.filter((c) => c.species !== 'stalker').length;
+        if (preyCount < 4) {
+          state.creatures.push(createCreature(Math.random() < 0.5 ? 'drifter' : 'glider', Math.random() * width, height - 30));
+        }
+
+        // Update pulses & marine snow
+        for (let i = state.pulses.length - 1; i >= 0; i--) {
+          const p = state.pulses[i];
+          p.r += (p.maxR - p.r) * 0.09 + 1.5;
+          p.alpha -= dt * 1.15;
+          if (p.alpha <= 0) state.pulses.splice(i, 1);
+        }
+
+        for (let m of state.marineSnow) {
+          m.x = (m.x + m.vx + width) % width;
+          m.y += m.vy * state.simSpeed;
+          if (m.y > height) m.y = -4;
+        }
+      }
+
+      // ============================================================
+      // 6. HIGH-DPI BIOLUMINESCENT RENDERER
+      // ============================================================
+      function render(nowMs) {
+        // Deep oceanic vertical gradient
+        const bg = ctx.createLinearGradient(0, 0, 0, height);
+        bg.addColorStop(0, '#041426');
+        bg.addColorStop(0.45, '#020b18');
+        bg.addColorStop(1, '#01050c');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, width, height);
+
+        // Volumetric abyssal light shafts from the surface
+        if (state.showCaustics) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          for (let i = 0; i < 4; i++) {
+            const baseX = width * (0.18 + i * 0.22) + Math.sin(nowMs * 0.00035 + i * 1.7) * 55;
+            const shaftW = 110 + (i % 2) * 65;
+            const grad = ctx.createLinearGradient(baseX, 0, baseX + 120, height * 0.78);
+            grad.addColorStop(0, 'rgba(45, 212, 191, 0.065)');
+            grad.addColorStop(0.55, 'rgba(14, 165, 233, 0.025)');
+            grad.addColorStop(1, 'rgba(14, 165, 233, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(baseX - shaftW * 0.4, 0);
+            ctx.lineTo(baseX + shaftW * 0.4, 0);
+            ctx.lineTo(baseX + shaftW * 1.1 + 120, height * 0.85);
+            ctx.lineTo(baseX - shaftW * 0.6 + 60, height * 0.85);
+            ctx.closePath();
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Marine snow dust
+        for (let m of state.marineSnow) {
+          ctx.fillStyle = `rgba(186, 230, 253, ${m.alpha})`;
+          ctx.beginPath();
+          ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Additive bioluminescent pass
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        // Hydrothermal vents
+        for (let v of state.vents) {
+          const glow = ctx.createRadialGradient(v.x, v.y, 4, v.x, v.y, 85);
+          glow.addColorStop(0, 'rgba(251, 146, 60, 0.55)');
+          glow.addColorStop(0.45, 'rgba(234, 88, 12, 0.16)');
+          glow.addColorStop(1, 'rgba(234, 88, 12, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(v.x, v.y, 85, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = 'rgba(253, 186, 116, 0.75)';
+          ctx.beginPath();
+          ctx.moveTo(v.x - 16, v.y + 18);
+          ctx.lineTo(v.x - 6, v.y - 4);
+          ctx.lineTo(v.x + 6, v.y - 4);
+          ctx.lineTo(v.x + 16, v.y + 18);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Active fluid current swirls
+        for (let cur of state.currents) {
+          ctx.strokeStyle = `rgba(56, 189, 248, ${(cur.life * 0.25).toFixed(3)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cur.x, cur.y, cur.r * (1 - cur.life * 0.4), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Plankton / Nutrients
+        for (let n of state.nutrients) {
+          const pulse = 0.75 + 0.25 * Math.sin(n.phase);
+          ctx.fillStyle = `hsla(${n.hue}, 92%, 68%, ${(0.72 * pulse).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.r * pulse, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Sonar & Mitosis Pulses
+        for (let p of state.pulses) {
+          ctx.strokeStyle = p.color;
+          ctx.globalAlpha = Math.max(0, p.alpha * 0.7);
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Render Procedural Bioluminescent Creatures
+        for (let c of state.creatures) {
+          const g = c.genome;
+          const hue = g.hue;
+          const sz = g.size;
+          const isSelected = c.id === state.selectedId;
+
+          // Optional sensory radius rings
+          if (state.showVision || isSelected) {
+            ctx.strokeStyle = isSelected ? 'rgba(45, 212, 191, 0.32)' : `hsla(${hue}, 80%, 60%, 0.08)`;
+            ctx.lineWidth = isSelected ? 1.2 : 0.8;
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, g.sense, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Bioluminescent aura halo
+          const auraR = (22 + c.flash * 16) * sz;
+          const aura = ctx.createRadialGradient(c.x, c.y, 1, c.x, c.y, auraR);
+          aura.addColorStop(0, `hsla(${hue}, 100%, 78%, ${0.42 + c.flash * 0.35})`);
+          aura.addColorStop(0.5, `hsla(${hue}, 92%, 55%, 0.14)`);
+          aura.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, auraR, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (c.species === 'drifter') {
+            // Translucent pulsing jellyfish bell + undulating tentacles
+            const pulse = Math.sin(c.phase) * 0.18;
+            const bellR = 11 * sz * (1 + pulse);
+
+            // Trailing ribbon tentacles
+            for (let t = 0; t < g.tentacles; t++) {
+              const offset = ((t / Math.max(1, g.tentacles - 1)) - 0.5) * 1.1;
+              ctx.strokeStyle = `hsla(${(hue + 20) % 360}, 95%, 72%, 0.55)`;
+              ctx.lineWidth = 1.2 * sz;
+              ctx.beginPath();
+              ctx.moveTo(c.x, c.y);
+              for (let s = 1; s < c.segments.length; s++) {
+                const seg = c.segments[s];
+                const sway = Math.sin(c.phase + s * 0.75 + t) * (3.5 * s * 0.35);
+                const perpX = -Math.sin(c.angle) * (offset * 8 * sz + sway * 0.45);
+                const perpY = Math.cos(c.angle) * (offset * 8 * sz + sway * 0.45);
+                ctx.lineTo(seg.x + perpX, seg.y + perpY);
+              }
+              ctx.stroke();
+            }
+
+            // Luminous bell dome
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.rotate(c.angle + Math.PI / 2);
+            ctx.fillStyle = `hsla(${hue}, 95%, 68%, 0.55)`;
+            ctx.strokeStyle = `hsla(${hue}, 100%, 84%, 0.9)`;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(0, 0, bellR, Math.PI, 0);
+            ctx.quadraticCurveTo(0, bellR * 0.35, -bellR, 0);
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          } else if (c.species === 'glider') {
+            // Sleek manta-ray wings + glowing spine tail
+            ctx.strokeStyle = `hsla(${hue}, 95%, 68%, 0.65)`;
+            ctx.lineWidth = 1.6 * sz;
+            ctx.beginPath();
+            ctx.moveTo(c.segments[0].x, c.segments[0].y);
+            for (let s = 1; s < c.segments.length; s++) {
+              ctx.lineTo(c.segments[s].x, c.segments[s].y);
+            }
+            ctx.stroke();
+
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.rotate(c.angle);
+            const wingFlap = Math.sin(c.phase) * 3.5 * sz;
+            ctx.fillStyle = `hsla(${hue}, 90%, 62%, 0.62)`;
+            ctx.strokeStyle = `hsla(${hue}, 100%, 82%, 0.92)`;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(12 * sz, 0);
+            ctx.quadraticCurveTo(1 * sz, 15 * sz + wingFlap, -9 * sz, 3 * sz);
+            ctx.lineTo(-5 * sz, 0);
+            ctx.lineTo(-9 * sz, -3 * sz);
+            ctx.quadraticCurveTo(1 * sz, -15 * sz - wingFlap, 12 * sz, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+          } else {
+            // Apex Stalker: sinuous glowing dragon-ribbon predator
+            for (let s = c.segments.length - 1; s >= 1; s--) {
+              const frac = 1 - s / c.segments.length;
+              const seg = c.segments[s];
+              const prev = c.segments[s - 1];
+              ctx.strokeStyle = `hsla(${(hue + s * 3) % 360}, 95%, ${58 + frac * 22}%, ${0.3 + frac * 0.65})`;
+              ctx.lineWidth = Math.max(1.2, frac * 8.5 * sz);
+              ctx.lineCap = 'round';
+              ctx.beginPath();
+              ctx.moveTo(prev.x, prev.y);
+              ctx.lineTo(seg.x, seg.y);
+              ctx.stroke();
+            }
+
+            // Glowing predator head + twin bioluminescent mandibles
+            ctx.save();
+            ctx.translate(c.x, c.y);
+            ctx.rotate(c.angle);
+            ctx.fillStyle = `hsla(${hue}, 100%, 78%, 0.95)`;
+            ctx.beginPath();
+            ctx.ellipse(3 * sz, 0, 7.5 * sz, 4.2 * sz, 0, 0, Math.PI * 2);
+            ctx.fill();
+            // Bright eyes
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(6 * sz, -2 * sz, 1.4 * sz, 0, Math.PI * 2);
+            ctx.arc(6 * sz, 2 * sz, 1.4 * sz, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // Bio-scanner target reticle on selected specimen
+          if (isSelected) {
+            ctx.save();
+            ctx.strokeStyle = '#2dd4bf';
+            ctx.lineWidth = 1.5;
+            const r = 22 * sz + Math.sin(nowMs * 0.008) * 2.5;
+            for (let k = 0; k < 4; k++) {
+              const a = (k * Math.PI) / 2 + nowMs * 0.0012;
+              ctx.beginPath();
+              ctx.arc(c.x, c.y, r, a, a + 0.55);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+
+        ctx.restore();
+        renderPopGraph();
+      }
+
+      // ============================================================
+      // 7. POPULATION WAVEFORM TELEMETRY GRAPH
+      // ============================================================
+      function recordPopSample() {
+        let d = 0, g = 0, s = 0;
+        for (let c of state.creatures) {
+          if (c.species === 'drifter') d++;
+          else if (c.species === 'glider') g++;
+          else s++;
+        }
+        state.popHistory.push({ d, g, s });
+        if (state.popHistory.length > 66) state.popHistory.shift();
+
+        document.getElementById('cntDrifter').textContent = String(d);
+        document.getElementById('cntGlider').textContent = String(g);
+        document.getElementById('cntStalker').textContent = String(s);
+        document.getElementById('statMaxGen').textContent = String(state.maxGen);
+      }
+
+      function renderPopGraph() {
+        if (!popCtx || !popCanvas || state.popHistory.length < 2) return;
+        const w = popCanvas.width;
+        const h = popCanvas.height;
+        popCtx.clearRect(0, 0, w, h);
+
+        let maxPop = 12;
+        for (let pt of state.popHistory) {
+          maxPop = Math.max(maxPop, pt.d, pt.g, pt.s);
+        }
+
+        const drawSeries = (key, color) => {
+          popCtx.strokeStyle = color;
+          popCtx.lineWidth = 1.5;
+          popCtx.beginPath();
+          state.popHistory.forEach((pt, idx) => {
+            const x = (idx / (state.popHistory.length - 1)) * w;
+            const y = h - 4 - (pt[key] / maxPop) * (h - 8);
+            if (idx === 0) popCtx.moveTo(x, y);
+            else popCtx.lineTo(x, y);
+          });
+          popCtx.stroke();
+        };
+
+        drawSeries('d', '#22d3ee');
+        drawSeries('g', '#34d399');
+        drawSeries('s', '#fb7185');
+      }
+
+      // ============================================================
+      // 8. BIO-SCANNER INSPECTOR UI
+      // ============================================================
+      const scannerCard = document.getElementById('scannerCard');
+
+      function hideScanner() {
+        scannerCard.classList.add('hidden');
+      }
+
+      function updateScannerUI() {
+        if (!state.selectedId) return;
+        const c = state.creatures.find((cr) => cr.id === state.selectedId);
+        if (!c) {
+          state.selectedId = null;
+          hideScanner();
+          return;
+        }
+        scannerCard.classList.remove('hidden');
+        document.getElementById('scanDot').style.backgroundColor = `hsl(${c.genome.hue}, 95%, 65%)`;
+        document.getElementById('scanSpecies').textContent = c.species.toUpperCase();
+        document.getElementById('scanGen').textContent = 'GEN ' + c.gen;
+        document.getElementById('scanId').textContent = 'SPECIMEN ' + c.id;
+
+        const pct = Math.round(clamp((c.energy / c.maxEnergy) * 100, 0, 100));
+        document.getElementById('scanEnergyVal').textContent = pct + '%';
+        document.getElementById('scanEnergyBar').style.width = pct + '%';
+
+        document.getElementById('geneSpeed').textContent = c.genome.speed.toFixed(2);
+        document.getElementById('barSpeed').style.width = Math.round((c.genome.speed / 2.8) * 100) + '%';
+
+        document.getElementById('geneSense').textContent = Math.round(c.genome.sense) + 'px';
+        document.getElementById('barSense').style.width = Math.round((c.genome.sense / 260) * 100) + '%';
+
+        document.getElementById('geneSize').textContent = c.genome.size.toFixed(2) + 'x';
+        document.getElementById('barSize').style.width = Math.round((c.genome.size / 1.85) * 100) + '%';
+
+        document.getElementById('scanAge').textContent = Math.floor(c.age) + 's';
+        document.getElementById('scanKids').textContent = String(c.offspring);
+      }
+
+      // ============================================================
+      // 9. CAMBRIAN SURGE & INTERACTION HANDLERS
+      // ============================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const banner = document.getElementById('toastBanner');
+        const text = document.getElementById('toastText');
+        if (!banner || !text) return;
+        text.textContent = msg;
+        banner.style.opacity = '1';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { banner.style.opacity = '0'; }, 3400);
+      }
+
+      function triggerCambrianSurge() {
+        hydro.sonarPing();
+        const cx = width / 2;
+        const cy = height / 2;
+        spawnPulse(cx, cy, '#2dd4bf', Math.min(width, height) * 0.65);
+        spawnPulse(cx, cy, '#a78bfa', Math.min(width, height) * 0.48);
+        for (let i = 0; i < 45; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const r = 40 + Math.random() * Math.min(width, height) * 0.36;
+          spawnNutrient(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r, 32, 165);
+        }
+        for (let c of state.creatures) {
+          c.energy = Math.min(c.maxEnergy, c.energy + 38);
+          c.flash = 1.0;
+        }
+        showToast('Cambrian Surge! Nutrient bloom + accelerated mitosis');
+      }
+
+      function getPos(e) {
+        if (e.touches && e.touches.length > 0) {
+          return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+        return { x: e.clientX, y: e.clientY };
+      }
+
+      function findCreatureAt(x, y) {
+        let best = null;
+        let bestD = 30;
+        for (let c of state.creatures) {
+          const d = Math.hypot(c.x - x, c.y - y);
+          if (d < bestD) {
+            bestD = d;
+            best = c;
+          }
+        }
+        return best;
+      }
+
+      function onDown(e) {
+        if (e.target !== canvas) return;
+        const pos = getPos(e);
+        state.pointer.down = true;
+        state.pointer.x = pos.x;
+        state.pointer.y = pos.y;
+        state.pointer.px = pos.x;
+        state.pointer.py = pos.y;
+
+        // If user clicks directly on a creature in current mode, open Bio-Scanner
+        if (state.tool === 'current') {
+          const hit = findCreatureAt(pos.x, pos.y);
+          if (hit) {
+            state.selectedId = hit.id;
+            hit.flash = 1.0;
+            updateScannerUI();
+            hydro.plink(640, 0.05, 0.25);
+            return;
+          }
+        }
+
+        if (state.tool === 'feed') {
+          for (let i = 0; i < 10; i++) {
+            spawnNutrient(pos.x + (Math.random() - 0.5) * 44, pos.y + (Math.random() - 0.5) * 44, 28, 155);
+          }
+          spawnPulse(pos.x, pos.y, '#34d399', 50);
+          hydro.plink(740, 0.045, 0.25);
+        } else if (state.tool === 'vent') {
+          state.vents.push({ x: pos.x, y: pos.y, power: 1.2, phase: 0 });
+          spawnPulse(pos.x, pos.y, '#fb923c', 75);
+          hydro.plink(220, 0.06, 0.45);
+        } else if (state.tool === 'drifter' || state.tool === 'glider' || state.tool === 'stalker') {
+          const c = createCreature(state.tool, pos.x, pos.y);
+          state.creatures.push(c);
+          state.selectedId = c.id;
+          updateScannerUI();
+          spawnPulse(pos.x, pos.y, `hsl(${c.genome.hue}, 95%, 68%)`, 58);
+          hydro.plink(520, 0.055, 0.35);
+        }
+      }
+
+      function onMove(e) {
+        if (!state.pointer.down) return;
+        const pos = getPos(e);
+        const dx = pos.x - state.pointer.px;
+        const dy = pos.y - state.pointer.py;
+
+        if (state.tool === 'current' && Math.hypot(dx, dy) > 2) {
+          state.currents.push({
+            x: pos.x,
+            y: pos.y,
+            vx: clamp(dx * 0.28, -8, 8),
+            vy: clamp(dy * 0.28, -8, 8),
+            r: 95,
+            life: 1.0
+          });
+        } else if (state.tool === 'feed') {
+          spawnNutrient(pos.x + (Math.random() - 0.5) * 28, pos.y + (Math.random() - 0.5) * 28, 25, 155);
+        }
+
+        state.pointer.px = pos.x;
+        state.pointer.py = pos.y;
+      }
+
+      function onUp() {
+        state.pointer.down = false;
+      }
+
+      canvas.addEventListener('mousedown', onDown);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+
+      canvas.addEventListener('touchstart', (e) => { e.preventDefault(); onDown(e); }, { passive: false });
+      window.addEventListener('touchmove', (e) => { if (state.pointer.down) onMove(e); }, { passive: true });
+      window.addEventListener('touchend', onUp);
+
+      // ============================================================
+      // 10. UI CONTROLS & KEYBOARD SHORTCUTS
+      // ============================================================
+      const btnAudio = document.getElementById('btnAudio');
+      const audioLabel = document.getElementById('audioLabel');
+      const iconAudioOn = document.getElementById('iconAudioOn');
+      const iconAudioOff = document.getElementById('iconAudioOff');
+      const btnPause = document.getElementById('btnPause');
+      const iconPause = document.getElementById('iconPause');
+      const iconPlay = document.getElementById('iconPlay');
+      const btnSurge = document.getElementById('btnSurge');
+      const btnToggleDock = document.getElementById('btnToggleDock');
+      const btnClear = document.getElementById('btnClear');
+      const btnShowHud = document.getElementById('btnShowHud');
+      const controlDock = document.getElementById('controlDock');
+      const topHud = document.getElementById('topHud');
+      const telemetryHud = document.getElementById('telemetryHud');
+
+      function updateAudioUI() {
+        if (hydro.enabled) {
+          audioLabel.textContent = 'Audio On';
+          iconAudioOn.classList.remove('hidden');
+          iconAudioOff.classList.add('hidden');
+          btnAudio.classList.add('bg-emerald-500/20', 'text-emerald-200', 'border-emerald-400/45');
+        } else {
+          audioLabel.textContent = 'Hydrophone';
+          iconAudioOn.classList.add('hidden');
+          iconAudioOff.classList.remove('hidden');
+          btnAudio.classList.remove('bg-emerald-500/20', 'text-emerald-200', 'border-emerald-400/45');
+        }
+      }
+
+      function updateBiomeButtons() {
+        document.querySelectorAll('.biome-btn').forEach((btn) => {
+          const active = btn.dataset.biome === state.biome;
+          btn.className = active
+            ? 'pill-btn biome-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-teal-500/20 text-teal-200 border border-teal-400/40'
+            : 'pill-btn biome-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-white/10 border border-transparent';
+        });
+      }
+
+      function updateToolButtons() {
+        document.querySelectorAll('.tool-btn').forEach((btn) => {
+          const active = btn.dataset.tool === state.tool;
+          btn.className = active
+            ? 'tool-btn pill-btn py-1.5 rounded-lg text-[11px] font-semibold bg-teal-500/25 text-teal-200 border border-teal-400/40'
+            : 'tool-btn pill-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white border border-transparent';
+        });
+      }
+
+      function togglePause() {
+        state.paused = !state.paused;
+        iconPause.classList.toggle('hidden', state.paused);
+        iconPlay.classList.toggle('hidden', !state.paused);
+      }
+
+      function toggleHud() {
+        state.hudHidden = !state.hudHidden;
+        topHud.classList.toggle('hud-hidden', state.hudHidden);
+        controlDock.classList.toggle('hud-hidden', state.hudHidden || !state.dockOpen);
+        telemetryHud.classList.toggle('hud-hidden', state.hudHidden);
+        scannerCard.classList.toggle('hud-hidden', state.hudHidden);
+        btnShowHud.classList.toggle('hidden', !state.hudHidden);
+      }
+
+      btnAudio.addEventListener('click', () => hydro.toggle());
+      btnPause.addEventListener('click', togglePause);
+      btnSurge.addEventListener('click', triggerCambrianSurge);
+      btnShowHud.addEventListener('click', toggleHud);
+
+      btnToggleDock.addEventListener('click', () => {
+        state.dockOpen = !state.dockOpen;
+        controlDock.classList.toggle('hud-hidden', !state.dockOpen);
+      });
+
+      btnClear.addEventListener('click', () => loadBiome(state.biome));
+
+      document.getElementById('btnCloseScan').addEventListener('click', () => {
+        state.selectedId = null;
+        hideScanner();
+      });
+
+      document.getElementById('btnMutateSpecimen').addEventListener('click', () => {
+        const c = state.creatures.find((cr) => cr.id === state.selectedId);
+        if (!c) return;
+        c.genome = createGenome(c.species, c.genome);
+        c.genome.hue = (c.genome.hue + 55 + Math.random() * 90) % 360;
+        c.flash = 1.0;
+        spawnPulse(c.x, c.y, `hsl(${c.genome.hue}, 95%, 70%)`, 70);
+        hydro.plink(660, 0.06, 0.35);
+        updateScannerUI();
+      });
+
+      document.getElementById('btnCloneSpecimen').addEventListener('click', () => {
+        const c = state.creatures.find((cr) => cr.id === state.selectedId);
+        if (!c || state.creatures.length >= MAX_CREATURES) return;
+        c.offspring++;
+        c.flash = 1.0;
+        const child = createCreature(c.species, c.x + 16, c.y + 16, c);
+        state.creatures.push(child);
+        spawnPulse(c.x, c.y, `hsl(${child.genome.hue}, 95%, 70%)`, 60);
+        hydro.plink(580, 0.06, 0.38);
+        updateScannerUI();
+      });
+
+      document.querySelectorAll('.biome-btn').forEach((btn) => {
+        btn.addEventListener('click', () => loadBiome(btn.dataset.biome));
+      });
+
+      document.querySelectorAll('.tool-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.tool = btn.dataset.tool;
+          updateToolButtons();
+        });
+      });
+
+      document.getElementById('sliderMutation').addEventListener('input', (e) => {
+        state.mutationRate = parseFloat(e.target.value);
+        document.getElementById('valMutation').textContent = Math.round(state.mutationRate * 100) + '%';
+      });
+      document.getElementById('sliderNutrients').addEventListener('input', (e) => {
+        state.nutrientRate = parseFloat(e.target.value);
+        document.getElementById('valNutrients').textContent = state.nutrientRate.toFixed(1) + 'x';
+      });
+      document.getElementById('sliderSpeed').addEventListener('input', (e) => {
+        state.simSpeed = parseFloat(e.target.value);
+        document.getElementById('valSpeed').textContent = state.simSpeed.toFixed(1) + 'x';
+      });
+
+      document.getElementById('checkCaustics').addEventListener('change', (e) => {
+        state.showCaustics = e.target.checked;
+      });
+      document.getElementById('checkVision').addEventListener('change', (e) => {
+        state.showVision = e.target.checked;
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target && e.target.tagName === 'INPUT') return;
+        const k = e.key.toLowerCase();
+        if (e.code === 'Space') { e.preventDefault(); togglePause(); }
+        else if (k === 'b') triggerCambrianSurge();
+        else if (k === 'h') toggleHud();
+      });
+
+      // ============================================================
+      // 11. MAIN ANIMATION LOOP
+      // ============================================================
+      let animId = null;
+      let lastTime = performance.now();
+      let frameCount = 0;
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (!state.paused) {
+          stepSim(dt);
+        }
+        render(now);
+
+        frameCount++;
+        if (frameCount % 12 === 0 && state.selectedId) {
+          updateScannerUI();
+        }
+        if (frameCount % 30 === 0) {
+          recordPopSample();
+        }
+
+        animId = requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      window.onload = function () {
+        resizeCanvas();
+        loadBiome('reef');
+        setTimeout(() => {
+          const banner = document.getElementById('toastBanner');
+          if (banner) banner.style.opacity = '0';
+        }, 5500);
+        if (animId) cancelAnimationFrame(animId);
+        lastTime = performance.now();
+        animId = requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>

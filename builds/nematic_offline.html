@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEMATIC — Polarized Liquid Crystal &amp; Topological Defects</title>
+<style>
+  :root {
+    --bg: #05060c;
+    --panel: rgba(10, 12, 22, 0.78);
+    --border: rgba(255, 255, 255, 0.11);
+    --text: #eef1fa;
+    --muted: #8f9bb8;
+    --accent: #f3c46b;
+    --cyan: #6ce9f0;
+    --magenta: #e879f9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none; -webkit-user-select: none;
+  }
+  canvas#stage {
+    position: fixed; inset: 0; width: 100vw; height: 100vh; display: block;
+    cursor: crosshair;
+  }
+
+  .topbar {
+    position: fixed; top: 14px; left: 16px; right: 16px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    pointer-events: none; transition: opacity 0.28s ease;
+  }
+  .topbar-group {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px;
+    pointer-events: auto; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 9px; padding: 0 6px 0 4px;
+    border-right: 1px solid var(--border); margin-right: 2px;
+  }
+  .brand-orb {
+    width: 11px; height: 11px; border-radius: 50%;
+    background: conic-gradient(from 0deg, #6ce9f0, #e879f9, #f3c46b, #6ce9f0);
+    box-shadow: 0 0 12px rgba(232, 121, 249, 0.7);
+  }
+  .brand-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.16em; color: #fff;
+  }
+  .brand-sub {
+    font-size: 9.5px; letter-spacing: 0.09em; color: var(--muted); display: block;
+  }
+  .offline-badge {
+    font-size: 9.5px; font-weight: 600; letter-spacing: 0.08em;
+    color: #7ee8b7; background: rgba(126, 232, 183, 0.11);
+    border: 1px solid rgba(126, 232, 183, 0.26);
+    padding: 3px 8px; border-radius: 999px;
+  }
+
+  .btn {
+    appearance: none; border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-size: 11.5px; font-weight: 500;
+    padding: 5px 11px; border-radius: 999px; cursor: pointer;
+    transition: all 0.18s ease; white-space: nowrap;
+  }
+  .btn:hover { color: #fff; background: rgba(255, 255, 255, 0.07); }
+  .btn.active {
+    color: #fff; background: rgba(232, 121, 249, 0.17);
+    border-color: rgba(232, 121, 249, 0.48);
+    box-shadow: 0 0 14px rgba(232, 121, 249, 0.22);
+  }
+  .btn.outline {
+    border-color: var(--border); color: var(--text);
+  }
+  .btn.outline:hover {
+    border-color: rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.08);
+  }
+  .btn.audio-on {
+    color: #7ee8b7; border-color: rgba(126, 232, 183, 0.45);
+    background: rgba(126, 232, 183, 0.13);
+  }
+
+  .hint-pill {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%); z-index: 15;
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(8, 10, 19, 0.64); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 999px;
+    padding: 5px 14px; font-size: 11px; color: #c7d1e8; pointer-events: none;
+    transition: opacity 0.28s ease; white-space: nowrap;
+  }
+  .hint-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: var(--magenta);
+    box-shadow: 0 0 8px var(--magenta);
+  }
+
+  .panel {
+    position: fixed; left: 16px; bottom: 16px; z-index: 20; width: 312px;
+    background: var(--panel); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55); transition: opacity 0.28s ease;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .panel-title {
+    font-size: 11px; font-weight: 700; letter-spacing: 0.13em; color: #dbe2f4;
+  }
+  .panel-tag {
+    font-size: 10.5px; color: var(--cyan); font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .slider-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px;
+  }
+  .ctrl label {
+    display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .ctrl label span {
+    color: #eef1fa; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .ctrl input[type="range"] {
+    width: 100%; accent-color: var(--magenta); cursor: pointer; height: 4px;
+  }
+
+  .action-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px;
+  }
+  .mini-btn {
+    appearance: none; background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border); color: var(--text);
+    font-size: 11px; font-weight: 500; padding: 6px 8px; border-radius: 8px;
+    cursor: pointer; transition: all 0.16s ease;
+  }
+  .mini-btn:hover { background: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.24); }
+
+  .checks-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;
+    padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .toggle-check {
+    display: flex; align-items: center; gap: 6px; font-size: 11px; color: #cdd6ec; cursor: pointer;
+  }
+  .toggle-check input { accent-color: var(--cyan); cursor: pointer; }
+
+  .stats-badge {
+    position: fixed; right: 16px; bottom: 16px; z-index: 20;
+    background: var(--panel); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 12px; padding: 9px 13px;
+    text-align: right; transition: opacity 0.28s ease; pointer-events: none;
+  }
+  .stats-top {
+    font-size: 11.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #eef1fa;
+  }
+  .stats-top .gold { color: var(--accent); }
+  .stats-top .cyan { color: var(--cyan); }
+  .stats-sub {
+    font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+
+  body.hud-hidden .topbar,
+  body.hud-hidden .hint-pill,
+  body.hud-hidden .panel,
+  body.hud-hidden .stats-badge {
+    opacity: 0; pointer-events: none;
+  }
+  .hud-restore {
+    position: fixed; top: 14px; right: 16px; z-index: 30; display: none;
+  }
+  body.hud-hidden .hud-restore { display: inline-block; }
+
+  @media (max-width: 960px) {
+    .hint-pill, .brand-sub, .offline-badge { display: none; }
+    .panel { width: 274px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div class="topbar">
+  <div class="topbar-group">
+    <div class="brand">
+      <div class="brand-orb"></div>
+      <div>
+        <div class="brand-title">NEMATIC</div>
+        <span class="brand-sub">POLARIZED LIQUID CRYSTAL STUDIO</span>
+      </div>
+    </div>
+    <span class="offline-badge">0-DEP OFFLINE</span>
+    <button class="btn active" data-preset="silk">Silk Schlieren</button>
+    <button class="btn" data-preset="opal">Opal Nematic</button>
+    <button class="btn" data-preset="gold">Obsidian Gold</button>
+    <button class="btn" data-preset="dance">Topological Dance</button>
+    <button class="btn" data-preset="storm">Magnetic Storm</button>
+  </div>
+  <div class="topbar-group">
+    <button class="btn outline" id="btnAudio">Glass Drone</button>
+    <button class="btn outline" id="btnPng">PNG</button>
+    <button class="btn outline" id="btnHud" title="Gallery Mode — Hide HUD (H)">☰</button>
+  </div>
+</div>
+
+<button class="btn outline hud-restore" id="btnHudRestore">Show HUD (H)</button>
+
+<div class="hint-pill">
+  <span class="hint-dot"></span>
+  <span>Drag to comb liquid crystal &amp; spawn ±½ topological defects · Rotate Polarizer to sweep Schlieren interference brushes</span>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">OPTICAL POLARIZER &amp; PDE</span>
+    <span class="panel-tag" id="orderReadout">Γ=1180 nm</span>
+  </div>
+
+  <div class="slider-grid">
+    <div class="ctrl">
+      <label>Polarizer Angle <span id="valPol">24°</span></label>
+      <input type="range" id="slPol" min="0" max="180" step="1" value="24">
+    </div>
+    <div class="ctrl">
+      <label>Birefringence <span id="valRet">1180</span></label>
+      <input type="range" id="slRet" min="420" max="2400" step="20" value="1180">
+    </div>
+    <div class="ctrl">
+      <label>Active Stress <span id="valAct">0.55</span></label>
+      <input type="range" id="slAct" min="0.00" max="1.20" step="0.05" value="0.55">
+    </div>
+    <div class="ctrl">
+      <label>Elasticity <span id="valElast">0.58</span></label>
+      <input type="range" id="slElast" min="0.25" max="0.80" step="0.02" value="0.58">
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button class="mini-btn" id="btnStir">Stir Crystal</button>
+    <button class="mini-btn" id="btnQuench">Thermal Quench</button>
+  </div>
+
+  <div class="checks-grid">
+    <label class="toggle-check"><input type="checkbox" id="chkDefects"> Show ±½ Defects</label>
+    <label class="toggle-check"><input type="checkbox" id="chkAutoPol" checked> Drift Polarizer</label>
+  </div>
+</div>
+
+<div class="stats-badge">
+  <div class="stats-top">
+    <span class="gold" id="statPlus">+½: 0</span> · <span class="cyan" id="statMinus">-½: 0</span> · <span id="statOrder">S=0.00</span>
+  </div>
+  <div class="stats-sub">Landau–de Gennes Q-Tensor · Michel-Lévy Birefringence · Space Pause</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('stage');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  // Q-tensor simulation grid (smooth 60fps + silky upscaling)
+  const GW = 224;
+  const GH = 140;
+  const GN = GW * GH;
+
+  let Q1 = new Float32Array(GN); // S cos(2θ)
+  let Q2 = new Float32Array(GN); // S sin(2θ)
+  let N1 = new Float32Array(GN);
+  let N2 = new Float32Array(GN);
+  let VX = new Float32Array(GN);
+  let VY = new Float32Array(GN);
+  let VX2 = new Float32Array(GN);
+  let VY2 = new Float32Array(GN);
+  let FX = new Float32Array(GN);
+  let FY = new Float32Array(GN);
+
+  const off = document.createElement('canvas');
+  off.width = GW; off.height = GH;
+  const offCtx = off.getContext('2d');
+  const imgData = offCtx.createImageData(GW, GH);
+  const px = imgData.data;
+
+  let W = window.innerWidth, H = window.innerHeight;
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W; canvas.height = H;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const PRESETS = {
+    silk: {
+      pol: 24, ret: 1180, active: 0.55, elast: 0.58,
+      sat: 1.28, contrast: 1.12, tint: [1.04, 0.98, 1.12], darkFloor: 0.04, mag: 0.0,
+      autoPol: true, showDefects: false, warmup: 90
+    },
+    opal: {
+      pol: 48, ret: 1740, active: 0.42, elast: 0.62,
+      sat: 1.36, contrast: 1.06, tint: [1.08, 1.03, 1.14], darkFloor: 0.08, mag: 0.0,
+      autoPol: true, showDefects: false, warmup: 100
+    },
+    gold: {
+      pol: 12, ret: 780, active: 0.48, elast: 0.60,
+      sat: 1.22, contrast: 1.25, tint: [1.22, 0.98, 0.74], darkFloor: 0.02, mag: 0.0,
+      autoPol: true, showDefects: false, warmup: 95
+    },
+    dance: {
+      pol: 35, ret: 1280, active: 0.32, elast: 0.68,
+      sat: 1.22, contrast: 1.12, tint: [0.96, 1.06, 1.15], darkFloor: 0.04, mag: 0.0,
+      autoPol: false, showDefects: true, warmup: 120
+    },
+    storm: {
+      pol: 60, ret: 1460, active: 0.92, elast: 0.52,
+      sat: 1.35, contrast: 1.16, tint: [1.12, 0.94, 1.18], darkFloor: 0.04, mag: 0.024,
+      autoPol: true, showDefects: false, warmup: 75
+    }
+  };
+
+  const state = {
+    preset: 'silk',
+    polDeg: 24,
+    ret: 1180,
+    active: 0.55,
+    elast: 0.18,
+    autoPol: true,
+    showDefects: false,
+    paused: false,
+    theme: PRESETS.silk,
+    t: 0,
+    plusCount: 0,
+    minusCount: 0,
+    meanS: 0.85,
+    defects: []
+  };
+
+  function seedQuench() {
+    // Initialize with smooth multi-scale harmonic waves + random phase vortices
+    // so the crystal starts with gorgeous large swirling Schlieren domains + rich ±1/2 defects
+    const vortices = [];
+    const nVort = 16;
+    for (let k = 0; k < nVort; k++) {
+      vortices.push({
+        x: Math.random() * GW,
+        y: Math.random() * GH,
+        q: (k % 2 === 0 ? 0.5 : -0.5)
+      });
+    }
+    const p1 = Math.random() * 6.28, p2 = Math.random() * 6.28;
+    for (let y = 0; y < GH; y++) {
+      for (let x = 0; x < GW; x++) {
+        let ang = 0.7 * Math.sin(x * 0.045 + p1) + 0.7 * Math.cos(y * 0.055 + p2);
+        for (let k = 0; k < nVort; k++) {
+          const v = vortices[k];
+          let dx = x - v.x;
+          let dy = y - v.y;
+          if (dx > GW * 0.5) dx -= GW; else if (dx < -GW * 0.5) dx += GW;
+          if (dy > GH * 0.5) dy -= GH; else if (dy < -GH * 0.5) dy += GH;
+          ang += v.q * Math.atan2(dy, dx);
+        }
+        const i = y * GW + x;
+        Q1[i] = Math.cos(2 * ang) * 0.92;
+        Q2[i] = Math.sin(2 * ang) * 0.92;
+      }
+    }
+  }
+
+  function stirCrystal(cx, cy, vx, vy, rad) {
+    const r2 = rad * rad;
+    const speed = Math.hypot(vx, vy);
+    const dirAng = speed > 0.001 ? Math.atan2(vy, vx) : Math.random() * Math.PI * 2;
+    const tx = Math.cos(2 * dirAng);
+    const ty = Math.sin(2 * dirAng);
+
+    for (let dy = -rad; dy <= rad; dy++) {
+      for (let dx = -rad; dx <= rad; dx++) {
+        const d2 = dx * dx + dy * dy;
+        if (d2 > r2) continue;
+        const x = (cx + dx + GW) % GW;
+        const y = (cy + dy + GH) % GH;
+        const i = y * GW + x;
+        const w = Math.exp(-d2 / (r2 * 0.42));
+        // Swirl + align director along drag stroke
+        const swirlAng = Math.atan2(dy, dx) + 1.15;
+        const sx = Math.cos(2 * swirlAng);
+        const sy = Math.sin(2 * swirlAng);
+        Q1[i] = Q1[i] * (1 - w * 0.75) + (tx * 0.65 + sx * 0.35) * w * 0.75;
+        Q2[i] = Q2[i] * (1 - w * 0.75) + (ty * 0.65 + sy * 0.35) * w * 0.75;
+      }
+    }
+  }
+
+  function stepNematic() {
+    const D = state.elast;
+    const alpha = 0.085;
+    const zeta = state.active * 0.45;
+    const magAmp = state.theme.mag;
+    const magAng = state.t * 0.55;
+    const mx = magAmp * Math.cos(2 * magAng);
+    const my = magAmp * Math.sin(2 * magAng);
+
+    // 1. Active force f = -zeta * div(Q), solved via screened Stokes relaxation (gamma - eta*Lap)v = f
+    if (zeta > 0.001) {
+      for (let y = 0; y < GH; y++) {
+        const yU = (y === 0 ? GH - 1 : y - 1) * GW;
+        const yM = y * GW;
+        const yD = (y === GH - 1 ? 0 : y + 1) * GW;
+        for (let x = 0; x < GW; x++) {
+          const xL = x === 0 ? GW - 1 : x - 1;
+          const xR = x === GW - 1 ? 0 : x + 1;
+          const i = yM + x;
+          const dq1dx = (Q1[yM + xR] - Q1[yM + xL]) * 0.5;
+          const dq1dy = (Q1[yD + x] - Q1[yU + x]) * 0.5;
+          const dq2dx = (Q2[yM + xR] - Q2[yM + xL]) * 0.5;
+          const dq2dy = (Q2[yD + x] - Q2[yU + x]) * 0.5;
+          FX[i] = -zeta * (dq1dx + dq2dy);
+          FY[i] = -zeta * (dq2dx - dq1dy);
+        }
+      }
+      // 6 Jacobi viscosity passes produce smooth, realistic macro-scale Stokes flow!
+      for (let iter = 0; iter < 6; iter++) {
+        for (let y = 0; y < GH; y++) {
+          const yU = (y === 0 ? GH - 1 : y - 1) * GW;
+          const yM = y * GW;
+          const yD = (y === GH - 1 ? 0 : y + 1) * GW;
+          for (let x = 0; x < GW; x++) {
+            const xL = x === 0 ? GW - 1 : x - 1;
+            const xR = x === GW - 1 ? 0 : x + 1;
+            const i = yM + x;
+            VX2[i] = (VX[yM + xL] + VX[yM + xR] + VX[yU + x] + VX[yD + x] + FX[i] * 1.4) * 0.235;
+            VY2[i] = (VY[yM + xL] + VY[yM + xR] + VY[yU + x] + VY[yD + x] + FY[i] * 1.4) * 0.235;
+          }
+        }
+        let tv = VX; VX = VX2; VX2 = tv;
+        tv = VY; VY = VY2; VY2 = tv;
+      }
+    } else {
+      VX.fill(0);
+      VY.fill(0);
+    }
+
+    // 2. Landau-de Gennes elasticity + smooth Stokes advection + flow-alignment vorticity
+    for (let y = 0; y < GH; y++) {
+      const yU = (y === 0 ? GH - 1 : y - 1) * GW;
+      const yM = y * GW;
+      const yD = (y === GH - 1 ? 0 : y + 1) * GW;
+      for (let x = 0; x < GW; x++) {
+        const xL = x === 0 ? GW - 1 : x - 1;
+        const xR = x === GW - 1 ? 0 : x + 1;
+        const i = yM + x;
+
+        const q1 = Q1[i], q2 = Q2[i];
+        const s2 = q1 * q1 + q2 * q2;
+
+        // 9-point isotropic Laplacian
+        const lap1 =
+          (Q1[yM + xL] + Q1[yM + xR] + Q1[yU + x] + Q1[yD + x]) * 0.2 +
+          (Q1[yU + xL] + Q1[yU + xR] + Q1[yD + xL] + Q1[yD + xR]) * 0.05 - q1;
+        const lap2 =
+          (Q2[yM + xL] + Q2[yM + xR] + Q2[yU + x] + Q2[yD + x]) * 0.2 +
+          (Q2[yU + xL] + Q2[yU + xR] + Q2[yD + xL] + Q2[yD + xR]) * 0.05 - q2;
+
+        let vx = VX[i], vy = VY[i];
+        if (vx > 0.45) vx = 0.45; else if (vx < -0.45) vx = -0.45;
+        if (vy > 0.45) vy = 0.45; else if (vy < -0.45) vy = -0.45;
+
+        const dq1dx = (Q1[yM + xR] - Q1[yM + xL]) * 0.5;
+        const dq1dy = (Q1[yD + x] - Q1[yU + x]) * 0.5;
+        const dq2dx = (Q2[yM + xR] - Q2[yM + xL]) * 0.5;
+        const dq2dy = (Q2[yD + x] - Q2[yU + x]) * 0.5;
+
+        // Smooth vorticity + shear-alignment
+        const vort = ((VY[yM + xR] - VY[yM + xL]) - (VX[yD + x] - VX[yU + x])) * 0.28;
+
+        let n1 = q1 + D * lap1 + alpha * (1.0 - s2) * q1 - (vx * dq1dx + vy * dq1dy) - 2.0 * vort * q2 + mx;
+        let n2 = q2 + D * lap2 + alpha * (1.0 - s2) * q2 - (vx * dq2dx + vy * dq2dy) + 2.0 * vort * q1 + my;
+
+        const m2 = n1 * n1 + n2 * n2;
+        if (m2 > 1.25) {
+          const sc = 1.11 / Math.sqrt(m2);
+          n1 *= sc; n2 *= sc;
+        }
+        N1[i] = n1;
+        N2[i] = n2;
+      }
+    }
+
+    let t = Q1; Q1 = N1; N1 = t;
+    t = Q2; Q2 = N2; N2 = t;
+  }
+
+  // Detect ±1/2 topological defects via plaquette winding number
+  function detectDefects() {
+    const found = [];
+    let plus = 0, minus = 0;
+
+    for (let y = 1; y < GH - 1; y++) {
+      const row = y * GW;
+      const rowD = (y + 1) * GW;
+      for (let x = 1; x < GW - 1; x++) {
+        const i00 = row + x;
+        const i10 = row + x + 1;
+        const i11 = rowD + x + 1;
+        const i01 = rowD + x;
+
+        const a0 = Math.atan2(Q2[i00], Q1[i00]);
+        const a1 = Math.atan2(Q2[i10], Q1[i10]);
+        const a2 = Math.atan2(Q2[i11], Q1[i11]);
+        const a3 = Math.atan2(Q2[i01], Q1[i01]);
+
+        let d0 = a1 - a0; if (d0 > Math.PI) d0 -= 6.2831853; else if (d0 < -Math.PI) d0 += 6.2831853;
+        let d1 = a2 - a1; if (d1 > Math.PI) d1 -= 6.2831853; else if (d1 < -Math.PI) d1 += 6.2831853;
+        let d2 = a3 - a2; if (d2 > Math.PI) d2 -= 6.2831853; else if (d2 < -Math.PI) d2 += 6.2831853;
+        let d3 = a0 - a3; if (d3 > Math.PI) d3 -= 6.2831853; else if (d3 < -Math.PI) d3 += 6.2831853;
+
+        const wind = (d0 + d1 + d2 + d3) / (4 * Math.PI); // +0.5 or -0.5
+        if (wind > 0.35) {
+          plus++;
+          found.push({ x: x + 0.5, y: y + 0.5, q: 0.5, vx: VX[i00], vy: VY[i00] });
+        } else if (wind < -0.35) {
+          minus++;
+          found.push({ x: x + 0.5, y: y + 0.5, q: -0.5, vx: 0, vy: 0 });
+        }
+      }
+    }
+    state.plusCount = plus;
+    state.minusCount = minus;
+    state.defects = found;
+  }
+
+  // Render Michel-Lévy crossed-polarizer birefringence microscopy image
+  function renderOptical() {
+    const th = state.theme;
+    const pol2 = (state.polDeg * Math.PI / 180) * 2.0;
+    const cosP = Math.cos(pol2);
+    const sinP = Math.sin(pol2);
+    const retBase = state.ret;
+    const sat = th.sat;
+    const contrast = th.contrast;
+    const floor = th.darkFloor;
+    const tr = th.tint[0], tg = th.tint[1], tb = th.tint[2];
+
+    let sumS = 0;
+
+    for (let y = 0; y < GH; y++) {
+      const yU = (y === 0 ? GH - 1 : y - 1) * GW;
+      const yM = y * GW;
+      const yD = (y === GH - 1 ? 0 : y + 1) * GW;
+      for (let x = 0; x < GW; x++) {
+        const xL = x === 0 ? GW - 1 : x - 1;
+        const xR = x === GW - 1 ? 0 : x + 1;
+        const i = yM + x;
+
+        const q1 = Q1[i], q2 = Q2[i];
+        const S = Math.min(1.0, Math.sqrt(q1 * q1 + q2 * q2));
+        sumS += S;
+
+        // Director orientation relative to crossed polarizers: sin(2θ - 2φ)
+        const invS = S > 0.001 ? 1.0 / S : 0.0;
+        const c2 = q1 * invS;
+        const s2 = q2 * invS;
+        const sinRel = s2 * cosP - c2 * sinP;
+        const cosRel = c2 * cosP + s2 * sinP;
+        const malus = sinRel * sinRel; // Schlieren dark brushes!
+
+        // Spatial gradient magnitude -> silky birefringent domain-wall sheen
+        const g1 = (Q1[yM + xR] - Q1[yM + xL]) * 0.5;
+        const g2 = (Q1[yD + x] - Q1[yU + x]) * 0.5;
+        const g3 = (Q2[yM + xR] - Q2[yM + xL]) * 0.5;
+        const g4 = (Q2[yD + x] - Q2[yU + x]) * 0.5;
+        const grad = Math.min(1.0, Math.sqrt(g1 * g1 + g2 * g2 + g3 * g3 + g4 * g4) * 2.2);
+
+        // Optical retardation Γ (nm): sweeps across Michel-Lévy orders with orientation & order parameter S
+        const gamma = retBase * (0.32 + 0.68 * S) * (0.70 + 0.30 * cosRel);
+
+        // Physical Michel-Lévy crossed-polarizer RGB spectral interference: sin²(π Γ / λ)
+        const sr = Math.sin(Math.PI * gamma / 650.0);
+        const sg = Math.sin(Math.PI * gamma / 532.0);
+        const sb = Math.sin(Math.PI * gamma / 460.0);
+
+        const lumGate = floor + (1.0 - floor) * (0.06 + 0.94 * malus);
+        let r = (sr * sr) * lumGate * tr;
+        let g = (sg * sg) * lumGate * tg;
+        let b = (sb * sb) * lumGate * tb;
+
+        // Subtle luminous sheen on high-curvature Schlieren walls & glowing defect cores
+        const coreGlow = Math.max(0, 1.0 - S * 1.65);
+        r += grad * 0.14 + coreGlow * 0.36;
+        g += grad * 0.13 + coreGlow * 0.28;
+        b += grad * 0.18 + coreGlow * 0.42;
+
+        // Vibrance saturation & gentle filmic tone curve
+        const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+        r = luma + (r - luma) * sat;
+        g = luma + (g - luma) * sat;
+        b = luma + (b - luma) * sat;
+
+        r = Math.pow(Math.max(0, Math.min(1, r)), contrast);
+        g = Math.pow(Math.max(0, Math.min(1, g)), contrast);
+        b = Math.pow(Math.max(0, Math.min(1, b)), contrast);
+
+        const p = i * 4;
+        px[p]     = (r * 255) | 0;
+        px[p + 1] = (g * 255) | 0;
+        px[p + 2] = (b * 255) | 0;
+        px[p + 3] = 255;
+      }
+    }
+
+    state.meanS = sumS / GN;
+    offCtx.putImageData(imgData, 0, 0);
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(off, 0, 0, W, H);
+
+    // Optional live topological defect markers (+1/2 gold comets, -1/2 cyan trefoils)
+    if (state.showDefects && state.defects.length > 0) {
+      const sx = W / GW, sy = H / GH;
+      ctx.save();
+      for (let k = 0; k < state.defects.length; k++) {
+        const d = state.defects[k];
+        const pxX = d.x * sx;
+        const pxY = d.y * sy;
+        if (d.q > 0) {
+          // +1/2 comet defect
+          ctx.fillStyle = '#fde073';
+          ctx.strokeStyle = 'rgba(253, 224, 115, 0.9)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(pxX, pxY, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          const ang = Math.atan2(d.vy, d.vx);
+          ctx.beginPath();
+          ctx.moveTo(pxX, pxY);
+          ctx.lineTo(pxX + Math.cos(ang) * 16, pxY + Math.sin(ang) * 16);
+          ctx.stroke();
+        } else {
+          // -1/2 trefoil defect
+          ctx.strokeStyle = '#6ce9f0';
+          ctx.lineWidth = 2;
+          for (let j = 0; j < 3; j++) {
+            const a = (j / 3) * Math.PI * 2 - Math.PI / 2;
+            ctx.beginPath();
+            ctx.moveTo(pxX, pxY);
+            ctx.lineTo(pxX + Math.cos(a) * 10, pxY + Math.sin(a) * 10);
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+    }
+  }
+
+  function syncReadouts() {
+    document.getElementById('valPol').textContent = `${Math.round(state.polDeg)}°`;
+    document.getElementById('valRet').textContent = `${state.ret}`;
+    document.getElementById('valAct').textContent = state.active.toFixed(2);
+    document.getElementById('valElast').textContent = state.elast.toFixed(2);
+    document.getElementById('orderReadout').textContent = `Γ=${state.ret} nm`;
+  }
+
+  function loadPreset(name) {
+    const p = PRESETS[name];
+    if (!p) return;
+    state.preset = name;
+    state.theme = p;
+    state.polDeg = p.pol;
+    state.ret = p.ret;
+    state.active = p.active;
+    state.elast = p.elast;
+    state.autoPol = p.autoPol;
+    state.showDefects = p.showDefects;
+
+    document.getElementById('slPol').value = p.pol;
+    document.getElementById('slRet').value = p.ret;
+    document.getElementById('slAct').value = p.active;
+    document.getElementById('slElast').value = p.elast;
+    document.getElementById('chkAutoPol').checked = p.autoPol;
+    document.getElementById('chkDefects').checked = p.showDefects;
+    syncReadouts();
+
+    seedQuench();
+    for (let s = 0; s < p.warmup; s++) stepNematic();
+    detectDefects();
+
+    document.querySelectorAll('.topbar [data-preset]').forEach(b => {
+      b.classList.toggle('active', b.dataset.preset === name);
+    });
+  }
+
+  // Pointer combing interaction
+  let dragging = false, lastX = 0, lastY = 0;
+  function pointerToGrid(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      gx: ((e.clientX - rect.left) / rect.width) * GW,
+      gy: ((e.clientY - rect.top) / rect.height) * GH
+    };
+  }
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true;
+    const p = pointerToGrid(e);
+    lastX = p.gx; lastY = p.gy;
+    stirCrystal(p.gx | 0, p.gy | 0, 1, 0, 12);
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const p = pointerToGrid(e);
+    stirCrystal(p.gx | 0, p.gy | 0, p.gx - lastX, p.gy - lastY, 11);
+    lastX = p.gx; lastY = p.gy;
+  });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+  canvas.addEventListener('pointercancel', () => { dragging = false; });
+
+  // UI Bindings
+  document.querySelectorAll('.topbar [data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+  });
+  document.getElementById('slPol').addEventListener('input', e => {
+    state.polDeg = parseFloat(e.target.value);
+    state.autoPol = false;
+    document.getElementById('chkAutoPol').checked = false;
+    syncReadouts();
+  });
+  document.getElementById('slRet').addEventListener('input', e => {
+    state.ret = parseInt(e.target.value, 10);
+    syncReadouts();
+  });
+  document.getElementById('slAct').addEventListener('input', e => {
+    state.active = parseFloat(e.target.value);
+    syncReadouts();
+  });
+  document.getElementById('slElast').addEventListener('input', e => {
+    state.elast = parseFloat(e.target.value);
+    syncReadouts();
+  });
+  document.getElementById('chkDefects').addEventListener('change', e => {
+    state.showDefects = e.target.checked;
+  });
+  document.getElementById('chkAutoPol').addEventListener('change', e => {
+    state.autoPol = e.target.checked;
+  });
+  document.getElementById('btnStir').addEventListener('click', () => {
+    for (let k = 0; k < 6; k++) {
+      const rx = (24 + Math.random() * (GW - 48)) | 0;
+      const ry = (18 + Math.random() * (GH - 36)) | 0;
+      const a = Math.random() * Math.PI * 2;
+      stirCrystal(rx, ry, Math.cos(a) * 4, Math.sin(a) * 4, 15);
+    }
+  });
+  document.getElementById('btnQuench').addEventListener('click', () => {
+    seedQuench();
+    for (let s = 0; s < 35; s++) stepNematic();
+  });
+
+  function toggleHud() { document.body.classList.toggle('hud-hidden'); }
+  document.getElementById('btnHud').addEventListener('click', toggleHud);
+  document.getElementById('btnHudRestore').addEventListener('click', toggleHud);
+
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'KeyH') toggleHud();
+    if (e.code === 'Space') { e.preventDefault(); state.paused = !state.paused; }
+  });
+
+  document.getElementById('btnPng').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `nematic_${state.preset}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+
+  // Web Audio Crystalline Glass Drone
+  let audioCtx = null, masterGain = null, filterNode = null, audioOn = false;
+  function toggleAudio() {
+    const btn = document.getElementById('btnAudio');
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      filterNode = audioCtx.createBiquadFilter();
+      filterNode.type = 'lowpass';
+      filterNode.frequency.value = 540;
+      filterNode.Q.value = 2.8;
+      filterNode.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+
+      // Crystalline Lydian chord (F2, C3, G3, A3, E4)
+      const freqs = [87.31, 130.81, 196.0, 220.0, 329.63];
+      freqs.forEach((f, idx) => {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.value = f;
+        g.gain.value = 0.065 / (1 + idx * 0.25);
+        osc.connect(g);
+        g.connect(filterNode);
+        osc.start();
+      });
+    }
+    audioOn = !audioOn;
+    if (audioOn) {
+      audioCtx.resume();
+      masterGain.gain.setTargetAtTime(0.42, audioCtx.currentTime, 0.35);
+      btn.classList.add('audio-on');
+      btn.textContent = 'Drone: ON';
+    } else {
+      masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.25);
+      btn.classList.remove('audio-on');
+      btn.textContent = 'Glass Drone';
+    }
+  }
+  document.getElementById('btnAudio').addEventListener('click', toggleAudio);
+
+  // Main animation loop
+  let frame = 0;
+  function tick() {
+    state.t += 0.016;
+    if (!state.paused) {
+      stepNematic();
+      stepNematic();
+      if (state.autoPol) {
+        state.polDeg = (state.polDeg + 0.14) % 180;
+        if (frame % 8 === 0) {
+          document.getElementById('slPol').value = Math.round(state.polDeg);
+          document.getElementById('valPol').textContent = `${Math.round(state.polDeg)}°`;
+        }
+      }
+    }
+
+    if (frame % 6 === 0) {
+      detectDefects();
+      document.getElementById('statPlus').textContent = `+½: ${state.plusCount}`;
+      document.getElementById('statMinus').textContent = `-½: ${state.minusCount}`;
+      document.getElementById('statOrder').textContent = `S=${state.meanS.toFixed(2)}`;
+      if (audioOn && filterNode && audioCtx) {
+        const cutoff = 320 + Math.min(1800, (state.plusCount + state.minusCount) * 32 + Math.sin(state.polDeg * 0.07) * 140);
+        filterNode.frequency.setTargetAtTime(cutoff, audioCtx.currentTime, 0.2);
+      }
+    }
+
+    renderOptical();
+    frame++;
+    requestAnimationFrame(tick);
+  }
+
+  loadPreset('silk');
+  renderOptical();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

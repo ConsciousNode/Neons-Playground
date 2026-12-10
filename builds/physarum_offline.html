@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PHYSARUM — Offline Living Chemotaxis &amp; Eldritch Mycelial Network</title>
+<style>
+  :root {
+    --bg: #03040a;
+    --panel: rgba(8, 10, 20, 0.84);
+    --panel-border: rgba(255, 198, 126, 0.22);
+    --accent: #ffbe6b;
+    --accent-cyan: #6ce5ff;
+    --accent-violet: #b688ff;
+    --text: #f3f5ff;
+    --muted: #939eb8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #petri {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: crosshair;
+  }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; pointer-events: none; z-index: 20;
+    transition: opacity 0.25s ease;
+  }
+  .topbar-group {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 999px;
+    padding: 6px 10px;
+    pointer-events: auto;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.56);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px;
+    padding: 2px 9px 2px 4px;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    margin-right: 2px;
+  }
+  .brand-spore {
+    width: 11px; height: 11px; border-radius: 50%;
+    background: radial-gradient(circle, #fff 0%, #ffbe6b 45%, #8b5cf6 100%);
+    box-shadow: 0 0 12px rgba(255, 190, 107, 0.9);
+  }
+  .brand-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.17em; color: #fff;
+  }
+  .brand-sub {
+    font-size: 9px; letter-spacing: 0.11em; color: var(--muted); display: block; margin-top: 1px;
+  }
+  .offline-badge {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+    color: #79f2c0;
+    background: rgba(121, 242, 192, 0.1);
+    border: 1px solid rgba(121, 242, 192, 0.32);
+    border-radius: 999px;
+    padding: 2px 7px;
+  }
+
+  .btn {
+    appearance: none; border: 1px solid transparent;
+    background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 500;
+    padding: 6px 11px; border-radius: 999px;
+    cursor: pointer; transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+  .btn.active {
+    color: #fff6e6;
+    background: rgba(255, 190, 107, 0.2);
+    border-color: rgba(255, 190, 107, 0.65);
+    box-shadow: 0 0 14px rgba(255, 190, 107, 0.25);
+  }
+  .btn.outline {
+    border-color: rgba(255, 255, 255, 0.15);
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .btn.outline:hover { border-color: rgba(255, 190, 107, 0.55); }
+
+  /* Floating Hint */
+  .hint-pill {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    background: rgba(8, 10, 20, 0.74);
+    border: 1px solid rgba(255, 198, 126, 0.2);
+    backdrop-filter: blur(8px);
+    color: #cdd5eb; font-size: 11.5px;
+    padding: 6px 14px; border-radius: 999px;
+    pointer-events: none; z-index: 15;
+    display: flex; align-items: center; gap: 8px;
+    transition: opacity 0.25s ease;
+    white-space: nowrap;
+  }
+  .hint-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  /* Bottom-Left Panel */
+  .panel {
+    position: fixed; left: 16px; bottom: 16px; width: 294px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 16px;
+    padding: 14px 15px;
+    z-index: 20;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+    transition: opacity 0.25s ease;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .panel-title {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; color: #e2caa5;
+  }
+  .panel-count {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: var(--accent-cyan);
+  }
+
+  .seg-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px; padding: 3px;
+    margin-bottom: 12px;
+  }
+  .seg-btn {
+    border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-size: 11px; font-weight: 600;
+    padding: 5px 4px; border-radius: 7px; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .seg-btn:hover { color: #fff; }
+  .seg-btn.active {
+    background: rgba(255, 190, 107, 0.2);
+    border-color: rgba(255, 190, 107, 0.58);
+    color: #fff;
+  }
+
+  .slider-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .ctrl label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; color: var(--muted); margin-bottom: 5px;
+  }
+  .ctrl label span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: #eef2ff;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(255, 190, 107, 0.9);
+    border: 2px solid #fff;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(255, 190, 107, 0.9);
+    border: 2px solid #fff;
+  }
+
+  .action-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .mini-btn {
+    appearance: none;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    color: #dbe6ff; font-size: 11px; font-weight: 500;
+    padding: 6px 8px; border-radius: 8px;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .mini-btn:hover {
+    background: rgba(255, 190, 107, 0.18);
+    border-color: rgba(255, 190, 107, 0.5);
+    color: #fff;
+  }
+
+  /* Bottom-Right Telemetry */
+  .stats-badge {
+    position: fixed; right: 16px; bottom: 16px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    padding: 8px 13px;
+    z-index: 20;
+    text-align: right;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    transition: opacity 0.25s ease;
+  }
+  .stats-top {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; font-weight: 600; color: #fff;
+  }
+  .stats-top .gold { color: var(--accent); }
+  .stats-top .cyan { color: var(--accent-cyan); }
+  .stats-sub {
+    font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+
+  body.hud-hidden .topbar,
+  body.hud-hidden .hint-pill,
+  body.hud-hidden .panel,
+  body.hud-hidden .stats-badge {
+    opacity: 0; pointer-events: none;
+  }
+  .hud-restore {
+    position: fixed; top: 14px; right: 16px; z-index: 30;
+    display: none;
+  }
+  body.hud-hidden .hud-restore { display: inline-block; }
+
+  @media (max-width: 920px) {
+    .hint-pill { display: none; }
+    .brand-sub, .offline-badge { display: none; }
+    .panel { width: 268px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="petri"></canvas>
+
+<div class="topbar">
+  <div class="topbar-group">
+    <div class="brand">
+      <div class="brand-spore"></div>
+      <div>
+        <div class="brand-title">PHYSARUM</div>
+        <span class="brand-sub">LIVING CHEMOTAXIS NETWORK</span>
+      </div>
+    </div>
+    <span class="offline-badge">0-DEP OFFLINE</span>
+    <button class="btn active" data-preset="eldritch">Eldritch Lattice</button>
+    <button class="btn" data-preset="neural">Neural Abyss</button>
+    <button class="btn" data-preset="tokyo">Tokyo Transit</button>
+    <button class="btn" data-preset="corona">Solar Corona</button>
+    <button class="btn" data-preset="coral">Ghost Coral</button>
+  </div>
+  <div class="topbar-group">
+    <button class="btn outline" id="btnAudio">Abyssal Drone</button>
+    <button class="btn outline" id="btnPng">PNG</button>
+    <button class="btn outline" id="btnHud" title="Gallery Mode — Hide HUD (H)">☰</button>
+  </div>
+</div>
+
+<button class="btn outline hud-restore" id="btnHudRestore">Show HUD (H)</button>
+
+<div class="hint-pill">
+  <span class="hint-dot"></span>
+  <span>Drag to paint pheromone attractors · Click Beacon to drop nutrient nodes · Press H for pure gallery mode</span>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">ORGANISM GENOME</span>
+    <span class="panel-count" id="beaconCount">0 beacons</span>
+  </div>
+
+  <div class="seg-row" id="toolModes">
+    <button class="seg-btn active" data-tool="attract">Attract</button>
+    <button class="seg-btn" data-tool="beacon">Drop Beacon</button>
+    <button class="seg-btn" data-tool="repel">Void Carve</button>
+  </div>
+
+  <div class="slider-grid">
+    <div class="ctrl">
+      <label>Sensor Angle <span id="valSA">32°</span></label>
+      <input type="range" id="slSA" min="10" max="75" step="1" value="32">
+    </div>
+    <div class="ctrl">
+      <label>Sensor Dist <span id="valSD">11</span></label>
+      <input type="range" id="slSD" min="4" max="28" step="1" value="11">
+    </div>
+    <div class="ctrl">
+      <label>Turn Speed <span id="valRA">38°</span></label>
+      <input type="range" id="slRA" min="10" max="85" step="1" value="38">
+    </div>
+    <div class="ctrl">
+      <label>Trail Decay <span id="valDecay">0.94</span></label>
+      <input type="range" id="slDecay" min="0.86" max="0.985" step="0.005" value="0.94">
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button class="mini-btn" id="btnMutate">Mutate Genome</button>
+    <button class="mini-btn" id="btnClearBeacons">Clear Beacons</button>
+  </div>
+</div>
+
+<div class="stats-badge">
+  <div class="stats-top">
+    <span class="gold">65,000 agents</span> · <span class="cyan" id="statPreset">Eldritch</span>
+  </div>
+  <div class="stats-sub">Physarum Chemotaxis · Space Pause · H Gallery Mode</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('petri');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  // Simulation trail grid (crisp & fast 60fps)
+  const GW = 540;
+  const GH = 338;
+  const GN = GW * GH;
+  const AGENTS = 65000;
+
+  let trail = new Float32Array(GN);
+  let trailNext = new Float32Array(GN);
+
+  // Autonomous agent state arrays
+  const ax = new Float32Array(AGENTS);
+  const ay = new Float32Array(AGENTS);
+  const aa = new Float32Array(AGENTS);
+
+  // Offscreen render canvas for fast smooth upscaling
+  const off = document.createElement('canvas');
+  off.width = GW;
+  off.height = GH;
+  const offCtx = off.getContext('2d');
+  const imgData = offCtx.createImageData(GW, GH);
+  const px = imgData.data;
+
+  // Color LUT (256 RGBA entries)
+  const LUT = new Uint8Array(256 * 3);
+
+  function buildPalette(stops) {
+    for (let i = 0; i < 256; i++) {
+      const t = i / 255;
+      let s0 = stops[0], s1 = stops[stops.length - 1];
+      for (let k = 0; k < stops.length - 1; k++) {
+        if (t >= stops[k][0] && t <= stops[k + 1][0]) {
+          s0 = stops[k]; s1 = stops[k + 1]; break;
+        }
+      }
+      const u = (t - s0[0]) / Math.max(1e-5, s1[0] - s0[0]);
+      LUT[i * 3]     = Math.round(s0[1] + (s1[1] - s0[1]) * u);
+      LUT[i * 3 + 1] = Math.round(s0[2] + (s1[2] - s0[2]) * u);
+      LUT[i * 3 + 2] = Math.round(s0[3] + (s1[3] - s0[3]) * u);
+    }
+  }
+
+  const PALETTES = {
+    eldritch: [
+      [0.00,   3,   4,  10],
+      [0.20,  26,  14,  54],
+      [0.48, 128,  52, 168],
+      [0.76, 245, 168,  86],
+      [1.00, 255, 248, 224]
+    ],
+    neural: [
+      [0.00,   2,   5,  12],
+      [0.24,  12,  32,  82],
+      [0.54,  38, 138, 225],
+      [0.80, 108, 235, 255],
+      [1.00, 238, 252, 255]
+    ],
+    tokyo: [
+      [0.00,   3,   5,  11],
+      [0.22,  16,  42,  62],
+      [0.52,  62, 196, 152],
+      [0.78, 248, 206,  92],
+      [1.00, 255, 252, 230]
+    ],
+    corona: [
+      [0.00,   4,   3,   8],
+      [0.22,  58,  10,  28],
+      [0.50, 188,  46,  42],
+      [0.78, 255, 162,  58],
+      [1.00, 255, 248, 214]
+    ],
+    coral: [
+      [0.00,   3,   6,  11],
+      [0.25,  14,  48,  66],
+      [0.55,  64, 188, 178],
+      [0.82, 178, 245, 225],
+      [1.00, 248, 255, 252]
+    ]
+  };
+
+  let W = window.innerWidth, H = window.innerHeight;
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W; canvas.height = H;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const state = {
+    preset: 'eldritch',
+    tool: 'attract',
+    sensorAngleDeg: 32,
+    sensorDist: 11,
+    rotAngleDeg: 38,
+    stepSize: 1.35,
+    decay: 0.94,
+    paused: false,
+    beacons: [],
+    energy: 0
+  };
+
+  function seedAgents(pattern) {
+    trail.fill(0);
+    trailNext.fill(0);
+    state.beacons = [];
+    const cx = GW * 0.5, cy = GH * 0.5;
+
+    if (pattern === 'ring') {
+      const R = Math.min(GW, GH) * 0.34;
+      for (let i = 0; i < AGENTS; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = R * (0.25 + 0.75 * Math.sqrt(Math.random()));
+        ax[i] = cx + Math.cos(a) * r;
+        ay[i] = cy + Math.sin(a) * r;
+        aa[i] = a + Math.PI + (Math.random() - 0.5) * 0.5;
+      }
+    } else if (pattern === 'tokyo') {
+      // Seed nutrient beacons arranged like a metropolitan rail network
+      state.beacons.push({ x: cx, y: cy, r: 9 });
+      const hubs = 9;
+      for (let k = 0; k < hubs; k++) {
+        const a = (k / hubs) * Math.PI * 2 + 0.2;
+        const r = Math.min(GW, GH) * (0.24 + (k % 2) * 0.14);
+        state.beacons.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, r: 7 });
+      }
+      for (let i = 0; i < AGENTS; i++) {
+        const b = state.beacons[i % state.beacons.length];
+        const a = Math.random() * Math.PI * 2;
+        const r = Math.random() * 24;
+        ax[i] = b.x + Math.cos(a) * r;
+        ay[i] = b.y + Math.sin(a) * r;
+        aa[i] = Math.random() * Math.PI * 2;
+      }
+    } else {
+      for (let i = 0; i < AGENTS; i++) {
+        ax[i] = Math.random() * GW;
+        ay[i] = Math.random() * GH;
+        aa[i] = Math.random() * Math.PI * 2;
+      }
+    }
+    updateBeaconCount();
+  }
+
+  function loadPreset(name) {
+    state.preset = name;
+    buildPalette(PALETTES[name] || PALETTES.eldritch);
+
+    if (name === 'eldritch') {
+      setGenome({ sa: 26, sd: 14, ra: 34, decay: 0.925 });
+      seedAgents('random');
+      document.getElementById('statPreset').textContent = 'Eldritch';
+    } else if (name === 'neural') {
+      setGenome({ sa: 24, sd: 14, ra: 28, decay: 0.95 });
+      seedAgents('random');
+      document.getElementById('statPreset').textContent = 'Neural Abyss';
+    } else if (name === 'tokyo') {
+      setGenome({ sa: 28, sd: 12, ra: 42, decay: 0.935 });
+      seedAgents('tokyo');
+      document.getElementById('statPreset').textContent = 'Tokyo Transit';
+    } else if (name === 'corona') {
+      setGenome({ sa: 46, sd: 9, ra: 52, decay: 0.925 });
+      seedAgents('ring');
+      document.getElementById('statPreset').textContent = 'Solar Corona';
+    } else if (name === 'coral') {
+      setGenome({ sa: 58, sd: 16, ra: 45, decay: 0.955 });
+      seedAgents('random');
+      document.getElementById('statPreset').textContent = 'Ghost Coral';
+    }
+
+    // Pre-evolve 65 ticks so the living organic veins are immediately sculpted on frame 1!
+    for (let t = 0; t < 85; t++) stepSim();
+
+    document.querySelectorAll('.topbar [data-preset]').forEach(b => {
+      b.classList.toggle('active', b.dataset.preset === name);
+    });
+  }
+
+  function setGenome(g) {
+    state.sensorAngleDeg = g.sa;
+    state.sensorDist = g.sd;
+    state.rotAngleDeg = g.ra;
+    state.decay = g.decay;
+    document.getElementById('slSA').value = g.sa;
+    document.getElementById('slSD').value = g.sd;
+    document.getElementById('slRA').value = g.ra;
+    document.getElementById('slDecay').value = g.decay;
+    syncReadouts();
+  }
+
+  function syncReadouts() {
+    document.getElementById('valSA').textContent = state.sensorAngleDeg + '°';
+    document.getElementById('valSD').textContent = String(state.sensorDist);
+    document.getElementById('valRA').textContent = state.rotAngleDeg + '°';
+    document.getElementById('valDecay').textContent = state.decay.toFixed(3);
+  }
+
+  function updateBeaconCount() {
+    const n = state.beacons.length;
+    document.getElementById('beaconCount').textContent = `${n} ${n === 1 ? 'beacon' : 'beacons'}`;
+  }
+
+  // Deposit circular chemical brush onto trail grid
+  function paintTrail(gx, gy, radius, amount) {
+    const r2 = radius * radius;
+    const x0 = Math.max(1, (gx - radius) | 0);
+    const x1 = Math.min(GW - 2, (gx + radius) | 0);
+    const y0 = Math.max(1, (gy - radius) | 0);
+    const y1 = Math.min(GH - 2, (gy + radius) | 0);
+    for (let y = y0; y <= y1; y++) {
+      const dy = y - gy;
+      const row = y * GW;
+      for (let x = x0; x <= x1; x++) {
+        const d2 = (x - gx) * (x - gx) + dy * dy;
+        if (d2 <= r2) {
+          const w = 1 - Math.sqrt(d2) / radius;
+          const idx = row + x;
+          trail[idx] = Math.max(0, Math.min(2.0, trail[idx] + amount * w));
+        }
+      }
+    }
+  }
+
+  // Fast Physarum chemotaxis + 3x3 diffusion + decay step
+  function stepSim() {
+    const sa = (state.sensorAngleDeg * Math.PI) / 180;
+    const ra = (state.rotAngleDeg * Math.PI) / 180;
+    const sd = state.sensorDist;
+    const step = state.stepSize;
+
+    // Reinforce permanent nutrient beacons
+    for (let b = 0; b < state.beacons.length; b++) {
+      const bc = state.beacons[b];
+      paintTrail(bc.x, bc.y, bc.r, 0.55);
+    }
+
+    // 1. Sense & steer all 65,000 agents
+    for (let i = 0; i < AGENTS; i++) {
+      let x = ax[i], y = ay[i], a = aa[i];
+
+      // Sample Forward, Left, Right chemical sensors
+      let fx = (x + Math.cos(a) * sd) | 0;
+      let fy = (y + Math.sin(a) * sd) | 0;
+      if (fx < 0) fx += GW; else if (fx >= GW) fx -= GW;
+      if (fy < 0) fy += GH; else if (fy >= GH) fy -= GH;
+      const vF = trail[fy * GW + fx];
+
+      let lx = (x + Math.cos(a - sa) * sd) | 0;
+      let ly = (y + Math.sin(a - sa) * sd) | 0;
+      if (lx < 0) lx += GW; else if (lx >= GW) lx -= GW;
+      if (ly < 0) ly += GH; else if (ly >= GH) ly -= GH;
+      const vL = trail[ly * GW + lx];
+
+      let rx = (x + Math.cos(a + sa) * sd) | 0;
+      let ry = (y + Math.sin(a + sa) * sd) | 0;
+      if (rx < 0) rx += GW; else if (rx >= GW) rx -= GW;
+      if (ry < 0) ry += GH; else if (ry >= GH) ry -= GH;
+      const vR = trail[ry * GW + rx];
+
+      if (vF > vL && vF > vR) {
+        // stay straight
+      } else if (vF < vL && vF < vR) {
+        a += (Math.random() < 0.5 ? -ra : ra);
+      } else if (vL > vR) {
+        a -= ra;
+      } else if (vR > vL) {
+        a += ra;
+      }
+
+      x += Math.cos(a) * step;
+      y += Math.sin(a) * step;
+
+      // Wrap toroidally
+      if (x < 0) x += GW; else if (x >= GW) x -= GW;
+      if (y < 0) y += GH; else if (y >= GH) y -= GH;
+
+      ax[i] = x; ay[i] = y; aa[i] = a;
+      const idx = ((y | 0) * GW) + (x | 0);
+      const nv = trail[idx] + 0.16;
+      trail[idx] = nv > 1.8 ? 1.8 : nv;
+    }
+
+    // 2. Crisp weighted 3x3 diffusion (50% center + 50% blur) + evaporation decay
+    const dec = state.decay;
+    let energySum = 0;
+    for (let y = 1; y < GH - 1; y++) {
+      const row = y * GW;
+      const rowUp = row - GW;
+      const rowDn = row + GW;
+      for (let x = 1; x < GW - 1; x++) {
+        const c = trail[row + x];
+        const avg = (
+          trail[rowUp + x - 1] + trail[rowUp + x] + trail[rowUp + x + 1] +
+          trail[row   + x - 1] + c                 + trail[row   + x + 1] +
+          trail[rowDn + x - 1] + trail[rowDn + x] + trail[rowDn + x + 1]
+        ) * 0.1111111;
+        const v = (c * 0.52 + avg * 0.48) * dec;
+        trailNext[row + x] = v;
+        energySum += v;
+      }
+    }
+    state.energy = energySum / GN;
+
+    // Swap buffers
+    const tmp = trail;
+    trail = trailNext;
+    trailNext = tmp;
+  }
+
+  function render() {
+    for (let i = 0; i < GN; i++) {
+      // Tone-map chemical trail density into 0..255 LUT index
+      const v = trail[i];
+      const idx = Math.min(255, ((1 - Math.exp(-v * 2.15)) * 255) | 0) * 3;
+      const o = i * 4;
+      px[o]     = LUT[idx];
+      px[o + 1] = LUT[idx + 1];
+      px[o + 2] = LUT[idx + 2];
+      px[o + 3] = 255;
+    }
+    offCtx.putImageData(imgData, 0, 0);
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(off, 0, 0, W, H);
+
+    // Subtle glowing beacon rings
+    if (state.beacons.length > 0) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const bc of state.beacons) {
+        const sx = (bc.x / GW) * W;
+        const sy = (bc.y / GH) * H;
+        ctx.strokeStyle = 'rgba(255, 224, 150, 0.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 10, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  // Pointer interaction
+  let pointerDown = false;
+  function interactAt(clientX, clientY, isDown) {
+    const gx = (clientX / W) * GW;
+    const gy = (clientY / H) * GH;
+    if (state.tool === 'beacon') {
+      if (isDown) {
+        state.beacons.push({ x: gx, y: gy, r: 8 });
+        updateBeaconCount();
+      }
+    } else if (state.tool === 'repel') {
+      paintTrail(gx, gy, 24, -1.8);
+    } else {
+      paintTrail(gx, gy, 18, 0.95);
+    }
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    pointerDown = true;
+    canvas.setPointerCapture(e.pointerId);
+    interactAt(e.clientX, e.clientY, true);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!pointerDown || state.tool === 'beacon') return;
+    interactAt(e.clientX, e.clientY, false);
+  });
+  canvas.addEventListener('pointerup', () => { pointerDown = false; });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hud-hidden');
+    else if (e.key === ' ') { e.preventDefault(); state.paused = !state.paused; }
+  });
+
+  // Web Audio Abyssal Organic Drone
+  let audioCtx = null, audioEnabled = false, masterGain = null, lpFilter = null;
+  function toggleAudio() {
+    const btn = document.getElementById('btnAudio');
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      lpFilter = audioCtx.createBiquadFilter();
+      lpFilter.type = 'lowpass'; lpFilter.frequency.value = 340;
+      lpFilter.connect(masterGain); masterGain.connect(audioCtx.destination);
+      // Dark atmospheric Phrygian abyssal chord
+      const freqs = [55.0, 82.41, 116.54, 164.81, 220.0];
+      for (let i = 0; i < freqs.length; i++) {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = i < 2 ? 'sine' : 'triangle';
+        osc.frequency.value = freqs[i];
+        g.gain.value = 0.08 / (1 + i * 0.4);
+        osc.connect(g); g.connect(lpFilter);
+        osc.start();
+      }
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioEnabled = !audioEnabled;
+    btn.classList.toggle('active', audioEnabled);
+    masterGain.gain.setTargetAtTime(audioEnabled ? 0.28 : 0.0001, audioCtx.currentTime, 0.25);
+  }
+
+  // UI wiring
+  document.querySelectorAll('.topbar [data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+  });
+  document.querySelectorAll('#toolModes .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.tool = btn.dataset.tool;
+      document.querySelectorAll('#toolModes .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+  document.getElementById('slSA').addEventListener('input', e => { state.sensorAngleDeg = parseInt(e.target.value, 10); syncReadouts(); });
+  document.getElementById('slSD').addEventListener('input', e => { state.sensorDist = parseInt(e.target.value, 10); syncReadouts(); });
+  document.getElementById('slRA').addEventListener('input', e => { state.rotAngleDeg = parseInt(e.target.value, 10); syncReadouts(); });
+  document.getElementById('slDecay').addEventListener('input', e => { state.decay = parseFloat(e.target.value); syncReadouts(); });
+  document.getElementById('btnMutate').addEventListener('click', () => {
+    setGenome({
+      sa: 14 + ((Math.random() * 56) | 0),
+      sd: 5 + ((Math.random() * 20) | 0),
+      ra: 14 + ((Math.random() * 64) | 0),
+      decay: +(0.89 + Math.random() * 0.085).toFixed(3)
+    });
+  });
+  document.getElementById('btnClearBeacons').addEventListener('click', () => {
+    state.beacons = []; updateBeaconCount();
+  });
+  document.getElementById('btnAudio').addEventListener('click', toggleAudio);
+  document.getElementById('btnHud').addEventListener('click', () => document.body.classList.add('hud-hidden'));
+  document.getElementById('btnHudRestore').addEventListener('click', () => document.body.classList.remove('hud-hidden'));
+  document.getElementById('btnPng').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `physarum_${state.preset}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+
+  function loop() {
+    if (!state.paused) {
+      stepSim();
+    }
+    render();
+    if (audioEnabled && audioCtx && lpFilter) {
+      lpFilter.frequency.setTargetAtTime(220 + Math.min(1, state.energy * 3.5) * 480, audioCtx.currentTime, 0.15);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  loadPreset('eldritch');
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

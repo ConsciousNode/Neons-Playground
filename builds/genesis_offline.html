@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GENESIS — Offline 3D Galactic Collision &amp; N-Body Merger Simulator</title>
+<style>
+  :root {
+    --bg: #03040a;
+    --panel: rgba(8, 11, 22, 0.84);
+    --panel-border: rgba(145, 185, 255, 0.22);
+    --accent: #72d6ff;
+    --accent-gold: #ffbe6b;
+    --accent-pink: #ff6ec7;
+    --text: #eef4ff;
+    --muted: #8f9fb9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #cosmos {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: grab;
+  }
+  #cosmos:active { cursor: grabbing; }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; pointer-events: none; z-index: 20;
+    transition: opacity 0.25s ease;
+  }
+  .topbar-group {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 999px;
+    padding: 6px 10px;
+    pointer-events: auto;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.55);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px;
+    padding: 2px 9px 2px 4px;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    margin-right: 2px;
+  }
+  .brand-spiral {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle, #fff 0%, #72d6ff 42%, #ff6ec7 78%, transparent 100%);
+    box-shadow: 0 0 12px rgba(114, 214, 255, 0.9);
+  }
+  .brand-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.18em; color: #fff;
+  }
+  .brand-sub {
+    font-size: 9px; letter-spacing: 0.11em; color: var(--muted); display: block; margin-top: 1px;
+  }
+  .offline-badge {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+    color: #79f2c0;
+    background: rgba(121, 242, 192, 0.1);
+    border: 1px solid rgba(121, 242, 192, 0.32);
+    border-radius: 999px;
+    padding: 2px 7px;
+  }
+
+  .btn {
+    appearance: none; border: 1px solid transparent;
+    background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 500;
+    padding: 6px 11px; border-radius: 999px;
+    cursor: pointer; transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+  .btn.active {
+    color: #fff;
+    background: rgba(114, 214, 255, 0.2);
+    border-color: rgba(114, 214, 255, 0.65);
+    box-shadow: 0 0 14px rgba(114, 214, 255, 0.25);
+  }
+  .btn.outline {
+    border-color: rgba(255, 255, 255, 0.15);
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .btn.outline:hover { border-color: rgba(114, 214, 255, 0.55); }
+
+  /* Floating Hint */
+  .hint-pill {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    background: rgba(8, 11, 22, 0.74);
+    border: 1px solid rgba(145, 185, 255, 0.18);
+    backdrop-filter: blur(8px);
+    color: #c6d4ec; font-size: 11.5px;
+    padding: 6px 14px; border-radius: 999px;
+    pointer-events: none; z-index: 15;
+    display: flex; align-items: center; gap: 8px;
+    transition: opacity 0.25s ease;
+    white-space: nowrap;
+  }
+  .hint-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent-pink);
+    box-shadow: 0 0 8px var(--accent-pink);
+  }
+
+  /* Bottom-Left Control Panel */
+  .panel {
+    position: fixed; left: 16px; bottom: 16px; width: 296px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 16px;
+    padding: 14px 15px;
+    z-index: 20;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.58);
+    transition: opacity 0.25s ease;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .panel-title {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; color: #b5ccf0;
+  }
+  .panel-epoch {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: var(--accent-gold);
+  }
+
+  .seg-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px; padding: 3px;
+    margin-bottom: 12px;
+  }
+  .seg-btn {
+    border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-size: 11px; font-weight: 600;
+    padding: 5px 4px; border-radius: 7px; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .seg-btn:hover { color: #fff; }
+  .seg-btn.active {
+    background: rgba(114, 214, 255, 0.2);
+    border-color: rgba(114, 214, 255, 0.55);
+    color: #fff;
+  }
+
+  .slider-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px;
+    margin-bottom: 11px;
+  }
+  .ctrl label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; color: var(--muted); margin-bottom: 5px;
+  }
+  .ctrl label span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: #e2eeff;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(114, 214, 255, 0.9);
+    border: 2px solid #fff;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(114, 214, 255, 0.9);
+    border: 2px solid #fff;
+  }
+
+  .checks-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+    padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .toggle-check {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: #d1def2; cursor: pointer;
+  }
+  .toggle-check input { accent-color: var(--accent); cursor: pointer; }
+
+  /* Bottom-Right Telemetry */
+  .stats-badge {
+    position: fixed; right: 16px; bottom: 16px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    padding: 8px 13px;
+    z-index: 20;
+    text-align: right;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    transition: opacity 0.25s ease;
+  }
+  .stats-top {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; font-weight: 600; color: #fff;
+  }
+  .stats-top .gold { color: var(--accent-gold); }
+  .stats-top .cyan { color: var(--accent); }
+  .stats-sub {
+    font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+
+  body.hud-hidden .topbar,
+  body.hud-hidden .hint-pill,
+  body.hud-hidden .panel,
+  body.hud-hidden .stats-badge {
+    opacity: 0; pointer-events: none;
+  }
+  .hud-restore {
+    position: fixed; top: 14px; right: 16px; z-index: 30;
+    display: none;
+  }
+  body.hud-hidden .hud-restore { display: inline-block; }
+
+  @media (max-width: 920px) {
+    .hint-pill { display: none; }
+    .brand-sub, .offline-badge { display: none; }
+    .panel { width: 266px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="cosmos"></canvas>
+
+<div class="topbar">
+  <div class="topbar-group">
+    <div class="brand">
+      <div class="brand-spiral"></div>
+      <div>
+        <div class="brand-title">GENESIS</div>
+        <span class="brand-sub">3D GALACTIC MERGER ENGINE</span>
+      </div>
+    </div>
+    <span class="offline-badge">0-DEP OFFLINE</span>
+    <button class="btn active" data-preset="andromeda">Milky Way × Andromeda</button>
+    <button class="btn" data-preset="antennae">Antennae Merger</button>
+    <button class="btn" data-preset="cartwheel">Cartwheel Ring</button>
+    <button class="btn" data-preset="triple">Triple-Core Chaos</button>
+    <button class="btn" data-preset="quasar">Binary Quasar</button>
+  </div>
+  <div class="topbar-group">
+    <button class="btn outline" id="btnAudio">Cosmic Choir</button>
+    <button class="btn outline" id="btnReset">Reset</button>
+    <button class="btn outline" id="btnPng">PNG</button>
+    <button class="btn outline" id="btnHud" title="Toggle HUD (H)">☰</button>
+  </div>
+</div>
+
+<button class="btn outline hud-restore" id="btnHudRestore">Show HUD (H)</button>
+
+<div class="hint-pill">
+  <span class="hint-dot"></span>
+  <span>Drag to orbit 3D space · Scroll to zoom · Switch tool to fling rogue galaxies or detonate supernovae</span>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">COSMIC FORGE</span>
+    <span class="panel-epoch" id="epochReadout">T + 0 Myr</span>
+  </div>
+
+  <div class="seg-row" id="toolModes">
+    <button class="seg-btn active" data-tool="orbit">Orbit 3D</button>
+    <button class="seg-btn" data-tool="spawn">Fling Galaxy</button>
+    <button class="seg-btn" data-tool="nova">Supernova</button>
+  </div>
+
+  <div class="slider-grid">
+    <div class="ctrl">
+      <label>Time Scale <span id="valTime">1.0x</span></label>
+      <input type="range" id="slTime" min="0.0" max="2.5" step="0.1" value="1.0">
+    </div>
+    <div class="ctrl">
+      <label>Dark Matter <span id="valHalo">1.00</span></label>
+      <input type="range" id="slHalo" min="0.40" max="2.00" step="0.05" value="1.00">
+    </div>
+    <div class="ctrl">
+      <label>Exposure <span id="valExp">1.25</span></label>
+      <input type="range" id="slExp" min="0.60" max="2.20" step="0.05" value="1.25">
+    </div>
+    <div class="ctrl">
+      <label>Star Trails <span id="valTrail">0.22</span></label>
+      <input type="range" id="slTrail" min="0.00" max="0.80" step="0.04" value="0.22">
+    </div>
+  </div>
+
+  <div class="checks-grid">
+    <label class="toggle-check"><input type="checkbox" id="chkOrbit" checked> Auto-Orbit</label>
+    <label class="toggle-check"><input type="checkbox" id="chkCores" checked> SMBH Cores</label>
+    <label class="toggle-check"><input type="checkbox" id="chkStarburst" checked> Starburst H-II</label>
+    <label class="toggle-check"><input type="checkbox" id="chkFriction" checked> Merger Friction</label>
+  </div>
+</div>
+
+<div class="stats-badge">
+  <div class="stats-top">
+    <span class="gold" id="statStars">14,000 stars</span> · <span class="cyan" id="statCores">2 SMBHs</span>
+  </div>
+  <div class="stats-sub">Symplectic N-Body · Space Pause · H HUD</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('cosmos');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let imgData = null;
+  let px = null;
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W;
+    canvas.height = H;
+    imgData = ctx.createImageData(W, H);
+    px = imgData.data;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Max star capacity (supports spawning extra rogue galaxies!)
+  const MAX_STARS = 22000;
+  const sx = new Float32Array(MAX_STARS);
+  const sy = new Float32Array(MAX_STARS);
+  const sz = new Float32Array(MAX_STARS);
+  const svx = new Float32Array(MAX_STARS);
+  const svy = new Float32Array(MAX_STARS);
+  const svz = new Float32Array(MAX_STARS);
+  const sr = new Uint8Array(MAX_STARS);
+  const sg = new Uint8Array(MAX_STARS);
+  const sb = new Uint8Array(MAX_STARS);
+  const sSize = new Uint8Array(MAX_STARS);   // 0 = 1px pinpoint, 1 = 2x2 glowing giant
+  const sBurst = new Float32Array(MAX_STARS); // Starburst excitation 0..1
+  let starCount = 0;
+
+  // Supermassive Black Hole galactic cores
+  // { x, y, z, vx, vy, vz, mass, halo, color }
+  let cores = [];
+
+  // Active supernova shockwaves
+  // { x, y, z, r, maxR, life }
+  let novas = [];
+
+  // Background deep-space static stars
+  const BG_COUNT = 420;
+  const bgStars = [];
+  for (let i = 0; i < BG_COUNT; i++) {
+    const th = Math.random() * Math.PI * 2;
+    const ph = Math.acos(2 * Math.random() - 1);
+    bgStars.push({
+      x: Math.sin(ph) * Math.cos(th),
+      y: Math.cos(ph),
+      z: Math.sin(ph) * Math.sin(th),
+      b: 0.25 + Math.random() * 0.75
+    });
+  }
+
+  const state = {
+    preset: 'andromeda',
+    tool: 'orbit',
+    timeScale: 1.0,
+    haloMult: 1.0,
+    exposure: 1.25,
+    trail: 0.22,
+    autoOrbit: true,
+    showCores: true,
+    starburst: true,
+    friction: true,
+    paused: false,
+    epochMyr: 0,
+    yaw: 0.42,
+    pitch: 0.48,
+    dist: 430,
+    targetYaw: 0.42,
+    targetPitch: 0.48,
+    targetDist: 430
+  };
+
+  const G = 1650;
+
+  // Helper: orthonormal basis for a tilted 3D galactic disk
+  function diskBasis(tiltX, tiltZ) {
+    const cx = Math.cos(tiltX), sxt = Math.sin(tiltX);
+    const cz = Math.cos(tiltZ), szt = Math.sin(tiltZ);
+    // Normal rotated by X then Z
+    const u = [cz, szt, 0];
+    const v = [-szt * cx, cz * cx, sxt];
+    const n = [szt * sxt, -cz * sxt, cx];
+    return { u, v, n };
+  }
+
+  // Spawn a complete 3D spiral galaxy around a Supermassive Black Hole core
+  function spawnGalaxy({ cx, cy, cz, vx, vy, vz, mass, radius, count, tiltX, tiltZ, spinDir, palette }) {
+    const halo = radius * 0.28;
+    cores.push({ x: cx, y: cy, z: cz, vx, vy, vz, mass, halo, palette });
+    const { u, v, n } = diskBasis(tiltX, tiltZ);
+
+    const arms = 2;
+    const toAdd = Math.min(count, MAX_STARS - starCount);
+    for (let i = 0; i < toAdd; i++) {
+      const idx = starCount++;
+      // Exponential-like radial distribution (denser core, sweeping outer arms)
+      const uRand = Math.random();
+      const r = Math.pow(uRand, 1.35) * radius + 4.5;
+      const frac = r / radius;
+
+      // Logarithmic 2-arm spiral clustering
+      const armIdx = i % arms;
+      const armAngle = (armIdx * Math.PI * 2) / arms + Math.log(1 + r * 0.085) * 3.1 * spinDir;
+      const scatter = (Math.random() - 0.5) * (0.42 + frac * 1.15) + (Math.random() - 0.5) * 0.45;
+      const theta = armAngle + scatter;
+
+      // Vertical disk thickness (thicker bulge near center, razor-thin outer disk)
+      const zThick = (Math.random() - 0.5) * (10.0 * Math.exp(-frac * 2.5) + 3.0);
+
+      const lx = Math.cos(theta) * r;
+      const ly = Math.sin(theta) * r;
+      const lz = zThick;
+
+      sx[idx] = cx + u[0] * lx + v[0] * ly + n[0] * lz;
+      sy[idx] = cy + u[1] * lx + v[1] * ly + n[1] * lz;
+      sz[idx] = cz + u[2] * lx + v[2] * ly + n[2] * lz;
+
+      // Exact softened circular orbital speed in Hernquist/Plummer potential
+      const soft = Math.sqrt(r * r + halo * halo * 0.32);
+      const speed = Math.sqrt((G * mass * state.haloMult * r * r) / (soft * soft * soft));
+      const tx = -Math.sin(theta) * spinDir;
+      const ty = Math.cos(theta) * spinDir;
+
+      svx[idx] = vx + (u[0] * tx + v[0] * ty) * speed;
+      svy[idx] = vy + (u[1] * tx + v[1] * ty) * speed;
+      svz[idx] = vz + (u[2] * tx + v[2] * ty) * speed;
+
+      // Spectral stellar coloring (warm golden core -> luminous sapphire/cyan spiral arms -> violet-rose outer halo)
+      let R, Gr, B;
+      if (palette === 'gold') {
+        if (frac < 0.22) {
+          R = 255; Gr = 235 - frac * 160; B = 185 - frac * 220;
+        } else {
+          const t = (frac - 0.22) / 0.78;
+          R = 255 - t * 145;
+          Gr = 195 - t * 25;
+          B = 135 + t * 120;
+        }
+      } else if (palette === 'violet') {
+        if (frac < 0.24) {
+          R = 255; Gr = 215; B = 245;
+        } else {
+          const t = (frac - 0.24) / 0.76;
+          R = 225 - t * 110;
+          Gr = 130 + t * 90;
+          B = 255;
+        }
+      } else {
+        // Classic Milky Way / Andromeda palette
+        if (frac < 0.20) {
+          R = 255; Gr = 232; B = 192;
+        } else if (frac < 0.65) {
+          const t = (frac - 0.20) / 0.45;
+          R = 245 - t * 145;
+          Gr = 220 - t * 25;
+          B = 200 + t * 55;
+        } else {
+          const t = (frac - 0.65) / 0.35;
+          R = 110 + t * 85;
+          Gr = 190 - t * 55;
+          B = 255;
+        }
+      }
+      // Slight per-star temperature variation
+      const jitter = (Math.random() - 0.5) * 32;
+      sr[idx] = Math.max(20, Math.min(255, R + jitter));
+      sg[idx] = Math.max(20, Math.min(255, Gr + jitter * 0.7));
+      sb[idx] = Math.max(20, Math.min(255, B - jitter * 0.5));
+      sSize[idx] = (Math.random() < 0.16 || frac < 0.14) ? 1 : 0;
+      sBurst[idx] = 0;
+    }
+  }
+
+  function loadPreset(name) {
+    state.preset = name;
+    starCount = 0;
+    cores = [];
+    novas = [];
+    state.epochMyr = 0;
+
+    if (name === 'andromeda') {
+      state.targetYaw = 0.42; state.targetPitch = 0.52; state.targetDist = 420;
+      spawnGalaxy({
+        cx: -108, cy: -22, cz: -18, vx: 1.55, vy: 0.72, vz: 0.15,
+        mass: 1.15, radius: 112, count: 7800, tiltX: 0.35, tiltZ: 0.22, spinDir: 1, palette: 'blue'
+      });
+      spawnGalaxy({
+        cx: 112, cy: 26, cz: 20, vx: -1.65, vy: -0.78, vz: -0.18,
+        mass: 0.98, radius: 102, count: 6800, tiltX: -0.55, tiltZ: -0.30, spinDir: -1, palette: 'gold'
+      });
+      // Pre-evolve slightly so the first tidal bridge is already reaching across!
+      for (let i = 0; i < 62; i++) stepPhysics(0.32);
+    } else if (name === 'antennae') {
+      state.targetYaw = 0.15; state.targetPitch = 0.65; state.targetDist = 450;
+      spawnGalaxy({
+        cx: -95, cy: -42, cz: 0, vx: 1.7, vy: 1.05, vz: 0,
+        mass: 1.05, radius: 105, count: 7200, tiltX: 0.85, tiltZ: 0.15, spinDir: 1, palette: 'blue'
+      });
+      spawnGalaxy({
+        cx: 95, cy: 42, cz: 0, vx: -1.7, vy: -1.05, vz: 0,
+        mass: 1.05, radius: 105, count: 7200, tiltX: -0.85, tiltZ: -0.15, spinDir: 1, palette: 'violet'
+      });
+      for (let i = 0; i < 55; i++) stepPhysics(0.32);
+    } else if (name === 'cartwheel') {
+      state.targetYaw = 0.30; state.targetPitch = 0.78; state.targetDist = 410;
+      spawnGalaxy({
+        cx: 0, cy: 0, cz: 0, vx: 0, vy: 0, vz: 0,
+        mass: 1.45, radius: 125, count: 10500, tiltX: 0.10, tiltZ: 0.05, spinDir: 1, palette: 'blue'
+      });
+      spawnGalaxy({
+        cx: 8, cy: -14, cz: -145, vx: 0.1, vy: 0.1, vz: 5.2,
+        mass: 0.72, radius: 42, count: 3500, tiltX: 1.15, tiltZ: 0.4, spinDir: -1, palette: 'gold'
+      });
+      for (let i = 0; i < 42; i++) stepPhysics(0.32);
+    } else if (name === 'triple') {
+      state.targetYaw = 0.25; state.targetPitch = 0.56; state.targetDist = 480;
+      const R = 122;
+      const pals = ['blue', 'gold', 'violet'];
+      for (let k = 0; k < 3; k++) {
+        const a = (k * Math.PI * 2) / 3;
+        const tx = -Math.sin(a), ty = Math.cos(a);
+        spawnGalaxy({
+          cx: Math.cos(a) * R, cy: Math.sin(a) * R, cz: (k - 1) * 26,
+          vx: tx * 1.95 - Math.cos(a) * 0.45, vy: ty * 1.95 - Math.sin(a) * 0.45, vz: 0,
+          mass: 0.92, radius: 84, count: 4800, tiltX: 0.45 * (k - 1), tiltZ: a * 0.4,
+          spinDir: k % 2 === 0 ? 1 : -1, palette: pals[k]
+        });
+      }
+      for (let i = 0; i < 45; i++) stepPhysics(0.32);
+    } else if (name === 'quasar') {
+      state.targetYaw = 0.50; state.targetPitch = 0.34; state.targetDist = 340;
+      spawnGalaxy({
+        cx: -48, cy: 0, cz: 0, vx: 0, vy: 3.1, vz: 0.2,
+        mass: 1.25, radius: 85, count: 7200, tiltX: 0.22, tiltZ: 0.1, spinDir: 1, palette: 'gold'
+      });
+      spawnGalaxy({
+        cx: 48, cy: 0, cz: 0, vx: 0, vy: -3.1, vz: -0.2,
+        mass: 1.25, radius: 85, count: 7200, tiltX: -0.22, tiltZ: -0.1, spinDir: 1, palette: 'violet'
+      });
+      for (let i = 0; i < 35; i++) stepPhysics(0.30);
+    }
+
+    document.querySelectorAll('.topbar [data-preset]').forEach(b => {
+      b.classList.toggle('active', b.dataset.preset === name);
+    });
+  }
+
+  // Symplectic N-body core + star integration
+  function stepPhysics(dt) {
+    const nc = cores.length;
+    const haloScale = state.haloMult;
+
+    // 1. Pairwise core-core gravity + gentle Chandrasekhar dynamical friction
+    for (let i = 0; i < nc; i++) {
+      const a = cores[i];
+      let ax = 0, ay = 0, az = 0;
+      for (let j = 0; j < nc; j++) {
+        if (i === j) continue;
+        const b = cores[j];
+        const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+        const r2 = dx * dx + dy * dy + dz * dz;
+        const soft = 28 * 28;
+        const invR = 1 / Math.sqrt(r2 + soft);
+        const f = G * b.mass * haloScale * invR * invR * invR;
+        ax += dx * f; ay += dy * f; az += dz * f;
+
+        // Dynamical friction when galactic halos overlap
+        if (state.friction && r2 < 165 * 165) {
+          const drag = 0.0028 * (1 - Math.sqrt(r2) / 165);
+          ax -= (a.vx - b.vx) * drag;
+          ay -= (a.vy - b.vy) * drag;
+          az -= (a.vz - b.vz) * drag;
+        }
+      }
+      a.vx += ax * dt; a.vy += ay * dt; a.vz += az * dt;
+    }
+    for (let i = 0; i < nc; i++) {
+      cores[i].x += cores[i].vx * dt;
+      cores[i].y += cores[i].vy * dt;
+      cores[i].z += cores[i].vz * dt;
+    }
+
+    // 2. Integrate all stars in the combined multi-core gravitational field
+    const doBurst = state.starburst;
+    for (let i = 0; i < starCount; i++) {
+      const x = sx[i], y = sy[i], z = sz[i];
+      let ax = 0, ay = 0, az = 0;
+      let tidalHeat = 0;
+
+      for (let c = 0; c < nc; c++) {
+        const core = cores[c];
+        const dx = core.x - x, dy = core.y - y, dz = core.z - z;
+        const r2 = dx * dx + dy * dy + dz * dz;
+        const soft2 = core.halo * core.halo * 0.32;
+        const d2 = r2 + soft2;
+        const invD = 1 / Math.sqrt(d2);
+        const f = G * core.mass * haloScale * invD * invD * invD;
+        ax += dx * f; ay += dy * f; az += dz * f;
+        if (doBurst && r2 < 52 * 52) tidalHeat += 0.04;
+      }
+
+      const nvx = svx[i] + ax * dt;
+      const nvy = svy[i] + ay * dt;
+      const nvz = svz[i] + az * dt;
+      svx[i] = nvx; svy[i] = nvy; svz[i] = nvz;
+      sx[i] = x + nvx * dt;
+      sy[i] = y + nvy * dt;
+      sz[i] = z + nvz * dt;
+
+      if (doBurst) {
+        sBurst[i] = Math.min(1.0, Math.max(0.0, sBurst[i] * 0.985 + (tidalHeat > 0.055 ? 0.08 : 0)));
+      } else {
+        sBurst[i] *= 0.92;
+      }
+    }
+
+    // 3. Update supernova shockwaves
+    for (let i = novas.length - 1; i >= 0; i--) {
+      const nv = novas[i];
+      nv.r += dt * 115;
+      nv.life -= dt * 0.72;
+      if (nv.life <= 0) novas.splice(i, 1);
+    }
+
+    state.epochMyr += dt * 4.5;
+  }
+
+  // Trigger a supernova shockwave at 3D world point
+  function triggerSupernova(wx, wy, wz) {
+    novas.push({ x: wx, y: wy, z: wz, r: 4, maxR: 130, life: 1.0 });
+    for (let i = 0; i < starCount; i++) {
+      const dx = sx[i] - wx, dy = sy[i] - wy, dz = sz[i] - wz;
+      const r2 = dx * dx + dy * dy + dz * dz;
+      if (r2 < 120 * 120) {
+        const r = Math.sqrt(r2) + 4;
+        const kick = 14.5 * Math.exp(-r / 48);
+        svx[i] += (dx / r) * kick;
+        svy[i] += (dy / r) * kick;
+        svz[i] += (dz / r) * kick;
+        sBurst[i] = 1.0;
+      }
+    }
+    playNovaBoom();
+  }
+
+  // 3D camera basis
+  function getCamera() {
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    const cy = Math.cos(state.yaw), sy_ = Math.sin(state.yaw);
+    const pos = [cy * cp * state.dist, sp * state.dist, sy_ * cp * state.dist];
+    const fl = Math.hypot(pos[0], pos[1], pos[2]) || 1;
+    const fwd = [-pos[0] / fl, -pos[1] / fl, -pos[2] / fl];
+    // right = normalize(cross(fwd, [0,1,0]))
+    let rx = -fwd[2], ry = 0, rz = fwd[0];
+    const rl = Math.hypot(rx, rz) || 1;
+    rx /= rl; rz /= rl;
+    // up = cross(right, fwd)
+    const ux = ry * fwd[2] - rz * fwd[1];
+    const uy = rz * fwd[0] - rx * fwd[2];
+    const uz = rx * fwd[1] - ry * fwd[0];
+    return { pos, fwd, right: [rx, ry, rz], up: [ux, uy, uz] };
+  }
+
+  // Unproject screen (mx, my) onto the plane through origin facing camera
+  function screenToWorld(mx, my, cam) {
+    const fov = Math.min(W, H) * 0.92;
+    const nx = (mx - W * 0.5) / fov;
+    const ny = -(my - H * 0.5) / fov;
+    // Ray direction
+    const dx = cam.fwd[0] + cam.right[0] * nx + cam.up[0] * ny;
+    const dy = cam.fwd[1] + cam.right[1] * nx + cam.up[1] * ny;
+    const dz = cam.fwd[2] + cam.right[2] * nx + cam.up[2] * ny;
+    // Intersect plane dot(p, fwd) = 0 -> t = -dot(pos, fwd) / dot(d, fwd)
+    const denom = dx * cam.fwd[0] + dy * cam.fwd[1] + dz * cam.fwd[2];
+    const t = state.dist / (denom || 1);
+    return [cam.pos[0] + dx * t, cam.pos[1] + dy * t, cam.pos[2] + dz * t];
+  }
+
+  // Render 14,000+ 3D stars into additive HDR framebuffer
+  function renderCosmos(cam) {
+    const len = W * H * 4;
+    const decay = state.trail;
+    if (decay < 0.02) {
+      // Fast deep-space clear (#03050c)
+      for (let i = 0; i < len; i += 4) {
+        px[i] = 3; px[i + 1] = 5; px[i + 2] = 12; px[i + 3] = 255;
+      }
+    } else {
+      // Smooth astrophotography long-exposure persistence
+      const keep = Math.min(0.86, decay);
+      for (let i = 0; i < len; i += 4) {
+        px[i] = 3 + ((px[i] - 3) * keep) | 0;
+        px[i + 1] = 5 + ((px[i + 1] - 5) * keep) | 0;
+        px[i + 2] = 12 + ((px[i + 2] - 12) * keep) | 0;
+        px[i + 3] = 255;
+      }
+    }
+
+    const fov = Math.min(W, H) * 0.92;
+    const hw = W * 0.5, hh = H * 0.5;
+    const cx = cam.pos[0], cy = cam.pos[1], cz = cam.pos[2];
+    const fx = cam.fwd[0], fy = cam.fwd[1], fz = cam.fwd[2];
+    const rx = cam.right[0], ry = cam.right[1], rz = cam.right[2];
+    const ux = cam.up[0], uy = cam.up[1], uz = cam.up[2];
+    const exp = state.exposure;
+
+    // Distant background stars
+    for (let i = 0; i < BG_COUNT; i++) {
+      const b = bgStars[i];
+      const dz = b.x * fx + b.y * fy + b.z * fz;
+      if (dz <= 0.15) continue;
+      const inv = fov / dz;
+      const x2 = (hw + (b.x * rx + b.y * ry + b.z * rz) * inv) | 0;
+      const y2 = (hh - (b.x * ux + b.y * uy + b.z * uz) * inv) | 0;
+      if (x2 >= 0 && x2 < W && y2 >= 0 && y2 < H) {
+        const o = (y2 * W + x2) * 4;
+        const v = (b.b * 95) | 0;
+        px[o] = Math.min(255, px[o] + v);
+        px[o + 1] = Math.min(255, px[o + 1] + v + 10);
+        px[o + 2] = Math.min(255, px[o + 2] + v + 28);
+      }
+    }
+
+    // Additive HDR projection of all galactic stars
+    for (let i = 0; i < starCount; i++) {
+      const dx = sx[i] - cx;
+      const dy = sy[i] - cy;
+      const dz = sz[i] - cz;
+      const zCam = dx * fx + dy * fy + dz * fz;
+      if (zCam < 12) continue;
+
+      const inv = fov / zCam;
+      const x2 = (hw + (dx * rx + dy * ry + dz * rz) * inv) | 0;
+      const y2 = (hh - (dx * ux + dy * uy + dz * uz) * inv) | 0;
+      if (x2 < 1 || x2 >= W - 1 || y2 < 1 || y2 >= H - 1) continue;
+
+      const depthGain = Math.min(1.6, 360 / zCam) * exp;
+      const burst = sBurst[i];
+      let R = (sr[i] * (1 - burst * 0.5) + 255 * burst * 0.5) * depthGain * 0.44;
+      let Gr = (sg[i] * (1 - burst * 0.65) + 120 * burst * 0.65) * depthGain * 0.44;
+      let B = (sb[i] * (1 - burst * 0.5) + 255 * burst * 0.5) * depthGain * 0.44;
+
+      const o = (y2 * W + x2) * 4;
+      px[o] = Math.min(255, px[o] + R);
+      px[o + 1] = Math.min(255, px[o + 1] + Gr);
+      px[o + 2] = Math.min(255, px[o + 2] + B);
+
+      // Luminous 3x3 cross halo for giant O/B stars & starburst cores
+      if (sSize[i] === 1 || burst > 0.35) {
+        const hR = R * 0.36, hG = Gr * 0.36, hB = B * 0.36;
+        const o1 = o - 4, o2 = o + 4, o3 = o - W * 4, o4 = o + W * 4;
+        px[o1] = Math.min(255, px[o1] + hR); px[o1 + 1] = Math.min(255, px[o1 + 1] + hG); px[o1 + 2] = Math.min(255, px[o1 + 2] + hB);
+        px[o2] = Math.min(255, px[o2] + hR); px[o2 + 1] = Math.min(255, px[o2 + 1] + hG); px[o2 + 2] = Math.min(255, px[o2 + 2] + hB);
+        px[o3] = Math.min(255, px[o3] + hR); px[o3 + 1] = Math.min(255, px[o3 + 1] + hG); px[o3 + 2] = Math.min(255, px[o3 + 2] + hB);
+        px[o4] = Math.min(255, px[o4] + hR); px[o4 + 1] = Math.min(255, px[o4 + 1] + hG); px[o4 + 2] = Math.min(255, px[o4 + 2] + hB);
+      }
+    }
+
+    ctx.putImageData(imgData, 0, 0);
+
+    // Volumetric additive galactic core glows & supernova rings
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (const core of cores) {
+      const dx = core.x - cx, dy = core.y - cy, dz = core.z - cz;
+      const zCam = dx * fx + dy * fy + dz * fz;
+      if (zCam < 12) continue;
+      const inv = fov / zCam;
+      const x2 = hw + (dx * rx + dy * ry + dz * rz) * inv;
+      const y2 = hh - (dx * ux + dy * uy + dz * uz) * inv;
+      const rad = Math.max(16, (44 * core.mass * fov) / zCam);
+
+      const g = ctx.createRadialGradient(x2, y2, 0, x2, y2, rad);
+      if (core.palette === 'gold') {
+        g.addColorStop(0, 'rgba(255, 246, 224, 0.85)');
+        g.addColorStop(0.22, 'rgba(255, 192, 112, 0.42)');
+        g.addColorStop(0.6, 'rgba(255, 120, 68, 0.08)');
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      } else if (core.palette === 'violet') {
+        g.addColorStop(0, 'rgba(255, 238, 255, 0.85)');
+        g.addColorStop(0.22, 'rgba(205, 128, 255, 0.42)');
+        g.addColorStop(0.6, 'rgba(110, 88, 255, 0.08)');
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      } else {
+        g.addColorStop(0, 'rgba(245, 250, 255, 0.88)');
+        g.addColorStop(0.22, 'rgba(148, 212, 255, 0.44)');
+        g.addColorStop(0.6, 'rgba(72, 132, 255, 0.09)');
+        g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      }
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x2, y2, rad, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (state.showCores) {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(x2, y2, 5.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    // Supernova expanding shock rings
+    for (const nv of novas) {
+      const dx = nv.x - cx, dy = nv.y - cy, dz = nv.z - cz;
+      const zCam = dx * fx + dy * fy + dz * fz;
+      if (zCam < 12) continue;
+      const inv = fov / zCam;
+      const x2 = hw + (dx * rx + dy * ry + dz * rz) * inv;
+      const y2 = hh - (dx * ux + dy * uy + dz * uz) * inv;
+      const rad = Math.max(4, nv.r * inv);
+
+      const g = ctx.createRadialGradient(x2, y2, rad * 0.35, x2, y2, rad);
+      g.addColorStop(0, `rgba(255, 255, 255, ${(nv.life * 0.45).toFixed(2)})`);
+      g.addColorStop(0.7, `rgba(110, 220, 255, ${(nv.life * 0.55).toFixed(2)})`);
+      g.addColorStop(1, 'rgba(255, 110, 199, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x2, y2, rad, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = `rgba(190, 240, 255, ${(nv.life * 0.85).toFixed(2)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x2, y2, rad, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Fling-galaxy aim vector
+    if (flingDrag) {
+      ctx.strokeStyle = '#ffbe6b';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.moveTo(flingDrag.x0, flingDrag.y0);
+      ctx.lineTo(flingDrag.x1, flingDrag.y1);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.arc(flingDrag.x0, flingDrag.y0, 8, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // Pointer interaction
+  let dragging = false;
+  let lastX = 0, lastY = 0;
+  let flingDrag = null;
+
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true;
+    lastX = e.clientX; lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+    const cam = getCamera();
+    if (state.tool === 'spawn') {
+      flingDrag = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY };
+    } else if (state.tool === 'nova') {
+      const p = screenToWorld(e.clientX, e.clientY, cam);
+      triggerSupernova(p[0], p[1], p[2]);
+    }
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    if (state.tool === 'orbit') {
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      state.targetYaw -= dx * 0.0065;
+      state.targetPitch = Math.max(-1.42, Math.min(1.42, state.targetPitch + dy * 0.0055));
+    } else if (state.tool === 'spawn' && flingDrag) {
+      flingDrag.x1 = e.clientX;
+      flingDrag.y1 = e.clientY;
+    }
+  });
+
+  canvas.addEventListener('pointerup', () => {
+    if (flingDrag) {
+      const cam = getCamera();
+      const p0 = screenToWorld(flingDrag.x0, flingDrag.y0, cam);
+      const p1 = screenToWorld(flingDrag.x1, flingDrag.y1, cam);
+      const vx = (p1[0] - p0[0]) * 0.032;
+      const vy = (p1[1] - p0[1]) * 0.032;
+      const vz = (p1[2] - p0[2]) * 0.032;
+      const pals = ['blue', 'gold', 'violet'];
+      spawnGalaxy({
+        cx: p0[0], cy: p0[1], cz: p0[2], vx, vy, vz,
+        mass: 0.65, radius: 52, count: 1600,
+        tiltX: (Math.random() - 0.5) * 1.4, tiltZ: (Math.random() - 0.5) * 1.4,
+        spinDir: Math.random() < 0.5 ? 1 : -1,
+        palette: pals[cores.length % pals.length]
+      });
+      flingDrag = null;
+    }
+    dragging = false;
+  });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    state.targetDist = Math.max(110, Math.min(950, state.targetDist + e.deltaY * 0.45));
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'h' || e.key === 'H') {
+      document.body.classList.toggle('hud-hidden');
+    } else if (e.key === ' ') {
+      e.preventDefault();
+      state.paused = !state.paused;
+    }
+  });
+
+  // Web Audio Cosmic Choir + Supernova Sub-Boom
+  let audioCtx = null;
+  let audioEnabled = false;
+  let masterGain = null;
+  const choirVoices = [];
+
+  function toggleAudio() {
+    const btn = document.getElementById('btnAudio');
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 620;
+      lp.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+
+      // Luminous D-major9 cosmic choir chord
+      const freqs = [73.42, 146.83, 220.0, 277.18, 329.63, 440.0];
+      for (let i = 0; i < freqs.length; i++) {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = i < 2 ? 'sine' : 'triangle';
+        osc.frequency.value = freqs[i];
+        g.gain.value = 0.055 / (1 + i * 0.35);
+        osc.connect(g); g.connect(lp);
+        osc.start();
+        choirVoices.push({ osc, base: freqs[i] });
+      }
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioEnabled = !audioEnabled;
+    btn.classList.toggle('active', audioEnabled);
+    const now = audioCtx.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setTargetAtTime(audioEnabled ? 0.28 : 0.0001, now, 0.24);
+  }
+
+  function playNovaBoom() {
+    if (!audioEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(34, now + 0.65);
+    g.gain.setValueAtTime(0.45, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.72);
+    osc.connect(g); g.connect(masterGain);
+    osc.start(now); osc.stop(now + 0.75);
+  }
+
+  // Wire UI
+  document.querySelectorAll('.topbar [data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+  });
+  document.querySelectorAll('#toolModes .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.tool = btn.dataset.tool;
+      document.querySelectorAll('#toolModes .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+      canvas.style.cursor = state.tool === 'orbit' ? 'grab' : 'crosshair';
+    });
+  });
+  document.getElementById('slTime').addEventListener('input', e => {
+    state.timeScale = parseFloat(e.target.value);
+    document.getElementById('valTime').textContent = state.timeScale.toFixed(1) + 'x';
+  });
+  document.getElementById('slHalo').addEventListener('input', e => {
+    state.haloMult = parseFloat(e.target.value);
+    document.getElementById('valHalo').textContent = state.haloMult.toFixed(2);
+  });
+  document.getElementById('slExp').addEventListener('input', e => {
+    state.exposure = parseFloat(e.target.value);
+    document.getElementById('valExp').textContent = state.exposure.toFixed(2);
+  });
+  document.getElementById('slTrail').addEventListener('input', e => {
+    state.trail = parseFloat(e.target.value);
+    document.getElementById('valTrail').textContent = state.trail.toFixed(2);
+  });
+  document.getElementById('chkOrbit').addEventListener('change', e => { state.autoOrbit = e.target.checked; });
+  document.getElementById('chkCores').addEventListener('change', e => { state.showCores = e.target.checked; });
+  document.getElementById('chkStarburst').addEventListener('change', e => { state.starburst = e.target.checked; });
+  document.getElementById('chkFriction').addEventListener('change', e => { state.friction = e.target.checked; });
+  document.getElementById('btnAudio').addEventListener('click', toggleAudio);
+  document.getElementById('btnReset').addEventListener('click', () => loadPreset(state.preset));
+  document.getElementById('btnHud').addEventListener('click', () => document.body.classList.add('hud-hidden'));
+  document.getElementById('btnHudRestore').addEventListener('click', () => document.body.classList.remove('hud-hidden'));
+  document.getElementById('btnPng').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `genesis_${state.preset}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+
+  // Main animation loop
+  let lastT = performance.now();
+  const epochEl = document.getElementById('epochReadout');
+  const statStars = document.getElementById('statStars');
+  const statCores = document.getElementById('statCores');
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+
+    if (state.autoOrbit && !dragging) {
+      state.targetYaw += dt * 0.14;
+    }
+    state.yaw += (state.targetYaw - state.yaw) * 0.12;
+    state.pitch += (state.targetPitch - state.pitch) * 0.12;
+    state.dist += (state.targetDist - state.dist) * 0.12;
+
+    if (!state.paused && state.timeScale > 0) {
+      stepPhysics(0.28 * state.timeScale);
+    }
+
+    const cam = getCamera();
+    renderCosmos(cam);
+
+    epochEl.textContent = `T + ${Math.round(state.epochMyr)} Myr`;
+    statStars.textContent = `${starCount.toLocaleString()} stars`;
+    statCores.textContent = `${cores.length} ${cores.length === 1 ? 'SMBH' : 'SMBHs'}`;
+
+    requestAnimationFrame(loop);
+  }
+
+  loadPreset('andromeda');
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

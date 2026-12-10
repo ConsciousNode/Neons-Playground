@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TESSERACT — Offline 4D Hyperspace &amp; Hopf Fibration Explorer</title>
+<style>
+  :root {
+    --bg: #03040a;
+    --panel: rgba(8, 10, 22, 0.85);
+    --panel-border: rgba(160, 175, 255, 0.24);
+    --accent: #6ce5ff;
+    --accent-gold: #ffbe6b;
+    --accent-violet: #c084fc;
+    --text: #f0f4ff;
+    --muted: #909eb8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #hyper {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: grab;
+  }
+  #hyper:active { cursor: grabbing; }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; pointer-events: none; z-index: 20;
+    transition: opacity 0.25s ease;
+  }
+  .topbar-group {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 999px;
+    padding: 6px 10px;
+    pointer-events: auto;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.56);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px;
+    padding: 2px 9px 2px 4px;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    margin-right: 2px;
+  }
+  .brand-cube {
+    width: 12px; height: 12px;
+    border: 2px solid #6ce5ff;
+    transform: rotate(45deg);
+    box-shadow: 0 0 11px rgba(108, 229, 255, 0.9), inset 0 0 4px rgba(192, 132, 252, 0.8);
+  }
+  .brand-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.17em; color: #fff;
+  }
+  .brand-sub {
+    font-size: 9px; letter-spacing: 0.11em; color: var(--muted); display: block; margin-top: 1px;
+  }
+  .offline-badge {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+    color: #79f2c0;
+    background: rgba(121, 242, 192, 0.1);
+    border: 1px solid rgba(121, 242, 192, 0.32);
+    border-radius: 999px;
+    padding: 2px 7px;
+  }
+
+  .btn {
+    appearance: none; border: 1px solid transparent;
+    background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 500;
+    padding: 6px 11px; border-radius: 999px;
+    cursor: pointer; transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+  .btn.active {
+    color: #fff;
+    background: rgba(108, 229, 255, 0.2);
+    border-color: rgba(108, 229, 255, 0.65);
+    box-shadow: 0 0 14px rgba(108, 229, 255, 0.24);
+  }
+  .btn.outline {
+    border-color: rgba(255, 255, 255, 0.15);
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .btn.outline:hover { border-color: rgba(108, 229, 255, 0.55); }
+
+  /* Top Hint Pill */
+  .hint-pill {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    background: rgba(8, 10, 22, 0.74);
+    border: 1px solid rgba(160, 175, 255, 0.2);
+    backdrop-filter: blur(8px);
+    color: #c8d2ec; font-size: 11.5px;
+    padding: 6px 14px; border-radius: 999px;
+    pointer-events: none; z-index: 15;
+    display: flex; align-items: center; gap: 8px;
+    transition: opacity 0.25s ease;
+    white-space: nowrap;
+  }
+  .hint-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent-violet);
+    box-shadow: 0 0 8px var(--accent-violet);
+  }
+
+  /* Bottom-Left Panel */
+  .panel {
+    position: fixed; left: 16px; bottom: 16px; width: 298px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 16px;
+    padding: 14px 15px;
+    z-index: 20;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+    transition: opacity 0.25s ease;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .panel-title {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; color: #b7c8f2;
+  }
+  .panel-topo {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: var(--accent-gold);
+  }
+
+  .seg-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px; padding: 3px;
+    margin-bottom: 12px;
+  }
+  .seg-btn {
+    border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-size: 11px; font-weight: 600;
+    padding: 5px 4px; border-radius: 7px; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .seg-btn:hover { color: #fff; }
+  .seg-btn.active {
+    background: rgba(192, 132, 252, 0.22);
+    border-color: rgba(192, 132, 252, 0.58);
+    color: #fff;
+  }
+
+  .slider-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .ctrl label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; color: var(--muted); margin-bottom: 5px;
+  }
+  .ctrl label span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: #e6ecff;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(108, 229, 255, 0.9);
+    border: 2px solid #fff;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(108, 229, 255, 0.9);
+    border: 2px solid #fff;
+  }
+
+  .checks-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+    padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .toggle-check {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: #d5ddf2; cursor: pointer;
+  }
+  .toggle-check input { accent-color: var(--accent-violet); cursor: pointer; }
+
+  .w-bar {
+    height: 5px; border-radius: 999px; margin-top: 10px;
+    background: linear-gradient(90deg, #c084fc 0%, #6ce5ff 50%, #ffbe6b 100%);
+    opacity: 0.9;
+  }
+  .w-labels {
+    display: flex; justify-content: space-between;
+    font-size: 9.5px; color: var(--muted); margin-top: 3px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  /* Bottom-Right Telemetry */
+  .stats-badge {
+    position: fixed; right: 16px; bottom: 16px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    padding: 8px 13px;
+    z-index: 20;
+    text-align: right;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    transition: opacity 0.25s ease;
+  }
+  .stats-top {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; font-weight: 600; color: #fff;
+  }
+  .stats-top .gold { color: var(--accent-gold); }
+  .stats-top .cyan { color: var(--accent); }
+  .stats-sub {
+    font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+
+  body.hud-hidden .topbar,
+  body.hud-hidden .hint-pill,
+  body.hud-hidden .panel,
+  body.hud-hidden .stats-badge {
+    opacity: 0; pointer-events: none;
+  }
+  .hud-restore {
+    position: fixed; top: 14px; right: 16px; z-index: 30;
+    display: none;
+  }
+  body.hud-hidden .hud-restore { display: inline-block; }
+
+  @media (max-width: 920px) {
+    .hint-pill { display: none; }
+    .brand-sub, .offline-badge { display: none; }
+    .panel { width: 268px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="hyper"></canvas>
+
+<div class="topbar">
+  <div class="topbar-group">
+    <div class="brand">
+      <div class="brand-cube"></div>
+      <div>
+        <div class="brand-title">TESSERACT</div>
+        <span class="brand-sub">4D HYPERSPACE ENGINE</span>
+      </div>
+    </div>
+    <span class="offline-badge">0-DEP OFFLINE</span>
+    <button class="btn active" data-shape="tesseract">Tesseract (8-Cell)</button>
+    <button class="btn" data-shape="cell24">24-Cell</button>
+    <button class="btn" data-shape="clifford">Clifford Torus</button>
+    <button class="btn" data-shape="hopf">Hopf Fibration</button>
+    <button class="btn" data-shape="dual">16-Cell Dual</button>
+  </div>
+  <div class="topbar-group">
+    <button class="btn outline" id="btnAudio">Hyper-Chord</button>
+    <button class="btn outline" id="btnPng">PNG</button>
+    <button class="btn outline" id="btnHud" title="Toggle HUD (H)">☰</button>
+  </div>
+</div>
+
+<button class="btn outline hud-restore" id="btnHudRestore">Show HUD (H)</button>
+
+<div class="hint-pill">
+  <span class="hint-dot"></span>
+  <span>Drag to rotate 3D · Hold Shift + Drag to rotate through the 4th dimension (XW / YW) · Scroll to zoom</span>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">4D MANIFOLD</span>
+    <span class="panel-topo" id="topoReadout">16 V · 32 E · 24 F</span>
+  </div>
+
+  <div class="seg-row" id="projModes">
+    <button class="seg-btn active" data-proj="persp">4D Perspective</button>
+    <button class="seg-btn" data-proj="stereo">Stereographic S³</button>
+  </div>
+
+  <div class="slider-grid">
+    <div class="ctrl">
+      <label>XW Spin <span id="valXw">0.55</span></label>
+      <input type="range" id="slXw" min="0.00" max="1.60" step="0.05" value="0.55">
+    </div>
+    <div class="ctrl">
+      <label>YW Spin <span id="valYw">0.35</span></label>
+      <input type="range" id="slYw" min="0.00" max="1.60" step="0.05" value="0.35">
+    </div>
+    <div class="ctrl">
+      <label>ZW Spin <span id="valZw">0.20</span></label>
+      <input type="range" id="slZw" min="0.00" max="1.60" step="0.05" value="0.20">
+    </div>
+    <div class="ctrl">
+      <label>4D Focal W <span id="valWdist">2.60</span></label>
+      <input type="range" id="slWdist" min="1.65" max="4.50" step="0.05" value="2.60">
+    </div>
+  </div>
+
+  <div class="checks-grid">
+    <label class="toggle-check"><input type="checkbox" id="chkFaces" checked> Translucent Cells</label>
+    <label class="toggle-check"><input type="checkbox" id="chkNodes" checked> Vertex Glow</label>
+    <label class="toggle-check"><input type="checkbox" id="chkSpin3d" checked> 3D Drift</label>
+    <label class="toggle-check"><input type="checkbox" id="chkPause"> Freeze 4D</label>
+  </div>
+
+  <div class="w-bar"></div>
+  <div class="w-labels">
+    <span>W = -1 (Ana)</span>
+    <span>W = 0</span>
+    <span>W = +1 (Kata)</span>
+  </div>
+</div>
+
+<div class="stats-badge">
+  <div class="stats-top">
+    <span class="gold" id="statAngles">XW 0.0° · YW 0.0°</span> · <span class="cyan">SO(4)</span>
+  </div>
+  <div class="stats-sub">6-Plane 4D Rotation · Shift+Drag W-Axis · Space Pause · H HUD</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('hyper');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const state = {
+    shape: 'tesseract',
+    proj: 'persp',
+    xwSpeed: 0.55,
+    ywSpeed: 0.35,
+    zwSpeed: 0.20,
+    wDist: 2.60,
+    zoom: 1.0,
+    showFaces: true,
+    showNodes: true,
+    spin3d: true,
+    paused: false,
+    // 6 SO(4) rotation angles
+    aXY: 0.35, aXZ: 0.62, aYZ: 0.38,
+    aXW: 0.65, aYW: 0.42, aZW: 0.24
+  };
+
+  // Current 4D geometry
+  let verts = []; // [x, y, z, w]
+  let edges = []; // [i, j, optionalHue]
+  let faces = []; // [a, b, c, d]
+  let topoLabel = '';
+
+  // ==========================================================
+  // EXACT ANALYTICAL 4D GEOMETRY GENERATORS
+  // ==========================================================
+
+  function buildTesseract() {
+    verts = []; edges = []; faces = [];
+    const s = 0.72;
+    for (let i = 0; i < 16; i++) {
+      verts.push([
+        (i & 1 ? s : -s),
+        (i & 2 ? s : -s),
+        (i & 4 ? s : -s),
+        (i & 8 ? s : -s)
+      ]);
+    }
+    for (let i = 0; i < 16; i++) {
+      for (let b = 0; b < 4; b++) {
+        const j = i ^ (1 << b);
+        if (i < j) edges.push([i, j, null]);
+      }
+    }
+    // 24 square 2-faces of the Tesseract
+    for (let a = 0; a < 4; a++) {
+      for (let b = a + 1; b < 4; b++) {
+        const rem = [0, 1, 2, 3].filter(k => k !== a && k !== b);
+        for (let m = 0; m < 4; m++) {
+          let base = 0;
+          if (m & 1) base |= (1 << rem[0]);
+          if (m & 2) base |= (1 << rem[1]);
+          const v0 = base;
+          const v1 = base | (1 << a);
+          const v2 = base | (1 << a) | (1 << b);
+          const v3 = base | (1 << b);
+          faces.push([v0, v1, v2, v3]);
+        }
+      }
+    }
+    topoLabel = '16 V · 32 E · 24 F';
+  }
+
+  function build24Cell() {
+    // Unique self-dual regular 4D polytope: permutations of (±1, ±1, 0, 0)
+    verts = []; edges = []; faces = [];
+    const s = 0.85;
+    for (let i = 0; i < 4; i++) {
+      for (let j = i + 1; j < 4; j++) {
+        for (const si of [-s, s]) {
+          for (const sj of [-s, s]) {
+            const v = [0, 0, 0, 0];
+            v[i] = si; v[j] = sj;
+            verts.push(v);
+          }
+        }
+      }
+    }
+    // Connect pairs at exact edge length sqrt(2)*s
+    const target2 = 2 * s * s;
+    for (let i = 0; i < verts.length; i++) {
+      for (let j = i + 1; j < verts.length; j++) {
+        const d2 = (verts[i][0] - verts[j][0]) ** 2 + (verts[i][1] - verts[j][1]) ** 2 +
+                   (verts[i][2] - verts[j][2]) ** 2 + (verts[i][3] - verts[j][3]) ** 2;
+        if (Math.abs(d2 - target2) < 0.02) edges.push([i, j, null]);
+      }
+    }
+    topoLabel = '24 V · 96 E · 24 Cells';
+  }
+
+  function buildCliffordTorus() {
+    // Flat torus S^1 x S^1 embedded on the 3-sphere S^3 in R^4: (cos u, sin u, cos v, sin v)/sqrt(2)
+    verts = []; edges = []; faces = [];
+    const nu = 26, nv = 26;
+    const inv = 1 / Math.SQRT2 * 1.15;
+    for (let iu = 0; iu < nu; iu++) {
+      const u = (iu / nu) * Math.PI * 2;
+      for (let iv = 0; iv < nv; iv++) {
+        const v = (iv / nv) * Math.PI * 2;
+        verts.push([Math.cos(u) * inv, Math.sin(u) * inv, Math.cos(v) * inv, Math.sin(v) * inv]);
+      }
+    }
+    for (let iu = 0; iu < nu; iu++) {
+      const iu2 = (iu + 1) % nu;
+      for (let iv = 0; iv < nv; iv++) {
+        const iv2 = (iv + 1) % nv;
+        const a = iu * nv + iv;
+        const b = iu2 * nv + iv;
+        const c = iu * nv + iv2;
+        edges.push([a, b, null]);
+        edges.push([a, c, null]);
+      }
+    }
+    topoLabel = 'S¹ × S¹ ⊂ S³ · Flat 4D Torus';
+  }
+
+  function buildHopfFibration() {
+    // Linked great circles (Hopf fibers) on S^3 projecting to nested interlocking tori in R^3!
+    verts = []; edges = []; faces = [];
+    const rings = [
+      { eta: 0.38, count: 8,  hueBase: 190 },
+      { eta: 0.78, count: 14, hueBase: 275 },
+      { eta: 1.16, count: 10, hueBase: 35 }
+    ];
+    const segs = 36;
+    const rScale = 1.12;
+    for (const rg of rings) {
+      const cE = Math.cos(rg.eta), sE = Math.sin(rg.eta);
+      for (let k = 0; k < rg.count; k++) {
+        const basePhi = (k / rg.count) * Math.PI * 2;
+        const startIdx = verts.length;
+        const hue = (rg.hueBase + (k / rg.count) * 65) % 360;
+        for (let s = 0; s < segs; s++) {
+          const xi = (s / segs) * Math.PI * 2;
+          const x = Math.cos(xi + basePhi) * sE * rScale;
+          const y = Math.sin(xi + basePhi) * sE * rScale;
+          const z = Math.cos(xi) * cE * rScale;
+          const w = Math.sin(xi) * cE * rScale;
+          verts.push([x, y, z, w]);
+          const next = startIdx + ((s + 1) % segs);
+          edges.push([startIdx + s, next, hue]);
+        }
+      }
+    }
+    topoLabel = 'S³ → S² · 32 Linked Fibers';
+  }
+
+  function build16CellDual() {
+    // Compound of Tesseract (8-cell) + its exact dual 16-Cell (Hyper-Octahedron)
+    buildTesseract();
+    const base = verts.length;
+    const s = 1.24;
+    const axes = [[s,0,0,0],[-s,0,0,0],[0,s,0,0],[0,-s,0,0],[0,0,s,0],[0,0,-s,0],[0,0,0,s],[0,0,0,-s]];
+    for (const a of axes) verts.push(a);
+    for (let i = 0; i < 8; i++) {
+      for (let j = i + 1; j < 8; j++) {
+        if ((i >> 1) === (j >> 1)) continue; // skip opposite poles
+        edges.push([base + i, base + j, 38]); // golden dual edges
+      }
+    }
+    topoLabel = '8-Cell ∪ 16-Cell Compound';
+  }
+
+  function loadShape(name) {
+    state.shape = name;
+    if (name === 'tesseract') {
+      buildTesseract();
+      setProj('persp');
+      state.wDist = 2.60;
+    } else if (name === 'cell24') {
+      build24Cell();
+      setProj('persp');
+      state.wDist = 2.55;
+    } else if (name === 'clifford') {
+      buildCliffordTorus();
+      setProj('stereo');
+      state.wDist = 2.15;
+    } else if (name === 'hopf') {
+      buildHopfFibration();
+      setProj('stereo');
+      state.wDist = 2.05;
+    } else if (name === 'dual') {
+      build16CellDual();
+      setProj('persp');
+      state.wDist = 2.75;
+    }
+    document.getElementById('slWdist').value = state.wDist;
+    document.getElementById('valWdist').textContent = state.wDist.toFixed(2);
+    document.getElementById('topoReadout').textContent = topoLabel;
+    document.querySelectorAll('.topbar [data-shape]').forEach(b => {
+      b.classList.toggle('active', b.dataset.shape === name);
+    });
+  }
+
+  function setProj(p) {
+    state.proj = p;
+    document.querySelectorAll('#projModes .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.proj === p);
+    });
+  }
+
+  // Rotate a 4D vector through all 6 SO(4) rotation planes
+  function rotate4D(v) {
+    let x = v[0], y = v[1], z = v[2], w = v[3];
+    let c, s, t;
+
+    // 4D planes (XW, YW, ZW)
+    c = Math.cos(state.aXW); s = Math.sin(state.aXW);
+    t = x * c - w * s; w = x * s + w * c; x = t;
+
+    c = Math.cos(state.aYW); s = Math.sin(state.aYW);
+    t = y * c - w * s; w = y * s + w * c; y = t;
+
+    c = Math.cos(state.aZW); s = Math.sin(state.aZW);
+    t = z * c - w * s; w = z * s + w * c; z = t;
+
+    // 3D planes (XZ, YZ, XY)
+    c = Math.cos(state.aXZ); s = Math.sin(state.aXZ);
+    t = x * c - z * s; z = x * s + z * c; x = t;
+
+    c = Math.cos(state.aYZ); s = Math.sin(state.aYZ);
+    t = y * c - z * s; z = y * s + z * c; y = t;
+
+    c = Math.cos(state.aXY); s = Math.sin(state.aXY);
+    t = x * c - y * s; y = x * s + y * c; x = t;
+
+    return [x, y, z, w];
+  }
+
+  // Color ramp by 4th-dimension coordinate W (-1 Violet -> 0 Cyan -> +1 Gold)
+  function colorFromW(w, alpha) {
+    const u = Math.max(0, Math.min(1, (w + 1.15) / 2.3));
+    let r, g, b;
+    if (u < 0.5) {
+      const k = u * 2;
+      r = 192 + (108 - 192) * k;
+      g = 132 + (229 - 132) * k;
+      b = 252 + (255 - 252) * k;
+    } else {
+      const k = (u - 0.5) * 2;
+      r = 108 + (255 - 108) * k;
+      g = 229 + (190 - 229) * k;
+      b = 255 + (107 - 255) * k;
+    }
+    return `rgba(${r | 0},${g | 0},${b | 0},${alpha.toFixed(3)})`;
+  }
+
+  function render() {
+    // Deep hyperspace radial background
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.5, 30, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    bg.addColorStop(0, '#0a0e22');
+    bg.addColorStop(0.58, '#050712');
+    bg.addColorStop(1, '#020308');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle 4D coordinate reticle
+    ctx.save();
+    ctx.strokeStyle = 'rgba(130, 165, 255, 0.05)';
+    ctx.lineWidth = 1;
+    const rad0 = Math.min(W, H) * 0.34;
+    ctx.beginPath();
+    ctx.arc(W * 0.5, H * 0.5, rad0, 0, Math.PI * 2);
+    ctx.arc(W * 0.5, H * 0.5, rad0 * 0.55, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    const fov = Math.min(W, H) * 0.44 * state.zoom;
+    const hw = W * 0.5, hh = H * 0.5;
+    const wDist = state.wDist;
+    const stereo = state.proj === 'stereo';
+
+    // Transform & project all 4D vertices -> 3D -> 2D
+    const proj = new Array(verts.length);
+    for (let i = 0; i < verts.length; i++) {
+      const [x, y, z, w] = rotate4D(verts[i]);
+      // 4D -> 3D projection (Perspective or Stereographic from S^3)
+      const denom4 = stereo ? Math.max(0.28, wDist * 0.72 - w) : Math.max(0.35, wDist - w);
+      const scale4 = (stereo ? 1.55 : wDist * 0.85) / denom4;
+      const x3 = x * scale4;
+      const y3 = y * scale4;
+      const z3 = z * scale4;
+
+      // 3D -> 2D perspective
+      const zCam = Math.max(0.4, 3.8 - z3);
+      const s2 = fov / (zCam * 0.68);
+      proj[i] = { x: hw + x3 * s2, y: hh - y3 * s2, z3, w, scale4 };
+    }
+
+    // 1. Translucent 4D cell faces (Tesseract / Dual)
+    if (state.showFaces && faces.length > 0) {
+      const sorted = faces.map(f => ({
+        f,
+        z: (proj[f[0]].z3 + proj[f[1]].z3 + proj[f[2]].z3 + proj[f[3]].z3) * 0.25,
+        w: (proj[f[0]].w + proj[f[1]].w + proj[f[2]].w + proj[f[3]].w) * 0.25
+      })).sort((a, b) => a.z - b.z);
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const item of sorted) {
+        const [a, b, c, d] = item.f;
+        ctx.beginPath();
+        ctx.moveTo(proj[a].x, proj[a].y);
+        ctx.lineTo(proj[b].x, proj[b].y);
+        ctx.lineTo(proj[c].x, proj[c].y);
+        ctx.lineTo(proj[d].x, proj[d].y);
+        ctx.closePath();
+        ctx.fillStyle = colorFromW(item.w, 0.048);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 2. Luminous 4D edges colored by W-coordinate depth (or Hopf fiber hue)
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    const isDense = edges.length > 400;
+
+    for (let i = 0; i < edges.length; i++) {
+      const [ia, ib, hue] = edges[i];
+      const pa = proj[ia], pb = proj[ib];
+      const avgW = (pa.w + pb.w) * 0.5;
+      const depthAlpha = Math.max(0.14, Math.min(0.92, (0.35 + (pa.scale4 + pb.scale4) * 0.28) * (isDense ? 0.58 : 0.92)));
+      const lw = isDense ? 1.35 : Math.max(1.2, Math.min(3.8, (pa.scale4 + pb.scale4) * 1.05));
+
+      if (hue !== null) {
+        ctx.strokeStyle = `hsla(${hue}, 92%, 68%, ${depthAlpha.toFixed(3)})`;
+      } else {
+        ctx.strokeStyle = colorFromW(avgW, depthAlpha);
+      }
+
+      // Soft outer glow pass for low-edge-count polytopes
+      if (!isDense) {
+        ctx.lineWidth = lw * 2.8;
+        ctx.globalAlpha = 0.26;
+        ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
+        ctx.globalAlpha = 1.0;
+      }
+
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      ctx.stroke();
+    }
+
+    // 3. Glowing 4D vertices (for polytopes)
+    if (state.showNodes && verts.length <= 64) {
+      for (let i = 0; i < proj.length; i++) {
+        const p = proj[i];
+        const r = Math.max(4, Math.min(18, p.scale4 * 6.5));
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.4, colorFromW(p.w, 0.85));
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // Pointer interaction: Drag = 3D rotate, Shift+Drag = 4D W-axis rotate!
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    if (e.shiftKey) {
+      state.aXW += dx * 0.008;
+      state.aYW += dy * 0.008;
+    } else {
+      state.aXZ += dx * 0.007;
+      state.aYZ += dy * 0.007;
+    }
+  });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    state.zoom = Math.max(0.45, Math.min(2.4, state.zoom - e.deltaY * 0.0008));
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hud-hidden');
+    else if (e.key === ' ') {
+      e.preventDefault();
+      state.paused = !state.paused;
+      document.getElementById('chkPause').checked = state.paused;
+    }
+  });
+
+  // Web Audio Hyper-Chord Synth
+  let audioCtx = null, audioEnabled = false, masterGain = null;
+  const chordOscs = [];
+
+  function toggleAudio() {
+    const btn = document.getElementById('btnAudio');
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 820;
+      lp.connect(masterGain); masterGain.connect(audioCtx.destination);
+      // 4D polychord (F# minor9 shimmer)
+      const freqs = [92.50, 185.00, 277.18, 329.63, 415.30];
+      for (let i = 0; i < freqs.length; i++) {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.value = freqs[i];
+        g.gain.value = 0.06 / (1 + i * 0.35);
+        osc.connect(g); g.connect(lp);
+        osc.start();
+        chordOscs.push({ osc, base: freqs[i] });
+      }
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioEnabled = !audioEnabled;
+    btn.classList.toggle('active', audioEnabled);
+    masterGain.gain.setTargetAtTime(audioEnabled ? 0.25 : 0.0001, audioCtx.currentTime, 0.22);
+  }
+
+  // UI wiring
+  document.querySelectorAll('.topbar [data-shape]').forEach(btn => {
+    btn.addEventListener('click', () => loadShape(btn.dataset.shape));
+  });
+  document.querySelectorAll('#projModes .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => setProj(btn.dataset.proj));
+  });
+  document.getElementById('slXw').addEventListener('input', e => {
+    state.xwSpeed = parseFloat(e.target.value);
+    document.getElementById('valXw').textContent = state.xwSpeed.toFixed(2);
+  });
+  document.getElementById('slYw').addEventListener('input', e => {
+    state.ywSpeed = parseFloat(e.target.value);
+    document.getElementById('valYw').textContent = state.ywSpeed.toFixed(2);
+  });
+  document.getElementById('slZw').addEventListener('input', e => {
+    state.zwSpeed = parseFloat(e.target.value);
+    document.getElementById('valZw').textContent = state.zwSpeed.toFixed(2);
+  });
+  document.getElementById('slWdist').addEventListener('input', e => {
+    state.wDist = parseFloat(e.target.value);
+    document.getElementById('valWdist').textContent = state.wDist.toFixed(2);
+  });
+  document.getElementById('chkFaces').addEventListener('change', e => { state.showFaces = e.target.checked; });
+  document.getElementById('chkNodes').addEventListener('change', e => { state.showNodes = e.target.checked; });
+  document.getElementById('chkSpin3d').addEventListener('change', e => { state.spin3d = e.target.checked; });
+  document.getElementById('chkPause').addEventListener('change', e => { state.paused = e.target.checked; });
+  document.getElementById('btnAudio').addEventListener('click', toggleAudio);
+  document.getElementById('btnHud').addEventListener('click', () => document.body.classList.add('hud-hidden'));
+  document.getElementById('btnHudRestore').addEventListener('click', () => document.body.classList.remove('hud-hidden'));
+  document.getElementById('btnPng').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `tesseract_4d_${state.shape}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+
+  // Animation loop
+  let lastT = performance.now();
+  const statAngles = document.getElementById('statAngles');
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+
+    if (!state.paused) {
+      state.aXW += dt * state.xwSpeed;
+      state.aYW += dt * state.ywSpeed;
+      state.aZW += dt * state.zwSpeed;
+      if (state.spin3d && !dragging) {
+        state.aXZ += dt * 0.24;
+        state.aYZ += dt * 0.14;
+      }
+    }
+
+    render();
+
+    const degXW = (((state.aXW * 180) / Math.PI) % 360 + 360) % 360;
+    const degYW = (((state.aYW * 180) / Math.PI) % 360 + 360) % 360;
+    statAngles.textContent = `XW ${degXW.toFixed(0)}° · YW ${degYW.toFixed(0)}°`;
+
+    if (audioEnabled && audioCtx) {
+      const t = audioCtx.currentTime;
+      for (let i = 0; i < chordOscs.length; i++) {
+        const mod = 1 + Math.sin(state.aXW + i * 1.1) * 0.008;
+        chordOscs[i].osc.frequency.setTargetAtTime(chordOscs[i].base * mod, t, 0.12);
+      }
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  loadShape('tesseract');
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

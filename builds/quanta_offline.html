@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QUANTA — Offline 2D Quantum Wavefunction Lab</title>
+<style>
+  :root {
+    --bg: #05070e;
+    --panel: rgba(9, 13, 24, 0.85);
+    --panel-border: rgba(138, 174, 255, 0.2);
+    --accent: #5ee7ff;
+    --accent-violet: #b682ff;
+    --accent-gold: #ffbe5c;
+    --text: #eaf2ff;
+    --muted: #8a9cb8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #sim {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: crosshair;
+  }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; pointer-events: none; z-index: 20;
+    transition: opacity 0.25s ease;
+  }
+  .topbar-group {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 999px;
+    padding: 6px 10px;
+    pointer-events: auto;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.48);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px;
+    padding: 2px 9px 2px 4px;
+    border-right: 1px solid rgba(255, 255, 255, 0.1);
+    margin-right: 2px;
+  }
+  .brand-orb {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff, #5ee7ff 45%, #8b5cf6 100%);
+    box-shadow: 0 0 12px rgba(94, 231, 255, 0.85);
+  }
+  .brand-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.16em; color: #fff;
+  }
+  .brand-sub {
+    font-size: 9px; letter-spacing: 0.11em; color: var(--muted); display: block; margin-top: 1px;
+  }
+  .offline-badge {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+    color: #79f2c0;
+    background: rgba(121, 242, 192, 0.1);
+    border: 1px solid rgba(121, 242, 192, 0.32);
+    border-radius: 999px;
+    padding: 2px 7px;
+  }
+
+  .btn {
+    appearance: none; border: 1px solid transparent;
+    background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 500;
+    padding: 6px 11px; border-radius: 999px;
+    cursor: pointer; transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+  .btn.active {
+    color: #fff;
+    background: rgba(94, 231, 255, 0.18);
+    border-color: rgba(94, 231, 255, 0.62);
+    box-shadow: 0 0 14px rgba(94, 231, 255, 0.22);
+  }
+  .btn.measure {
+    color: #ffe8c2;
+    background: rgba(255, 190, 92, 0.16);
+    border-color: rgba(255, 190, 92, 0.55);
+  }
+  .btn.measure:hover {
+    background: rgba(255, 190, 92, 0.30); color: #fff;
+  }
+  .btn.outline {
+    border-color: rgba(255, 255, 255, 0.14);
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .btn.outline:hover { border-color: rgba(94, 231, 255, 0.5); }
+
+  /* Top Hint Pill */
+  .hint-pill {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    background: rgba(8, 12, 22, 0.74);
+    border: 1px solid rgba(138, 174, 255, 0.16);
+    backdrop-filter: blur(8px);
+    color: #b7c8e6; font-size: 11.5px;
+    padding: 6px 14px; border-radius: 999px;
+    pointer-events: none; z-index: 15;
+    display: flex; align-items: center; gap: 8px;
+    transition: opacity 0.25s ease;
+    white-space: nowrap;
+  }
+  .hint-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent-violet);
+    box-shadow: 0 0 8px var(--accent-violet);
+  }
+
+  /* Bottom-Left Control Panel */
+  .panel {
+    position: fixed; left: 16px; bottom: 16px; width: 294px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 16px;
+    padding: 14px 15px;
+    z-index: 20;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.52);
+    transition: opacity 0.25s ease;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .panel-title {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; color: #a9c4eb;
+  }
+  .panel-eq {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: var(--accent);
+  }
+
+  .seg-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+    background: rgba(0, 0, 0, 0.34);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px; padding: 3px;
+    margin-bottom: 12px;
+  }
+  .seg-btn {
+    border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-size: 11px; font-weight: 600;
+    padding: 5px 4px; border-radius: 7px; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .seg-btn:hover { color: #fff; }
+  .seg-btn.active {
+    background: rgba(94, 231, 255, 0.18);
+    border-color: rgba(94, 231, 255, 0.5);
+    color: #fff;
+  }
+
+  .slider-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px;
+    margin-bottom: 11px;
+  }
+  .ctrl label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; color: var(--muted); margin-bottom: 5px;
+  }
+  .ctrl label span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: #dbe9ff;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(94, 231, 255, 0.85);
+    border: 2px solid #fff;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(94, 231, 255, 0.85);
+    border: 2px solid #fff;
+  }
+
+  .action-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    margin-bottom: 10px;
+  }
+  .mini-btn {
+    appearance: none;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #d6e4ff; font-size: 11px; font-weight: 500;
+    padding: 6px 8px; border-radius: 8px;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .mini-btn:hover {
+    background: rgba(94, 231, 255, 0.16);
+    border-color: rgba(94, 231, 255, 0.45);
+    color: #fff;
+  }
+
+  .footer-checks {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .toggle-check {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: #c4d5f2; cursor: pointer;
+  }
+  .toggle-check input { accent-color: var(--accent); cursor: pointer; }
+
+  /* Phase legend bar */
+  .phase-bar {
+    height: 5px; border-radius: 999px; margin-top: 9px;
+    background: linear-gradient(90deg, #ff4d79, #ffb84d, #70ff70, #4de8ff, #6b7cff, #d15cff, #ff4d79);
+    opacity: 0.85;
+  }
+  .phase-labels {
+    display: flex; justify-content: space-between;
+    font-size: 9.5px; color: var(--muted); margin-top: 3px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  /* Bottom-Right Telemetry */
+  .stats-badge {
+    position: fixed; right: 16px; bottom: 16px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    padding: 8px 13px;
+    z-index: 20;
+    text-align: right;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    transition: opacity 0.25s ease;
+  }
+  .stats-top {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; font-weight: 600; color: #fff;
+  }
+  .stats-top .gold { color: var(--accent-gold); }
+  .stats-top .cyan { color: var(--accent); }
+  .stats-sub {
+    font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+
+  body.hud-hidden .topbar,
+  body.hud-hidden .hint-pill,
+  body.hud-hidden .panel,
+  body.hud-hidden .stats-badge {
+    opacity: 0; pointer-events: none;
+  }
+  .hud-restore {
+    position: fixed; top: 14px; right: 16px; z-index: 30;
+    display: none;
+  }
+  body.hud-hidden .hud-restore { display: inline-block; }
+
+  @media (max-width: 920px) {
+    .hint-pill { display: none; }
+    .brand-sub, .offline-badge { display: none; }
+    .panel { width: 266px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="sim"></canvas>
+
+<div class="topbar">
+  <div class="topbar-group">
+    <div class="brand">
+      <div class="brand-orb"></div>
+      <div>
+        <div class="brand-title">QUANTA</div>
+        <span class="brand-sub">2D SCHRÖDINGER SOLVER</span>
+      </div>
+    </div>
+    <span class="offline-badge">0-DEP OFFLINE</span>
+    <button class="btn active" data-preset="double_slit">Double Slit</button>
+    <button class="btn" data-preset="tunneling">Quantum Tunneling</button>
+    <button class="btn" data-preset="corral">Quantum Corral</button>
+    <button class="btn" data-preset="harmonic">Harmonic Trap</button>
+    <button class="btn" data-preset="waveguide">Waveguide</button>
+  </div>
+  <div class="topbar-group">
+    <button class="btn measure" id="btnMeasure" title="Born-Rule Wavefunction Collapse (M)">Measure ψ</button>
+    <button class="btn outline" id="btnAudio">Quantum Chime</button>
+    <button class="btn outline" id="btnPng">PNG</button>
+    <button class="btn outline" id="btnHud" title="Toggle HUD (H)">☰</button>
+  </div>
+</div>
+
+<button class="btn outline hud-restore" id="btnHudRestore">Show HUD (H)</button>
+
+<div class="hint-pill">
+  <span class="hint-dot"></span>
+  <span>Click &amp; drag to launch an electron wavepacket · Switch tool to sculpt potential walls · Press M to collapse ψ via Born rule</span>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">QUANTUM CHAMBER</span>
+    <span class="panel-eq">iℏ ∂ψ/∂t = Ĥψ</span>
+  </div>
+
+  <div class="seg-row" id="toolModes">
+    <button class="seg-btn active" data-tool="wave">Fire Packet</button>
+    <button class="seg-btn" data-tool="wall">Draw Wall</button>
+    <button class="seg-btn" data-tool="erase">Erase Wall</button>
+  </div>
+
+  <div class="slider-grid">
+    <div class="ctrl">
+      <label>Momentum k <span id="valMom">1.15</span></label>
+      <input type="range" id="slMom" min="0.35" max="1.65" step="0.05" value="1.15">
+    </div>
+    <div class="ctrl">
+      <label>Barrier V₀ <span id="valPot">1.35</span></label>
+      <input type="range" id="slPot" min="0.30" max="1.80" step="0.05" value="1.35">
+    </div>
+    <div class="ctrl">
+      <label>Packet Width <span id="valSigma">8.0</span></label>
+      <input type="range" id="slSigma" min="4.0" max="15.0" step="0.5" value="8.0">
+    </div>
+    <div class="ctrl">
+      <label>Time Speed <span id="valSpeed">5x</span></label>
+      <input type="range" id="slSpeed" min="1" max="10" step="1" value="5">
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button class="mini-btn" id="btnRefire">Refire Packet</button>
+    <button class="mini-btn" id="btnClearScreen">Clear Detector</button>
+  </div>
+
+  <div class="footer-checks">
+    <label class="toggle-check">
+      <input type="checkbox" id="chkPhase" checked> Phase Color
+    </label>
+    <label class="toggle-check">
+      <input type="checkbox" id="chkDetector" checked> Detector Screen
+    </label>
+  </div>
+
+  <div class="phase-bar"></div>
+  <div class="phase-labels">
+    <span>arg(ψ) = -π</span>
+    <span>0</span>
+    <span>+π</span>
+  </div>
+</div>
+
+<div class="stats-badge">
+  <div class="stats-top">
+    <span class="gold" id="statNorm">∫|ψ|² = 1.00</span> · <span class="cyan" id="statCollapses">0 collapses</span>
+  </div>
+  <div class="stats-sub">Visscher Leapfrog · M Collapse · Space Pause · H HUD</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('sim');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  // Simulation lattice dimensions
+  const NX = 216;
+  const NY = 136;
+  const N = NX * NY;
+  const DT = 0.135;
+
+  // Complex wavefunction arrays (staggered Visscher leapfrog: psiR at t, psiI at t + dt/2)
+  const psiR = new Float32Array(N);
+  const psiI = new Float32Array(N);
+  const V = new Float32Array(N);        // Potential energy V(x,y)
+  const damp = new Float32Array(N);     // Absorbing boundary sponge
+  const detector = new Float32Array(NY); // Accumulated detector screen intensity on right edge
+
+  // Offscreen simulation image buffer
+  const offCanvas = document.createElement('canvas');
+  offCanvas.width = NX;
+  offCanvas.height = NY;
+  const offCtx = offCanvas.getContext('2d');
+  const imgData = offCtx.createImageData(NX, NY);
+  const pixels = imgData.data;
+
+  // Precomputed cyclic phase LUT (256 entries, vibrant quantum domain coloring)
+  const PHASE_LUT = new Uint8Array(256 * 3);
+  for (let i = 0; i < 256; i++) {
+    const h = (i / 256) * 6;
+    const x = 1 - Math.abs((h % 2) - 1);
+    let r = 0, g = 0, b = 0;
+    if (h < 1) { r = 1; g = x; b = 0.15; }
+    else if (h < 2) { r = x; g = 1; b = 0.25; }
+    else if (h < 3) { r = 0.15; g = 1; b = x; }
+    else if (h < 4) { r = 0.2; g = x; b = 1; }
+    else if (h < 5) { r = x; g = 0.28; b = 1; }
+    else { r = 1; g = 0.2; b = x; }
+    PHASE_LUT[i * 3] = Math.round(r * 255);
+    PHASE_LUT[i * 3 + 1] = Math.round(g * 255);
+    PHASE_LUT[i * 3 + 2] = Math.round(b * 255);
+  }
+
+  const state = {
+    preset: 'double_slit',
+    tool: 'wave',
+    momentum: 1.15,
+    barrierV: 1.35,
+    sigma: 8.0,
+    stepsPerFrame: 5,
+    phaseColor: true,
+    showDetector: true,
+    paused: false,
+    useSponge: true,
+    norm: 1.0,
+    collapses: 0,
+    collapseFlash: null // { gx, gy, t }
+  };
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Build absorbing boundary sponge
+  function buildSponge(enable) {
+    state.useSponge = enable;
+    const pad = 8;
+    for (let y = 0; y < NY; y++) {
+      for (let x = 0; x < NX; x++) {
+        let d = 1.0;
+        if (enable) {
+          const dx = Math.min(x, NX - 1 - x);
+          const dy = Math.min(y, NY - 1 - y);
+          const edge = Math.min(dx, dy);
+          if (edge < pad) {
+            const u = (pad - edge) / pad;
+            d = Math.exp(-0.085 * u * u);
+          }
+        }
+        damp[y * NX + x] = d;
+      }
+    }
+  }
+
+  // Add a normalized Gaussian wavepacket centered at (cx, cy) with momentum (kx, ky)
+  function addWavePacket(cx, cy, kx, ky, sigma, clearFirst) {
+    if (clearFirst) {
+      psiR.fill(0);
+      psiI.fill(0);
+    }
+    const inv2s2 = 1 / (2 * sigma * sigma);
+    const k2 = kx * kx + ky * ky;
+    // Half-step phase shift for Visscher staggered imaginary component
+    const halfDtPhase = 0.5 * DT * k2;
+    for (let y = 1; y < NY - 1; y++) {
+      const dy = y - cy;
+      for (let x = 1; x < NX - 1; x++) {
+        const idx = y * NX + x;
+        if (V[idx] > 1.2) continue;
+        const dx = x - cx;
+        const env = Math.exp(-(dx * dx + dy * dy) * inv2s2);
+        if (env < 1e-4) continue;
+        const ph = kx * dx + ky * dy;
+        psiR[idx] += env * Math.cos(ph);
+        psiI[idx] += env * Math.sin(ph - halfDtPhase);
+      }
+    }
+    normalizeWavefunction();
+  }
+
+  function normalizeWavefunction() {
+    let sum = 0;
+    for (let i = 0; i < N; i++) {
+      sum += psiR[i] * psiR[i] + psiI[i] * psiI[i];
+    }
+    if (sum > 1e-9) {
+      const inv = 1 / Math.sqrt(sum);
+      for (let i = 0; i < N; i++) {
+        psiR[i] *= inv;
+        psiI[i] *= inv;
+      }
+      state.norm = 1.0;
+    }
+  }
+
+  // Presets
+  function loadPreset(name) {
+    state.preset = name;
+    V.fill(0);
+    detector.fill(0);
+    state.collapseFlash = null;
+
+    if (name === 'double_slit') {
+      buildSponge(true);
+      setControls({ momentum: 1.15, barrierV: 1.50, sigma: 8.5, stepsPerFrame: 5 });
+      const bx = Math.floor(NX * 0.44);
+      const cy = Math.floor(NY * 0.5);
+      const slitGap = 15;
+      const slitHalfW = 4;
+      for (let y = 0; y < NY; y++) {
+        const inSlit1 = Math.abs(y - (cy - slitGap)) <= slitHalfW;
+        const inSlit2 = Math.abs(y - (cy + slitGap)) <= slitHalfW;
+        if (!inSlit1 && !inSlit2) {
+          for (let x = bx; x < bx + 4; x++) V[y * NX + x] = state.barrierV;
+        }
+      }
+      addWavePacket(NX * 0.22, NY * 0.5, state.momentum, 0, state.sigma, true);
+      // Pre-evolve so opening frame immediately displays glowing double-slit diffraction!
+      for (let s = 0; s < 145; s++) stepSimulation();
+    } else if (name === 'tunneling') {
+      buildSponge(true);
+      setControls({ momentum: 1.10, barrierV: 0.72, sigma: 8.5, stepsPerFrame: 5 });
+      const bx = Math.floor(NX * 0.50);
+      for (let y = 0; y < NY; y++) {
+        for (let x = bx; x < bx + 5; x++) V[y * NX + x] = state.barrierV;
+      }
+      addWavePacket(NX * 0.26, NY * 0.5, state.momentum, 0, state.sigma, true);
+      for (let s = 0; s < 100; s++) stepSimulation();
+    } else if (name === 'corral') {
+      buildSponge(true);
+      setControls({ momentum: 1.05, barrierV: 1.55, sigma: 7.0, stepsPerFrame: 5 });
+      const cx = NX * 0.52, cy = NY * 0.5;
+      const R = 36;
+      const atoms = 18;
+      for (let a = 0; a < atoms; a++) {
+        const ang = (a / atoms) * Math.PI * 2;
+        const ax = cx + Math.cos(ang) * R;
+        const ay = cy + Math.sin(ang) * R;
+        for (let y = Math.max(1, Math.floor(ay - 4)); y <= Math.min(NY - 2, Math.ceil(ay + 4)); y++) {
+          for (let x = Math.max(1, Math.floor(ax - 4)); x <= Math.min(NX - 2, Math.ceil(ax + 4)); x++) {
+            const d2 = (x - ax) ** 2 + (y - ay) ** 2;
+            if (d2 <= 10) V[y * NX + x] = Math.max(V[y * NX + x], state.barrierV * Math.exp(-d2 / 6));
+          }
+        }
+      }
+      addWavePacket(cx - 10, cy - 6, 0.85, 0.45, 7.5, true);
+      for (let s = 0; s < 90; s++) stepSimulation();
+    } else if (name === 'harmonic') {
+      buildSponge(false);
+      setControls({ momentum: 0.85, barrierV: 1.20, sigma: 7.5, stepsPerFrame: 5 });
+      const cx = NX * 0.5, cy = NY * 0.5;
+      for (let y = 0; y < NY; y++) {
+        for (let x = 0; x < NX; x++) {
+          const dx = (x - cx) / 52;
+          const dy = (y - cy) / 52;
+          V[y * NX + x] = Math.min(1.65, 0.48 * (dx * dx + dy * dy));
+        }
+      }
+      addWavePacket(cx - 24, cy - 8, 0.0, 0.72, 7.5, true);
+      for (let s = 0; s < 40; s++) stepSimulation();
+    } else if (name === 'waveguide') {
+      buildSponge(true);
+      setControls({ momentum: 1.20, barrierV: 1.60, sigma: 6.5, stepsPerFrame: 5 });
+      // Fill with potential, carve out a curved Y-splitter waveguide channel
+      for (let y = 0; y < NY; y++) {
+        for (let x = 0; x < NX; x++) {
+          const inEntry = x < NX * 0.42 && Math.abs(y - NY * 0.5) < 11;
+          const splitX = (x - NX * 0.42) * 0.46;
+          const inUpper = x >= NX * 0.40 && Math.abs(y - (NY * 0.5 - Math.min(34, splitX))) < 10;
+          const inLower = x >= NX * 0.40 && Math.abs(y - (NY * 0.5 + Math.min(34, splitX))) < 10;
+          if (!inEntry && !inUpper && !inLower) {
+            V[y * NX + x] = state.barrierV;
+          }
+        }
+      }
+      addWavePacket(NX * 0.16, NY * 0.5, state.momentum, 0, state.sigma, true);
+      for (let s = 0; s < 110; s++) stepSimulation();
+    }
+
+    updatePresetButtons();
+  }
+
+  function setControls(cfg) {
+    if (cfg.momentum !== undefined) state.momentum = cfg.momentum;
+    if (cfg.barrierV !== undefined) state.barrierV = cfg.barrierV;
+    if (cfg.sigma !== undefined) state.sigma = cfg.sigma;
+    if (cfg.stepsPerFrame !== undefined) state.stepsPerFrame = cfg.stepsPerFrame;
+    document.getElementById('slMom').value = state.momentum;
+    document.getElementById('slPot').value = state.barrierV;
+    document.getElementById('slSigma').value = state.sigma;
+    document.getElementById('slSpeed').value = state.stepsPerFrame;
+    syncReadouts();
+  }
+
+  function syncReadouts() {
+    document.getElementById('valMom').textContent = state.momentum.toFixed(2);
+    document.getElementById('valPot').textContent = state.barrierV.toFixed(2);
+    document.getElementById('valSigma').textContent = state.sigma.toFixed(1);
+    document.getElementById('valSpeed').textContent = state.stepsPerFrame + 'x';
+  }
+
+  function updatePresetButtons() {
+    document.querySelectorAll('.topbar [data-preset]').forEach(b => {
+      b.classList.toggle('active', b.dataset.preset === state.preset);
+    });
+  }
+
+  // Visscher symplectic leapfrog step for 2D Time-Dependent Schrödinger Equation
+  function stepSimulation() {
+    const dt = DT;
+    // Update Real part using Imaginary part
+    for (let y = 1; y < NY - 1; y++) {
+      const row = y * NX;
+      for (let x = 1; x < NX - 1; x++) {
+        const i = row + x;
+        const lapI = psiI[i - 1] + psiI[i + 1] + psiI[i - NX] + psiI[i + NX] - 4 * psiI[i];
+        psiR[i] = (psiR[i] + dt * (-lapI + V[i] * psiI[i])) * damp[i];
+      }
+    }
+    // Update Imaginary part using updated Real part
+    for (let y = 1; y < NY - 1; y++) {
+      const row = y * NX;
+      for (let x = 1; x < NX - 1; x++) {
+        const i = row + x;
+        const lapR = psiR[i - 1] + psiR[i + 1] + psiR[i - NX] + psiR[i + NX] - 4 * psiR[i];
+        psiI[i] = (psiI[i] + dt * (lapR - V[i] * psiR[i])) * damp[i];
+      }
+    }
+
+    // Accumulate detector screen near right boundary (x = NX - 13)
+    const detX = NX - 13;
+    for (let y = 4; y < NY - 4; y++) {
+      const i = y * NX + detX;
+      const prob = psiR[i] * psiR[i] + psiI[i] * psiI[i];
+      detector[y] += prob * 14.0;
+    }
+  }
+
+  // Born-Rule Quantum Measurement & Wavefunction Collapse!
+  function measureCollapse() {
+    let total = 0;
+    for (let i = 0; i < N; i++) {
+      total += psiR[i] * psiR[i] + psiI[i] * psiI[i];
+    }
+    if (total < 1e-7) {
+      addWavePacket(NX * 0.25, NY * 0.5, state.momentum, 0, state.sigma, true);
+      return;
+    }
+    let r = Math.random() * total;
+    let pick = Math.floor(N * 0.5);
+    for (let i = 0; i < N; i++) {
+      r -= (psiR[i] * psiR[i] + psiI[i] * psiI[i]);
+      if (r <= 0) { pick = i; break; }
+    }
+    const gx = pick % NX;
+    const gy = Math.floor(pick / NX);
+    // Collapse wavefunction to a tight localized spike (Heisenberg spread follows immediately!)
+    addWavePacket(gx, gy, 0, 0, 2.4, true);
+    state.collapses++;
+    state.collapseFlash = { gx, gy, t: 1.0 };
+    triggerCollapsePing(gy / NY);
+  }
+
+  // Render wavefunction & potential to offscreen buffer then upscale smoothly
+  function renderField() {
+    let sum = 0;
+    let maxProb = 1e-6;
+    for (let i = 0; i < N; i++) {
+      const p = psiR[i] * psiR[i] + psiI[i] * psiI[i];
+      sum += p;
+      if (p > maxProb) maxProb = p;
+    }
+    state.norm = sum;
+
+    // Adaptive exposure so faint tunneled/diffracted waves stay vividly legible
+    const gain = 1.0 / Math.max(0.0018, maxProb * 0.42);
+    const usePhase = state.phaseColor;
+
+    for (let i = 0; i < N; i++) {
+      const p = psiR[i] * psiR[i] + psiI[i] * psiI[i];
+      const pot = V[i];
+
+      // Soft HDR tone-map for probability density
+      const intensity = 1 - Math.exp(-Math.sqrt(p * gain) * 1.45);
+      let r = 5, g = 8, b = 17;
+
+      if (intensity > 0.004) {
+        if (usePhase) {
+          const ang = Math.atan2(psiI[i], psiR[i]); // -pi..pi
+          const lutIdx = (((ang + Math.PI) / (Math.PI * 2)) * 255) & 255;
+          const lr = PHASE_LUT[lutIdx * 3];
+          const lg = PHASE_LUT[lutIdx * 3 + 1];
+          const lb = PHASE_LUT[lutIdx * 3 + 2];
+          // Blend toward luminous white at peak probability density
+          const core = intensity * intensity * 0.55;
+          r += intensity * lr + core * 255;
+          g += intensity * lg + core * 255;
+          b += intensity * lb + core * 255;
+        } else {
+          r += intensity * 110 + intensity * intensity * 210;
+          g += intensity * 225 + intensity * intensity * 120;
+          b += intensity * 255;
+        }
+      }
+
+      // Potential barrier shading (sleek obsidian-amber glass walls)
+      if (pot > 0.02) {
+        const pv = Math.min(1, pot / 1.5);
+        r = r * (1 - pv * 0.55) + 46 * pv + 115 * pv * pv;
+        g = g * (1 - pv * 0.55) + 34 * pv + 72 * pv * pv;
+        b = b * (1 - pv * 0.55) + 56 * pv + 30 * pv * pv;
+      }
+
+      const o = i * 4;
+      pixels[o] = r > 255 ? 255 : r;
+      pixels[o + 1] = g > 255 ? 255 : g;
+      pixels[o + 2] = b > 255 ? 255 : b;
+      pixels[o + 3] = 255;
+    }
+
+    offCtx.putImageData(imgData, 0, 0);
+
+    // Draw smoothly scaled field
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(offCanvas, 0, 0, W, H);
+
+    // Subtle scientific grid overlay
+    ctx.save();
+    ctx.strokeStyle = 'rgba(130, 175, 255, 0.045)';
+    ctx.lineWidth = 1;
+    const stepX = W / 12, stepY = H / 8;
+    ctx.beginPath();
+    for (let x = stepX; x < W; x += stepX) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let y = stepY; y < H; y += stepY) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+
+    // Right-edge Detector Screen interference histogram
+    if (state.showDetector && state.preset !== 'harmonic') {
+      const sx = ((NX - 13) / NX) * W;
+      ctx.strokeStyle = 'rgba(94, 231, 255, 0.25)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(sx, 72);
+      ctx.lineTo(sx, H - 72);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      let dMax = 0.001;
+      for (let y = 0; y < NY; y++) if (detector[y] > dMax) dMax = detector[y];
+
+      ctx.beginPath();
+      ctx.moveTo(sx, 0);
+      for (let y = 0; y < NY; y++) {
+        const py = (y / NY) * H;
+        const bar = Math.min(72, (detector[y] / dMax) * 62);
+        ctx.lineTo(sx + bar, py);
+      }
+      ctx.lineTo(sx, H);
+      ctx.closePath();
+      const dg = ctx.createLinearGradient(sx, 0, sx + 64, 0);
+      dg.addColorStop(0, 'rgba(94, 231, 255, 0.14)');
+      dg.addColorStop(1, 'rgba(255, 190, 92, 0.55)');
+      ctx.fillStyle = dg;
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(120, 238, 255, 0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let y = 0; y < NY; y++) {
+        const py = (y / NY) * H;
+        const bar = Math.min(72, (detector[y] / dMax) * 62);
+        if (y === 0) ctx.moveTo(sx + bar, py);
+        else ctx.lineTo(sx + bar, py);
+      }
+      ctx.stroke();
+    }
+
+    // Collapse measurement flash crosshair
+    if (state.collapseFlash) {
+      const f = state.collapseFlash;
+      const fx = (f.gx / NX) * W;
+      const fy = (f.gy / NY) * H;
+      const r = (1 - f.t) * 65 + 8;
+      ctx.strokeStyle = `rgba(255, 210, 110, ${f.t.toFixed(2)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(fx, fy, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(fx - 14, fy); ctx.lineTo(fx + 14, fy);
+      ctx.moveTo(fx, fy - 14); ctx.lineTo(fx, fy + 14);
+      ctx.stroke();
+      f.t -= 0.025;
+      if (f.t <= 0) state.collapseFlash = null;
+    }
+
+    // Aiming momentum vector when dragging a new wavepacket
+    if (aimDrag) {
+      ctx.strokeStyle = '#5ee7ff';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(aimDrag.x0, aimDrag.y0);
+      ctx.lineTo(aimDrag.x1, aimDrag.y1);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(aimDrag.x0, aimDrag.y0, 7, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(94, 231, 255, 0.45)';
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // Pointer interaction (fire wavepacket or paint/erase potential wall)
+  let pointerDown = false;
+  let aimDrag = null;
+
+  function paintWall(clientX, clientY, val) {
+    const gx = Math.floor((clientX / W) * NX);
+    const gy = Math.floor((clientY / H) * NY);
+    const r = 3;
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        if (dx * dx + dy * dy > r * r) continue;
+        const x = gx + dx, y = gy + dy;
+        if (x > 2 && x < NX - 3 && y > 2 && y < NY - 3) {
+          V[y * NX + x] = val;
+        }
+      }
+    }
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    pointerDown = true;
+    canvas.setPointerCapture(e.pointerId);
+    if (state.tool === 'wave') {
+      aimDrag = { x0: e.clientX, y0: e.clientY, x1: e.clientX, y1: e.clientY };
+    } else if (state.tool === 'wall') {
+      paintWall(e.clientX, e.clientY, state.barrierV);
+    } else if (state.tool === 'erase') {
+      paintWall(e.clientX, e.clientY, 0);
+    }
+  });
+
+  canvas.addEventListener('pointermove', e => {
+    if (!pointerDown) return;
+    if (state.tool === 'wave' && aimDrag) {
+      aimDrag.x1 = e.clientX;
+      aimDrag.y1 = e.clientY;
+    } else if (state.tool === 'wall') {
+      paintWall(e.clientX, e.clientY, state.barrierV);
+    } else if (state.tool === 'erase') {
+      paintWall(e.clientX, e.clientY, 0);
+    }
+  });
+
+  canvas.addEventListener('pointerup', () => {
+    if (aimDrag) {
+      const gx = (aimDrag.x0 / W) * NX;
+      const gy = (aimDrag.y0 / H) * NY;
+      const dx = aimDrag.x1 - aimDrag.x0;
+      const dy = aimDrag.y1 - aimDrag.y0;
+      const dist = Math.hypot(dx, dy);
+      let kx = state.momentum, ky = 0;
+      if (dist > 8) {
+        const mag = Math.min(1.65, Math.max(0.35, dist / 95));
+        kx = (dx / dist) * mag;
+        ky = (dy / dist) * mag;
+      }
+      addWavePacket(gx, gy, kx, ky, state.sigma, false);
+      aimDrag = null;
+    }
+    pointerDown = false;
+  });
+
+  // Keyboard shortcuts
+  window.addEventListener('keydown', e => {
+    if (e.key === 'h' || e.key === 'H') {
+      document.body.classList.toggle('hud-hidden');
+    } else if (e.key === 'm' || e.key === 'M') {
+      measureCollapse();
+    } else if (e.key === ' ') {
+      e.preventDefault();
+      state.paused = !state.paused;
+    }
+  });
+
+  // Web Audio Quantum Chime & Collapse Geiger-Ping
+  let audioCtx = null;
+  let audioEnabled = false;
+  let masterGain = null;
+  let droneOsc1 = null, droneOsc2 = null;
+
+  function toggleAudio() {
+    const btn = document.getElementById('btnAudio');
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      masterGain.connect(audioCtx.destination);
+
+      droneOsc1 = audioCtx.createOscillator();
+      droneOsc2 = audioCtx.createOscillator();
+      const g1 = audioCtx.createGain(), g2 = audioCtx.createGain();
+      droneOsc1.type = 'sine'; droneOsc1.frequency.value = 174.61;
+      droneOsc2.type = 'triangle'; droneOsc2.frequency.value = 261.63;
+      g1.gain.value = 0.08; g2.gain.value = 0.04;
+      droneOsc1.connect(g1); g1.connect(masterGain);
+      droneOsc2.connect(g2); g2.connect(masterGain);
+      droneOsc1.start(); droneOsc2.start();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioEnabled = !audioEnabled;
+    btn.classList.toggle('active', audioEnabled);
+    const now = audioCtx.currentTime;
+    masterGain.gain.cancelScheduledValues(now);
+    masterGain.gain.setTargetAtTime(audioEnabled ? 0.25 : 0.0001, now, 0.16);
+  }
+
+  function triggerCollapsePing(yNorm) {
+    if (!audioEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(520 + (1 - yNorm) * 680, now);
+    osc.frequency.exponentialRampToValueAtTime(280, now + 0.24);
+    g.gain.setValueAtTime(0.28, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+    osc.connect(g);
+    g.connect(masterGain);
+    osc.start(now);
+    osc.stop(now + 0.28);
+  }
+
+  // Wire UI
+  document.querySelectorAll('.topbar [data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+  });
+  document.querySelectorAll('#toolModes .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.tool = btn.dataset.tool;
+      document.querySelectorAll('#toolModes .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+  document.getElementById('slMom').addEventListener('input', e => { state.momentum = parseFloat(e.target.value); syncReadouts(); });
+  document.getElementById('slPot').addEventListener('input', e => { state.barrierV = parseFloat(e.target.value); syncReadouts(); });
+  document.getElementById('slSigma').addEventListener('input', e => { state.sigma = parseFloat(e.target.value); syncReadouts(); });
+  document.getElementById('slSpeed').addEventListener('input', e => { state.stepsPerFrame = parseInt(e.target.value, 10); syncReadouts(); });
+  document.getElementById('chkPhase').addEventListener('change', e => { state.phaseColor = e.target.checked; });
+  document.getElementById('chkDetector').addEventListener('change', e => { state.showDetector = e.target.checked; });
+  document.getElementById('btnMeasure').addEventListener('click', measureCollapse);
+  document.getElementById('btnAudio').addEventListener('click', toggleAudio);
+  document.getElementById('btnRefire').addEventListener('click', () => {
+    addWavePacket(NX * 0.22, NY * 0.5, state.momentum, 0, state.sigma, true);
+  });
+  document.getElementById('btnClearScreen').addEventListener('click', () => detector.fill(0));
+  document.getElementById('btnHud').addEventListener('click', () => document.body.classList.add('hud-hidden'));
+  document.getElementById('btnHudRestore').addEventListener('click', () => document.body.classList.remove('hud-hidden'));
+  document.getElementById('btnPng').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `quanta_${state.preset}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+
+  // Main animation loop
+  const statNorm = document.getElementById('statNorm');
+  const statCollapses = document.getElementById('statCollapses');
+
+  function loop() {
+    if (!state.paused) {
+      for (let s = 0; s < state.stepsPerFrame; s++) {
+        stepSimulation();
+      }
+      // If wave has completely absorbed into boundaries, gently re-emit on Double Slit / Tunneling
+      if (state.norm < 0.015 && (state.preset === 'double_slit' || state.preset === 'tunneling' || state.preset === 'waveguide')) {
+        addWavePacket(NX * 0.20, NY * 0.5, state.momentum, 0, state.sigma, true);
+      }
+    }
+    renderField();
+    if (audioEnabled && audioCtx && droneOsc2) {
+      const f = 220 + Math.min(1, state.norm) * 140;
+      droneOsc2.frequency.setTargetAtTime(f, audioCtx.currentTime, 0.15);
+    }
+    statNorm.textContent = `∫|ψ|² = ${state.norm.toFixed(2)}`;
+    statCollapses.textContent = `${state.collapses} ${state.collapses === 1 ? 'collapse' : 'collapses'}`;
+    requestAnimationFrame(loop);
+  }
+
+  loadPreset('double_slit');
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

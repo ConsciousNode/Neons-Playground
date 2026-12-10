@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AETHERFLOW // Zero-Dependency Navier-Stokes Fluid Studio</title>
+  <style>
+    :root {
+      --bg: #030408;
+      --glass: rgba(8, 11, 20, 0.72);
+      --border: rgba(255, 255, 255, 0.12);
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: #f1f5f9;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    #fluidCanvas {
+      position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+      touch-action: none; cursor: crosshair;
+    }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+
+    .hud-layer { transition: opacity 0.28s ease, transform 0.28s ease; }
+    .hud-hidden { opacity: 0 !important; pointer-events: none !important; transform: translateY(6px); }
+
+    button { font-family: inherit; border: 0; background: transparent; color: inherit; cursor: pointer; }
+
+    .top-bar {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none;
+    }
+
+    .bar-group {
+      pointer-events: auto; border-radius: 16px; padding: 7px 12px;
+      display: flex; align-items: center; gap: 10px; max-width: 100%; overflow-x: auto;
+    }
+
+    .brand { display: flex; align-items: center; gap: 8px; padding-right: 10px; border-right: 1px solid rgba(255,255,255,0.12); flex-shrink: 0; }
+    .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: #f472b6; box-shadow: 0 0 12px #f472b6; }
+    .brand-title { font-size: 12px; font-weight: 800; letter-spacing: 0.18em; line-height: 1; color: #fff; }
+    .brand-sub { font-size: 9px; letter-spacing: 0.12em; color: #94a3b8; margin-top: 3px; line-height: 1; }
+    .badge-off {
+      font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+      background: rgba(52, 211, 153, 0.16); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35); margin-left: 4px;
+    }
+
+    .pill-row { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+    .mode-btn {
+      padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 500; color: #cbd5e1;
+      border: 1px solid transparent; transition: all 0.16s ease; white-space: nowrap;
+    }
+    .mode-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+    .mode-btn.active { background: rgba(244,114,182,0.2); color: #f9a8d4; border-color: rgba(244,114,182,0.45); font-weight: 600; }
+
+    .burst-btn {
+      padding: 6px 12px; border-radius: 11px; font-size: 11.5px; font-weight: 700; letter-spacing: 0.05em; color: #fff;
+      background: linear-gradient(135deg, #ec4899 0%, #8b5cf6 55%, #06b6d4 100%);
+      box-shadow: 0 0 20px rgba(236, 72, 153, 0.45);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .burst-btn:hover { filter: brightness(1.14); }
+    .burst-btn:active { transform: scale(0.96); }
+
+    .icon-btn {
+      padding: 6px 9px; border-radius: 10px; font-size: 12px; color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.12); display: inline-flex; align-items: center; gap: 5px;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.1); }
+    .icon-btn.on { background: rgba(52,211,153,0.2); color: #6ee7b7; border-color: rgba(52,211,153,0.45); }
+
+    .hint-banner {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 15; pointer-events: none;
+      border-radius: 999px; padding: 6px 15px; font-size: 11px; color: #cbd5e1;
+      display: flex; align-items: center; gap: 8px; transition: opacity 0.6s ease;
+    }
+
+    .dock {
+      position: fixed; bottom: 12px; left: 12px; z-index: 20; width: 312px; max-width: calc(100vw - 24px);
+      border-radius: 18px; padding: 14px;
+    }
+    .dock-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .sec-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #f9a8d4; }
+
+    .tool-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+      background: rgba(0,0,0,0.35); padding: 4px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);
+      margin-bottom: 11px;
+    }
+    .tool-btn {
+      padding: 6px 4px; border-radius: 8px; font-size: 11px; font-weight: 500; color: #94a3b8;
+      border: 1px solid transparent; transition: all 0.15s ease;
+    }
+    .tool-btn.active { background: rgba(56,189,248,0.22); color: #bae6fd; border-color: rgba(56,189,248,0.42); font-weight: 600; }
+
+    .ctrl { margin-bottom: 10px; }
+    .ctrl-meta { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; margin-bottom: 4px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    select {
+      width: 100%; background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 9px; padding: 6px 8px; font-size: 12px; color: #f1f5f9; outline: none;
+    }
+
+    input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.15); outline: none; cursor: pointer; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #f472b6; box-shadow: 0 0 10px rgba(244,114,182,0.75); }
+    input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #f472b6; cursor: pointer; }
+
+    .telemetry { position: fixed; bottom: 12px; right: 12px; z-index: 20; border-radius: 16px; padding: 10px 14px; text-align: right; }
+    .restore-btn { position: fixed; bottom: 12px; right: 12px; z-index: 30; border-radius: 999px; padding: 7px 14px; font-size: 11px; color: #e2e8f0; display: none; }
+    @media (max-width: 640px) { .telemetry, .hint-banner { display: none; } }
+  </style>
+</head>
+<body>
+  <canvas id="fluidCanvas"></canvas>
+
+  <header id="topHud" class="hud-layer top-bar">
+    <div class="glass bar-group">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <div class="brand-title">AETHERFLOW <span class="badge-off">0-DEP OFFLINE</span></div>
+          <div class="brand-sub">NAVIER-STOKES FLUID STUDIO</div>
+        </div>
+      </div>
+
+      <div class="pill-row">
+        <button data-mode="nebula" class="mode-btn active">Nebula Jets</button>
+        <button data-mode="karman" class="mode-btn">Kármán Tunnel</button>
+        <button data-mode="quad" class="mode-btn">Quad Vortex</button>
+        <button data-mode="zen" class="mode-btn">Zen Canvas</button>
+      </div>
+    </div>
+
+    <div class="glass bar-group" style="gap:6px;padding:7px 9px;">
+      <button id="btnAudio" class="icon-btn" title="Toggle Fluid Resonance Sound">Sound</button>
+      <button id="btnBurst" class="burst-btn" title="Inject Radial Plasma Burst (Space)">✦ PULSE BURST</button>
+      <button id="btnSnap" class="icon-btn" title="Save PNG">PNG</button>
+      <button id="btnDock" class="icon-btn" title="Toggle Controls">☰</button>
+    </div>
+  </header>
+
+  <div id="hintBanner" class="glass hint-banner">
+    <span style="width:6px;height:6px;border-radius:50%;background:#f472b6;"></span>
+    <span>Drag to paint turbulent fluid vortices · Switch to Pillar tool to carve real Kármán eddies · Press Space for Pulse Burst</span>
+  </div>
+
+  <aside id="controlDock" class="hud-layer glass dock">
+    <div class="dock-head">
+      <span class="sec-lbl">Fluid Sculptor</span>
+      <button id="btnClear" class="mono" style="font-size:10px;color:#fb7185;">Clear Tank</button>
+    </div>
+
+    <div class="tool-grid">
+      <button data-tool="ink" class="tool-btn active">Ink Jet</button>
+      <button data-tool="vortex" class="tool-btn">Swirl Only</button>
+      <button data-tool="obstacle" class="tool-btn">Glass Pillar</button>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-meta"><span>Color Palette</span></div>
+      <select id="selPalette">
+        <option value="cyber">Cyber Plasma</option>
+        <option value="solar">Solar Magma</option>
+        <option value="bio">Bioluminescent</option>
+        <option value="gold">Kintsugi Gold</option>
+        <option value="prism">Full Prism</option>
+      </select>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-meta"><span>Vorticity Curl</span><span id="valCurl" class="mono" style="color:#f9a8d4;">28</span></div>
+      <input id="slCurl" type="range" min="0" max="55" step="1" value="28" />
+    </div>
+
+    <div class="two-col ctrl">
+      <div>
+        <div class="ctrl-meta"><span>Dye Persistence</span><span id="valFade" class="mono" style="color:#7dd3fc;">99.1%</span></div>
+        <input id="slFade" type="range" min="0.960" max="0.999" step="0.001" value="0.991" />
+      </div>
+      <div>
+        <div class="ctrl-meta"><span>Jet Radius</span><span id="valRad" class="mono" style="color:#7dd3fc;">4.5</span></div>
+        <input id="slRad" type="range" min="2" max="9" step="0.5" value="4.5" />
+      </div>
+    </div>
+  </aside>
+
+  <div id="telemetryHud" class="hud-layer glass telemetry">
+    <div style="font-size:12px;font-weight:700;color:#f9a8d4;"><span id="statVort">CURL 0.0</span> <span style="color:#475569;">|</span> <span id="statFps" class="mono" style="color:#7dd3fc;">60 FPS</span></div>
+    <div style="font-size:10px;color:#94a3b8;margin-top:3px;">Real-Time Eulerian Solver · <span class="mono" style="color:#e2e8f0;">Space</span> Burst · <span class="mono" style="color:#e2e8f0;">H</span> HUD</div>
+  </div>
+  <button id="btnShowHud" class="glass restore-btn">Show HUD (H)</button>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. OPTIONAL FLUID RESONANCE WEB AUDIO ENGINE
+      // ============================================================
+      const fluidAudio = {
+        ctx: null, gain: null, filter: null, on: false,
+
+        init() {
+          if (this.ctx) return;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+
+          // Soft stereo pink-ish fluid noise bed + harmonic chord shimmer
+          const bufLen = this.ctx.sampleRate * 2;
+          const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0;
+          for (let i = 0; i < bufLen; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.997 * b0 + white * 0.029;
+            b1 = 0.985 * b1 + white * 0.032;
+            b2 = 0.950 * b2 + white * 0.048;
+            data[i] = (b0 + b1 + b2) * 0.45;
+          }
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = buf;
+          noise.loop = true;
+
+          this.filter = this.ctx.createBiquadFilter();
+          this.filter.type = 'bandpass';
+          this.filter.frequency.value = 340;
+          this.filter.Q.value = 3.5;
+
+          this.gain = this.ctx.createGain();
+          this.gain.gain.value = 0.0001;
+
+          noise.connect(this.filter);
+          this.filter.connect(this.gain);
+          this.gain.connect(this.ctx.destination);
+          noise.start();
+        },
+
+        toggle() {
+          this.init();
+          if (!this.ctx) return;
+          if (this.on) {
+            this.on = false;
+            this.gain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.2);
+          } else {
+            if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+            this.on = true;
+          }
+          const btn = document.getElementById('btnAudio');
+          btn.classList.toggle('on', this.on);
+          btn.textContent = this.on ? 'Sound: ON' : 'Sound';
+        },
+
+        update(turbulence) {
+          if (!this.on || !this.ctx || !this.gain) return;
+          const now = this.ctx.currentTime;
+          const f = 220 + Math.min(1400, turbulence * 110);
+          const g = 0.04 + Math.min(0.22, turbulence * 0.022);
+          this.filter.frequency.setTargetAtTime(f, now, 0.08);
+          this.gain.gain.setTargetAtTime(g, now, 0.08);
+        }
+      };
+
+      // ============================================================
+      // 2. JOS STAM EULERIAN NAVIER-STOKES SOLVER (Float32Array)
+      // ============================================================
+      const canvas = document.getElementById('fluidCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // Simulation grid dimensions (aspect-matched, super fast at 60 FPS)
+      let NX = 144;
+      let NY = 90;
+      let N = NX * NY;
+
+      let u, v, u0, v0, p, div, curl;
+      let r, g, b, r0, g0, b0;
+      let solid; // 1 = glass obstacle pillar, 0 = fluid
+      let offCanvas, offCtx, imgData;
+
+      function idx(x, y) { return x + y * NX; }
+
+      function allocGrid() {
+        const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+        if (aspect >= 1) {
+          NX = 148;
+          NY = Math.max(72, Math.round(NX / aspect));
+        } else {
+          NY = 140;
+          NX = Math.max(72, Math.round(NY * aspect));
+        }
+        N = NX * NY;
+
+        u = new Float32Array(N); v = new Float32Array(N);
+        u0 = new Float32Array(N); v0 = new Float32Array(N);
+        p = new Float32Array(N); div = new Float32Array(N);
+        curl = new Float32Array(N);
+        r = new Float32Array(N); g = new Float32Array(N); b = new Float32Array(N);
+        r0 = new Float32Array(N); g0 = new Float32Array(N); b0 = new Float32Array(N);
+        solid = new Uint8Array(N);
+
+        offCanvas = document.createElement('canvas');
+        offCanvas.width = NX;
+        offCanvas.height = NY;
+        offCtx = offCanvas.getContext('2d');
+        imgData = offCtx.createImageData(NX, NY);
+      }
+
+      function setBounds(type, arr) {
+        for (let x = 1; x < NX - 1; x++) {
+          arr[idx(x, 0)] = type === 2 ? -arr[idx(x, 1)] : arr[idx(x, 1)];
+          arr[idx(x, NY - 1)] = type === 2 ? -arr[idx(x, NY - 2)] : arr[idx(x, NY - 2)];
+        }
+        for (let y = 1; y < NY - 1; y++) {
+          arr[idx(0, y)] = type === 1 ? -arr[idx(1, y)] : arr[idx(1, y)];
+          arr[idx(NX - 1, y)] = type === 1 ? -arr[idx(NX - 2, y)] : arr[idx(NX - 2, y)];
+        }
+        for (let i = 0; i < N; i++) {
+          if (solid[i]) arr[i] = 0;
+        }
+      }
+
+      function advect(type, dst, src, velX, velY, dt) {
+        const dtX = dt * (NX - 2);
+        const dtY = dt * (NY - 2);
+        const maxX = NX - 1.5;
+        const maxY = NY - 1.5;
+
+        for (let y = 1; y < NY - 1; y++) {
+          const row = y * NX;
+          for (let x = 1; x < NX - 1; x++) {
+            const k = row + x;
+            if (solid[k]) { dst[k] = 0; continue; }
+
+            let px = x - dtX * velX[k];
+            let py = y - dtY * velY[k];
+            if (px < 0.5) px = 0.5; else if (px > maxX) px = maxX;
+            if (py < 0.5) py = 0.5; else if (py > maxY) py = maxY;
+
+            const i0 = px | 0; const i1 = i0 + 1;
+            const j0 = py | 0; const j1 = j0 + 1;
+            const s1 = px - i0; const s0 = 1 - s1;
+            const t1 = py - j0; const t0 = 1 - t1;
+
+            const r0i = j0 * NX;
+            const r1i = j1 * NX;
+            dst[k] =
+              s0 * (t0 * src[r0i + i0] + t1 * src[r1i + i0]) +
+              s1 * (t0 * src[r0i + i1] + t1 * src[r1i + i1]);
+          }
+        }
+        setBounds(type, dst);
+      }
+
+      function project(velX, velY) {
+        const hX = 1.0 / (NX - 2);
+        const hY = 1.0 / (NY - 2);
+        for (let y = 1; y < NY - 1; y++) {
+          const row = y * NX;
+          for (let x = 1; x < NX - 1; x++) {
+            const k = row + x;
+            div[k] = -0.5 * ((velX[k + 1] - velX[k - 1]) * hX + (velY[k + NX] - velY[k - NX]) * hY);
+            p[k] = 0;
+          }
+        }
+        setBounds(0, div);
+        setBounds(0, p);
+
+        for (let iter = 0; iter < 14; iter++) {
+          for (let y = 1; y < NY - 1; y++) {
+            const row = y * NX;
+            for (let x = 1; x < NX - 1; x++) {
+              const k = row + x;
+              if (solid[k]) continue;
+              p[k] = (div[k] + p[k - 1] + p[k + 1] + p[k - NX] + p[k + NX]) * 0.25;
+            }
+          }
+          setBounds(0, p);
+        }
+
+        for (let y = 1; y < NY - 1; y++) {
+          const row = y * NX;
+          for (let x = 1; x < NX - 1; x++) {
+            const k = row + x;
+            if (solid[k]) continue;
+            velX[k] -= 0.5 * (p[k + 1] - p[k - 1]) * (NX - 2);
+            velY[k] -= 0.5 * (p[k + NX] - p[k - NX]) * (NY - 2);
+          }
+        }
+        setBounds(1, velX);
+        setBounds(2, velY);
+      }
+
+      function applyVorticity(dt, strength) {
+        let totalCurl = 0;
+        for (let y = 1; y < NY - 1; y++) {
+          const row = y * NX;
+          for (let x = 1; x < NX - 1; x++) {
+            const k = row + x;
+            const c = (v[k + 1] - v[k - 1]) - (u[k + NX] - u[k - NX]);
+            curl[k] = c;
+            totalCurl += Math.abs(c);
+          }
+        }
+        if (strength <= 0.1) return totalCurl / N;
+
+        const eps = strength * dt * 0.35;
+        for (let y = 2; y < NY - 2; y++) {
+          const row = y * NX;
+          for (let x = 2; x < NX - 2; x++) {
+            const k = row + x;
+            if (solid[k]) continue;
+            const dx = Math.abs(curl[k + 1]) - Math.abs(curl[k - 1]);
+            const dy = Math.abs(curl[k + NX]) - Math.abs(curl[k - NX]);
+            const len = Math.hypot(dx, dy) + 1e-5;
+            const nx = dx / len;
+            const ny = dy / len;
+            u[k] += ny * curl[k] * eps;
+            v[k] -= nx * curl[k] * eps;
+          }
+        }
+        return totalCurl / N;
+      }
+
+      // ============================================================
+      // 3. COLOR PALETTES, SPLAT INJECTION & PRESET MODES
+      // ============================================================
+      const state = {
+        mode: 'nebula', // nebula | karman | quad | zen
+        tool: 'ink',    // ink | vortex | obstacle
+        palette: 'cyber',
+        curl: 28,
+        fade: 0.991,
+        radius: 4.5,
+        hudHidden: false,
+        dockOpen: true,
+        pointer: { down: false, x: 0, y: 0, px: 0, py: 0 }
+      };
+
+      function paletteRGB(t) {
+        const p = state.palette;
+        const a = t * Math.PI * 2;
+        if (p === 'cyber') {
+          return [0.45 + 0.55 * Math.sin(a), 0.35 + 0.55 * Math.sin(a + 2.1), 0.65 + 0.35 * Math.cos(a + 0.8)];
+        } else if (p === 'solar') {
+          return [0.95, 0.35 + 0.45 * Math.sin(a), 0.08 + 0.15 * Math.cos(a)];
+        } else if (p === 'bio') {
+          return [0.08 + 0.2 * Math.sin(a), 0.65 + 0.35 * Math.cos(a), 0.72 + 0.28 * Math.sin(a + 1.5)];
+        } else if (p === 'gold') {
+          return [0.92 + 0.08 * Math.sin(a), 0.72 + 0.2 * Math.sin(a + 0.4), 0.25 + 0.18 * Math.cos(a)];
+        } else {
+          return [0.5 + 0.5 * Math.sin(a), 0.5 + 0.5 * Math.sin(a + 2.09), 0.5 + 0.5 * Math.sin(a + 4.18)];
+        }
+      }
+
+      function splat(gx, gy, vx, vy, col, rad = state.radius) {
+        const rCeil = Math.ceil(rad);
+        const rSq = rad * rad;
+        const cx = Math.round(gx);
+        const cy = Math.round(gy);
+        for (let dy = -rCeil; dy <= rCeil; dy++) {
+          const y = cy + dy;
+          if (y < 1 || y >= NY - 1) continue;
+          for (let dx = -rCeil; dx <= rCeil; dx++) {
+            const x = cx + dx;
+            if (x < 1 || x >= NX - 1) continue;
+            const d2 = dx * dx + dy * dy;
+            if (d2 > rSq) continue;
+            const k = idx(x, y);
+            if (solid[k]) continue;
+            const w = Math.exp(-d2 / (rSq * 0.42));
+            u[k] += vx * w;
+            v[k] += vy * w;
+            if (col) {
+              r[k] = Math.min(2.4, r[k] + col[0] * w * 1.15);
+              g[k] = Math.min(2.4, g[k] + col[1] * w * 1.15);
+              b[k] = Math.min(2.4, b[k] + col[2] * w * 1.15);
+            }
+          }
+        }
+      }
+
+      function addPillar(gx, gy, rad = 5) {
+        const cx = Math.round(gx), cy = Math.round(gy);
+        const r2 = rad * rad;
+        for (let dy = -rad; dy <= rad; dy++) {
+          const y = cy + dy;
+          if (y < 2 || y >= NY - 2) continue;
+          for (let dx = -rad; dx <= rad; dx++) {
+            const x = cx + dx;
+            if (x < 2 || x >= NX - 2) continue;
+            if (dx * dx + dy * dy <= r2) {
+              const k = idx(x, y);
+              solid[k] = 1;
+              u[k] = 0; v[k] = 0; r[k] = 0; g[k] = 0; b[k] = 0;
+            }
+          }
+        }
+      }
+
+      function clearTank(keepModeObstacles = false) {
+        u.fill(0); v.fill(0); r.fill(0); g.fill(0); b.fill(0);
+        if (!keepModeObstacles) solid.fill(0);
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        clearTank(false);
+        if (m === 'karman') {
+          addPillar(NX * 0.28, NY * 0.5, Math.max(4, Math.round(NY * 0.085)));
+        }
+        document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === m));
+      }
+
+      function pulseBurst() {
+        const cx = NX * 0.5;
+        const cy = NY * 0.5;
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          const col = paletteRGB(i / 12 + performance.now() * 0.0002);
+          splat(cx + Math.cos(a) * 6, cy + Math.sin(a) * 6, Math.cos(a) * 1.35, Math.sin(a) * 1.35, col, 6);
+        }
+      }
+
+      // ============================================================
+      // 4. SIMULATION STEP & RENDER
+      // ============================================================
+      function stepFluid(tSec) {
+        // Mode emitters
+        if (state.mode === 'nebula') {
+          const y1 = NY * 0.5 + Math.sin(tSec * 1.3) * (NY * 0.22);
+          const y2 = NY * 0.5 - Math.sin(tSec * 1.3) * (NY * 0.22);
+          splat(10, y1, 0.72, Math.cos(tSec * 1.8) * 0.25, paletteRGB(tSec * 0.12), 4.2);
+          splat(NX - 11, y2, -0.72, -Math.cos(tSec * 1.8) * 0.25, paletteRGB(tSec * 0.12 + 0.5), 4.2);
+        } else if (state.mode === 'karman') {
+          for (let y = Math.floor(NY * 0.25); y < Math.floor(NY * 0.75); y += 5) {
+            splat(6, y, 0.65, 0.0, paletteRGB(y / NY + tSec * 0.08), 3.2);
+          }
+        } else if (state.mode === 'quad') {
+          const c1 = paletteRGB(tSec * 0.1);
+          const c2 = paletteRGB(tSec * 0.1 + 0.25);
+          const c3 = paletteRGB(tSec * 0.1 + 0.5);
+          const c4 = paletteRGB(tSec * 0.1 + 0.75);
+          splat(12, 12, 0.55, 0.45, c1, 3.8);
+          splat(NX - 13, 12, -0.55, 0.45, c2, 3.8);
+          splat(12, NY - 13, 0.55, -0.45, c3, 3.8);
+          splat(NX - 13, NY - 13, -0.55, -0.45, c4, 3.8);
+        }
+
+        const dt = 0.016;
+        const avgCurl = applyVorticity(dt, state.curl);
+
+        // Velocity advection + projection
+        advect(1, u0, u, u, v, dt);
+        advect(2, v0, v, u, v, dt);
+        let tmp = u; u = u0; u0 = tmp;
+        tmp = v; v = v0; v0 = tmp;
+        project(u, v);
+
+        // Velocity damping so it never blows up
+        for (let i = 0; i < N; i++) {
+          u[i] *= 0.992;
+          v[i] *= 0.992;
+        }
+
+        // Dye advection + gentle fade
+        advect(0, r0, r, u, v, dt);
+        advect(0, g0, g, u, v, dt);
+        advect(0, b0, b, u, v, dt);
+        const fade = state.fade;
+        for (let i = 0; i < N; i++) {
+          r[i] = r0[i] * fade;
+          g[i] = g0[i] * fade;
+          b[i] = b0[i] * fade;
+        }
+
+        fluidAudio.update(avgCurl * 120);
+        return avgCurl * 100;
+      }
+
+      function renderFluid() {
+        const d = imgData.data;
+        for (let i = 0; i < N; i++) {
+          const p4 = i * 4;
+          if (solid[i]) {
+            d[p4] = 30; d[p4 + 1] = 44; d[p4 + 2] = 68; d[p4 + 3] = 255;
+            continue;
+          }
+          // Soft filmic tone-curve for luminous plasma glow
+          const cr = r[i], cg = g[i], cb = b[i];
+          d[p4]     = Math.min(255, ((cr / (1 + cr * 0.45)) * 255) | 0);
+          d[p4 + 1] = Math.min(255, ((cg / (1 + cg * 0.45)) * 255) | 0);
+          d[p4 + 2] = Math.min(255, ((cb / (1 + cb * 0.45)) * 255) | 0);
+          d[p4 + 3] = 255;
+        }
+        offCtx.putImageData(imgData, 0, 0);
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(offCanvas, 0, 0, canvas.width, canvas.height);
+      }
+
+      // ============================================================
+      // 5. POINTER & UI CONTROLS
+      // ============================================================
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        allocGrid();
+        setMode(state.mode);
+        pulseBurst();
+      }
+
+      function toGrid(e) {
+        const pt = e.touches ? e.touches[0] : e;
+        return {
+          x: (pt.clientX / window.innerWidth) * NX,
+          y: (pt.clientY / window.innerHeight) * NY
+        };
+      }
+
+      function onDown(e) {
+        if (e.target !== canvas) return;
+        const p = toGrid(e);
+        state.pointer.down = true;
+        state.pointer.x = p.x; state.pointer.y = p.y;
+        state.pointer.px = p.x; state.pointer.py = p.y;
+        if (state.tool === 'obstacle') addPillar(p.x, p.y, 4);
+      }
+
+      function onMove(e) {
+        if (!state.pointer.down) return;
+        const p = toGrid(e);
+        const dx = p.x - state.pointer.px;
+        const dy = p.y - state.pointer.py;
+        if (state.tool === 'obstacle') {
+          addPillar(p.x, p.y, 4);
+        } else {
+          const col = state.tool === 'ink' ? paletteRGB(performance.now() * 0.00025) : null;
+          splat(p.x, p.y, dx * 0.32, dy * 0.32, col, state.radius);
+        }
+        state.pointer.px = p.x;
+        state.pointer.py = p.y;
+      }
+
+      function onUp() { state.pointer.down = false; }
+
+      canvas.addEventListener('mousedown', onDown);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      canvas.addEventListener('touchstart', e => { e.preventDefault(); onDown(e); }, { passive: false });
+      window.addEventListener('touchmove', e => { if (state.pointer.down) onMove(e); }, { passive: true });
+      window.addEventListener('touchend', onUp);
+
+      function toggleHud() {
+        state.hudHidden = !state.hudHidden;
+        document.getElementById('topHud').classList.toggle('hud-hidden', state.hudHidden);
+        document.getElementById('controlDock').classList.toggle('hud-hidden', state.hudHidden || !state.dockOpen);
+        document.getElementById('telemetryHud').classList.toggle('hud-hidden', state.hudHidden);
+        document.getElementById('btnShowHud').style.display = state.hudHidden ? 'block' : 'none';
+      }
+
+      document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+      document.querySelectorAll('.tool-btn').forEach(b => b.addEventListener('click', () => {
+        state.tool = b.dataset.tool;
+        document.querySelectorAll('.tool-btn').forEach(t => t.classList.toggle('active', t.dataset.tool === state.tool));
+      }));
+
+      document.getElementById('btnAudio').addEventListener('click', () => fluidAudio.toggle());
+      document.getElementById('btnBurst').addEventListener('click', pulseBurst);
+      document.getElementById('btnClear').addEventListener('click', () => clearTank(false));
+      document.getElementById('btnShowHud').addEventListener('click', toggleHud);
+      document.getElementById('btnDock').addEventListener('click', () => {
+        state.dockOpen = !state.dockOpen;
+        document.getElementById('controlDock').classList.toggle('hud-hidden', !state.dockOpen);
+      });
+      document.getElementById('btnSnap').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = 'aetherflow-' + Date.now() + '.png';
+        document.body.appendChild(a); a.click();
+        setTimeout(() => document.body.removeChild(a), 300);
+      });
+
+      document.getElementById('selPalette').addEventListener('change', e => state.palette = e.target.value);
+      document.getElementById('slCurl').addEventListener('input', e => { state.curl = parseFloat(e.target.value); document.getElementById('valCurl').textContent = String(state.curl); });
+      document.getElementById('slFade').addEventListener('input', e => { state.fade = parseFloat(e.target.value); document.getElementById('valFade').textContent = (state.fade * 100).toFixed(1) + '%'; });
+      document.getElementById('slRad').addEventListener('input', e => { state.radius = parseFloat(e.target.value); document.getElementById('valRad').textContent = state.radius.toFixed(1); });
+
+      window.addEventListener('keydown', e => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+        const k = e.key.toLowerCase();
+        if (e.code === 'Space') { e.preventDefault(); pulseBurst(); }
+        else if (k === 'h') toggleHud();
+      });
+      window.addEventListener('resize', resize);
+
+      // ============================================================
+      // 6. MAIN LOOP
+      // ============================================================
+      let animId = null, startMs = performance.now(), fpsFrames = 0, fpsLast = startMs;
+
+      function loop(now) {
+        const curlMetric = stepFluid((now - startMs) * 0.001);
+        renderFluid();
+
+        fpsFrames++;
+        if (now - fpsLast >= 500) {
+          document.getElementById('statFps').textContent = Math.round((fpsFrames * 1000) / (now - fpsLast)) + ' FPS';
+          document.getElementById('statVort').textContent = 'CURL ' + curlMetric.toFixed(1);
+          fpsFrames = 0; fpsLast = now;
+        }
+        animId = requestAnimationFrame(loop);
+      }
+
+      window.onload = function () {
+        resize();
+        setTimeout(() => {
+          const hb = document.getElementById('hintBanner');
+          if (hb) hb.style.opacity = '0';
+        }, 5500);
+        if (animId) cancelAnimationFrame(animId);
+        startMs = performance.now();
+        fpsLast = startMs;
+        animId = requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>

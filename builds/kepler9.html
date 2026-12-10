@@ -1,0 +1,2121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KEPLER-9 // Gravitational Harmonic Synthesizer</title>
+<style>
+    /* Inline Zero-Dependency Utility Styles */
+    button, select, input { font-family: inherit; color: inherit; }
+    button { background: transparent; border: 0; padding: 0; cursor: pointer; }
+    h1, h2, h3, p { margin: 0; }
+    .-translate-x-1\/2{transform:translateX(-50%)}
+    .accent-amber-400{accent-color:rgb(251,191,36)}
+    .accent-emerald-400{accent-color:rgb(52,211,153)}
+    .accent-sky-400{accent-color:rgb(56,189,248)}
+    .accent-violet-400{accent-color:rgb(167,139,250)}
+    .bg-amber-400{background-color:rgb(251,191,36)}
+    .bg-black\/30{background-color:rgba(0,0,0, 0.30)}
+    .bg-black\/45{background-color:rgba(0,0,0, 0.45)}
+    .bg-emerald-500\/20{background-color:rgba(16,185,129, 0.20)}
+    .bg-rose-500{background-color:rgb(244,63,94)}
+    .bg-rose-500\/25{background-color:rgba(244,63,94, 0.25)}
+    .bg-sky-400{background-color:rgb(56,189,248)}
+    .bg-sky-500\/20{background-color:rgba(14,165,233, 0.20)}
+    .bg-sky-500\/25{background-color:rgba(14,165,233, 0.25)}
+    .bg-slate-900\/90{background-color:rgba(15,23,42, 0.90)}
+    .bg-white\/10{background-color:rgba(255,255,255, 0.10)}
+    .block{display:block}
+    .border{border-width:1px;border-style:solid}
+    .border-emerald-400\/40{border-color:rgba(52,211,153, 0.40)}
+    .border-r{border-right-width:1px;border-right-style:solid}
+    .border-rose-400\/50{border-color:rgba(251,113,133, 0.50)}
+    .border-sky-400\/40{border-color:rgba(56,189,248, 0.40)}
+    .border-t{border-top-width:1px;border-top-style:solid}
+    .border-transparent{border-color:transparent}
+    .border-white\/10{border-color:rgba(255,255,255, 0.10)}
+    .border-white\/15{border-color:rgba(255,255,255, 0.15)}
+    .border-white\/5{border-color:rgba(255,255,255, 0.05)}
+    .bottom-3{bottom:0.75rem}
+    .cursor-pointer{cursor:pointer}
+    .duration-300{transition-duration:300ms}
+    .duration-500{transition-duration:500ms}
+    .fixed{position:fixed}
+    .flex{display:flex}
+    .flex-wrap{flex-wrap:wrap}
+    .focus\:border-sky-400:focus{border-color:rgb(56,189,248)}
+    .font-bold{font-weight:700}
+    .font-medium{font-weight:500}
+    .font-semibold{font-weight:600}
+    .gap-1{gap:0.25rem}
+    .gap-1\.5{gap:0.375rem}
+    .gap-2{gap:0.5rem}
+    .gap-3{gap:0.75rem}
+    .grid{display:grid}
+    .grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .h-1\.5{height:0.375rem}
+    .h-2{height:0.5rem}
+    .h-2\.5{height:0.625rem}
+    .h-3\.5{height:0.875rem}
+    .h-4{height:1.0rem}
+    .hidden{display:none}
+    .hover\:bg-sky-500\/30:hover{background-color:rgba(14,165,233, 0.30)}
+    .hover\:bg-white\/10:hover{background-color:rgba(255,255,255, 0.10)}
+    .hover\:text-rose-300:hover{color:rgb(253,164,175)}
+    .hover\:text-white:hover{color:rgb(255,255,255)}
+    .items-center{align-items:center}
+    .justify-between{justify-content:space-between}
+    .justify-end{justify-content:flex-end}
+    .leading-none{line-height:1}
+    .left-1\/2{left:50%}
+    .left-3{left:0.75rem}
+    .max-w-\[calc\(100vw-24px\)\]{max-width:calc(100vw-24px)}
+    .max-w-full{max-width:100%}
+    .mb-1{margin-bottom:0.25rem}
+    .mb-1\.5{margin-bottom:0.375rem}
+    .mb-3{margin-bottom:0.75rem}
+    .min-w-\[36px\]{min-width:36px}
+    .mt-0\.5{margin-top:0.125rem}
+    .outline-none{outline:none}
+    .overflow-x-auto{overflow-x:auto}
+    .p-1{padding:0.25rem}
+    .p-1\.5{padding:0.375rem}
+    .p-3\.5{padding:0.875rem}
+    .pointer-events-auto{pointer-events:auto}
+    .pointer-events-none{pointer-events:none}
+    .pr-2{padding-right:0.5rem}
+    .pt-2{padding-top:0.5rem}
+    .px-2{padding-left:0.5rem;padding-right:0.5rem}
+    .px-2\.5{padding-left:0.625rem;padding-right:0.625rem}
+    .px-3{padding-left:0.75rem;padding-right:0.75rem}
+    .px-3\.5{padding-left:0.875rem;padding-right:0.875rem}
+    .px-4{padding-left:1.0rem;padding-right:1.0rem}
+    .py-1{padding-top:0.25rem;padding-bottom:0.25rem}
+    .py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}
+    .py-2{padding-top:0.5rem;padding-bottom:0.5rem}
+    .py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}
+    .right-3{right:0.75rem}
+    .rounded{border-radius:0.25rem}
+    .rounded-2xl{border-radius:1rem}
+    .rounded-full{border-radius:9999px}
+    .rounded-lg{border-radius:0.5rem}
+    .rounded-xl{border-radius:0.75rem}
+    .shadow-\[0_0_12px_\#fbbf24\]{box-shadow:0 0 12px #fbbf24}
+    .shrink-0{flex-shrink:0}
+    @media (min-width: 640px){.sm\:flex{display:flex}}
+    .space-y-2\.5 > * + *{margin-top:0.625rem}
+    .text-\[10px\]{font-size:10px}
+    .text-\[11px\]{font-size:11px}
+    .text-\[9px\]{font-size:9px}
+    .text-amber-300{color:rgb(252,211,77)}
+    .text-emerald-200{color:rgb(167,243,208)}
+    .text-purple-300{color:rgb(216,180,254)}
+    .text-right{text-align:right}
+    .text-rose-200{color:rgb(254,205,211)}
+    .text-rose-400{color:rgb(251,113,133)}
+    .text-sky-200{color:rgb(186,230,253)}
+    .text-sky-300{color:rgb(125,211,252)}
+    .text-sky-400{color:rgb(56,189,248)}
+    .text-slate-100{color:rgb(241,245,249)}
+    .text-slate-200{color:rgb(226,232,240)}
+    .text-slate-300{color:rgb(203,213,225)}
+    .text-slate-400{color:rgb(148,163,184)}
+    .text-slate-500{color:rgb(100,116,139)}
+    .text-white{color:rgb(255,255,255)}
+    .text-xs{font-size:0.75rem}
+    .top-20{top:5.0rem}
+    .top-3{top:0.75rem}
+    .tracking-\[0\.14em\]{letter-spacing:0.14em}
+    .tracking-\[0\.18em\]{letter-spacing:0.18em}
+    .tracking-wide{letter-spacing:0.025em}
+    .tracking-wider{letter-spacing:0.05em}
+    .transition-all{transition:all 0.15s ease}
+    .transition-colors{transition:color 0.15s ease,background-color 0.15s ease,border-color 0.15s ease}
+    .transition-opacity{transition:opacity 0.15s ease}
+    .uppercase{text-transform:uppercase}
+    .w-1\.5{width:0.375rem}
+    .w-2{width:0.5rem}
+    .w-2\.5{width:0.625rem}
+    .w-3\.5{width:0.875rem}
+    .w-4{width:1.0rem}
+    .w-\[316px\]{width:316px}
+    .w-full{width:100%}
+    .z-20{z-index:20}
+    .z-30{z-index:30}
+
+    :root {
+      --bg-void: #04050a;
+      --glass-bg: rgba(10, 13, 24, 0.74);
+      --glass-border: rgba(255, 255, 255, 0.11);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-void);
+      color: #f1f5f9;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    #spaceCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 42px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    input[type="range"].synth-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].synth-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].synth-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+    input[type="range"].synth-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #f8fafc;
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.75);
+      cursor: pointer;
+    }
+
+    .pill-btn {
+      transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .supernova-btn {
+      background: linear-gradient(135deg, #f97316 0%, #ec4899 55%, #8b5cf6 100%);
+      box-shadow: 0 0 20px rgba(236, 72, 153, 0.45);
+      transition: all 0.18s ease;
+    }
+    .supernova-btn:hover {
+      filter: brightness(1.15);
+      box-shadow: 0 0 28px rgba(249, 115, 22, 0.7);
+    }
+    .supernova-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud-layer {
+      transition: opacity 0.28s ease, transform 0.28s ease;
+    }
+    .hud-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(6px);
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(56, 189, 248, 0); }
+    }
+    .audio-pulse {
+      animation: pulseGlow 2.2s infinite;
+    }
+
+    @keyframes recBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .rec-dot {
+      animation: recBlink 1s infinite;
+    }
+  </style>
+</head>
+<body>
+  <!-- Full-Bleed High-DPI Cosmic Canvas -->
+  <canvas id="spaceCanvas"></canvas>
+
+  <!-- Floating Top Studio Bar -->
+  <header id="topHud" class="hud-layer fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Brand + Presets -->
+    <div class="glass-panel pointer-events-auto rounded-2xl px-3.5 py-2 flex items-center gap-3 max-w-full overflow-x-auto">
+      <div class="flex items-center gap-2 shrink-0 pr-2 border-r border-white/10">
+        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_12px_#fbbf24]"></span>
+        <div>
+          <div class="text-xs font-bold tracking-[0.18em] text-white leading-none">KEPLER-9 <span class="text-[9px] text-sky-400 font-semibold">MK.II</span></div>
+          <div class="text-[10px] text-slate-400 tracking-wider mt-0.5 leading-none">ORBITAL SYNTH</div>
+        </div>
+      </div>
+
+      <div id="presetGroup" class="flex items-center gap-1 shrink-0">
+        <button data-preset="wormhole" class="pill-btn preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-400/40">Wormhole Loop</button>
+        <button data-preset="binary" class="pill-btn preset-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-white/10 border border-transparent">Binary Dawn</button>
+        <button data-preset="harp" class="pill-btn preset-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-white/10 border border-transparent">Kepler's Harp</button>
+        <button data-preset="spiral" class="pill-btn preset-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-white/10 border border-transparent">Spiral</button>
+        <button data-preset="chaos" class="pill-btn preset-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-white/10 border border-transparent">3-Body Chaos</button>
+      </div>
+    </div>
+
+    <!-- Transport + Record + Supernova + Audio -->
+    <div class="glass-panel pointer-events-auto rounded-2xl px-2.5 py-2 flex items-center gap-1.5">
+      <button id="btnAudio" class="pill-btn audio-pulse flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/20 text-sky-200 border border-sky-400/40 hover:bg-sky-500/30" title="Toggle Audio Engine">
+        <svg id="iconAudioOn" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+        <svg id="iconAudioOff" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+        <span id="audioLabel">Ignite Sound</span>
+      </button>
+
+      <button id="btnRecord" class="pill-btn flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-white/10 border border-white/10" title="Record Live Audio Track">
+        <span id="recDot" class="w-2 h-2 rounded-full bg-rose-500"></span>
+        <span id="recLabel" class="mono text-[11px]">REC</span>
+      </button>
+
+      <button id="btnPlayPause" class="pill-btn p-1.5 rounded-xl text-slate-200 hover:bg-white/10 border border-white/10" title="Pause / Resume (Space)">
+        <svg id="iconPause" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+        <svg id="iconPlay" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+      </button>
+
+      <button id="btnSupernova" class="supernova-btn px-3 py-1.5 rounded-xl text-xs font-bold tracking-wide text-white flex items-center gap-1.5" title="Trigger Harmonic Supernova (S)">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+        <span>SUPERNOVA</span>
+      </button>
+
+      <button id="btnToggleDock" class="pill-btn p-1.5 rounded-xl text-slate-300 hover:bg-white/10 border border-white/10" title="Toggle Synth Controls">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Dynamic Toast / Hint Banner -->
+  <div id="hintBanner" class="hud-layer fixed top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none transition-opacity duration-500">
+    <div class="glass-panel rounded-full px-4 py-1.5 text-[11px] text-slate-200 tracking-wide flex items-center gap-2">
+      <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+      <span id="hintText">Drag space to sling orbiters · Drag stars/portals to sculpt gravity · Right-click wells to delete</span>
+    </div>
+  </div>
+
+  <!-- Collapsible Bottom-Left Studio Control Dock -->
+  <aside id="controlDock" class="hud-layer fixed bottom-3 left-3 z-20 w-[316px] max-w-[calc(100vw-24px)] glass-panel rounded-2xl p-3.5 transition-all duration-300">
+    <!-- Tool Mode Selector -->
+    <div class="mb-3">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Cosmic Tool</span>
+        <button id="btnClear" class="text-[10px] font-medium text-rose-400 hover:text-rose-300 transition-colors">Clear Space</button>
+      </div>
+      <div class="grid grid-cols-4 gap-1 bg-black/30 p-1 rounded-xl border border-white/5">
+        <button data-tool="planet" class="tool-btn pill-btn py-1.5 rounded-lg text-[11px] font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/40">Orbiter</button>
+        <button data-tool="star" class="tool-btn pill-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white border border-transparent">Star</button>
+        <button data-tool="repulsor" class="tool-btn pill-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white border border-transparent">Repulsor</button>
+        <button data-tool="wormhole" class="tool-btn pill-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white border border-transparent">Portal</button>
+      </div>
+    </div>
+
+    <!-- Scale & Voice Selectors -->
+    <div class="grid grid-cols-2 gap-2 mb-3">
+      <div>
+        <label for="selectScale" class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400 mb-1">Scale</label>
+        <select id="selectScale" class="w-full bg-slate-900/90 border border-white/15 rounded-lg px-2 py-1.5 text-xs text-slate-100 outline-none focus:border-sky-400">
+          <option value="pentatonic">Pentatonic Dream</option>
+          <option value="lydian">Lydian Cosmic</option>
+          <option value="hirajoshi">Hirajoshi (JP)</option>
+          <option value="dorian">Dorian Sci-Fi</option>
+          <option value="harmonic">Harmonic Minor</option>
+          <option value="wholetone">Whole Tone</option>
+        </select>
+      </div>
+      <div>
+        <label for="selectVoice" class="block text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400 mb-1">Synth Voice</label>
+        <select id="selectVoice" class="w-full bg-slate-900/90 border border-white/15 rounded-lg px-2 py-1.5 text-xs text-slate-100 outline-none focus:border-sky-400">
+          <option value="crystal">FM Crystal</option>
+          <option value="analog">Analog Pluck</option>
+          <option value="pad">Celestial Pad</option>
+          <option value="choir">Cyber Choir</option>
+          <option value="sub">Pulse Bass</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Sliders -->
+    <div class="space-y-2.5">
+      <div>
+        <div class="flex justify-between text-[11px] mb-1">
+          <span class="text-slate-300">Gravity</span>
+          <span id="valGravity" class="mono text-sky-300">1.00x</span>
+        </div>
+        <input id="sliderGravity" type="range" min="0.2" max="2.5" step="0.05" value="1.0" class="synth-slider" />
+      </div>
+
+      <div>
+        <div class="flex justify-between text-[11px] mb-1">
+          <span class="text-slate-300">Time Warp</span>
+          <span id="valSpeed" class="mono text-sky-300">1.00x</span>
+        </div>
+        <input id="sliderSpeed" type="range" min="0.2" max="2.2" step="0.05" value="1.0" class="synth-slider" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <div class="flex justify-between text-[11px] mb-1">
+            <span class="text-slate-300">Beams</span>
+            <span id="valBeams" class="mono text-amber-300">4</span>
+          </div>
+          <input id="sliderBeams" type="range" min="1" max="8" step="1" value="4" class="synth-slider" />
+        </div>
+        <div>
+          <div class="flex justify-between text-[11px] mb-1">
+            <span class="text-slate-300">Space Echo</span>
+            <span id="valEcho" class="mono text-purple-300">55%</span>
+          </div>
+          <input id="sliderEcho" type="range" min="0" max="0.85" step="0.05" value="0.55" class="synth-slider" />
+        </div>
+      </div>
+
+      <!-- Feature Toggles (2x2 clean grid) -->
+      <div class="grid grid-cols-2 gap-x-2 gap-y-1.5 pt-2 border-t border-white/10">
+        <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+          <input id="checkResonance" type="checkbox" checked class="accent-sky-400 rounded cursor-pointer" />
+          <span>Proximity Chords</span>
+        </label>
+        <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+          <input id="checkSpin" type="checkbox" checked class="accent-amber-400 rounded cursor-pointer" />
+          <span>Spin Beams</span>
+        </label>
+        <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+          <input id="checkGrid" type="checkbox" checked class="accent-violet-400 rounded cursor-pointer" />
+          <span>Warp Grid</span>
+        </label>
+        <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+          <input id="checkDrone" type="checkbox" checked class="accent-emerald-400 rounded cursor-pointer" />
+          <span>Cosmic Drone</span>
+        </label>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Bottom-Right Live Telemetry + Real-Time Oscilloscope -->
+  <div id="telemetryHud" class="hud-layer fixed bottom-3 right-3 z-20 hidden sm:flex items-center gap-3 glass-panel rounded-2xl px-3.5 py-2.5">
+    <canvas id="scopeCanvas" width="124" height="38" class="rounded-lg bg-black/45 border border-white/10"></canvas>
+    <div class="text-right">
+      <div class="flex items-center justify-end gap-2">
+        <span id="statNote" class="mono text-xs font-bold text-amber-300 min-w-[36px]">--</span>
+        <span class="text-[10px] text-slate-500">|</span>
+        <span id="statBodies" class="mono text-xs text-sky-300">0 bodies</span>
+      </div>
+      <div class="text-[10px] text-slate-400 mt-0.5 tracking-wide">
+        <span class="mono text-slate-300">H</span> HUD · <span class="mono text-slate-300">Space</span> Pause · <span class="mono text-slate-300">S</span> Nova
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal Restore UI button when HUD is hidden -->
+  <button id="btnShowHud" class="fixed bottom-3 right-3 z-30 hidden glass-panel rounded-full px-3 py-1.5 text-[11px] text-slate-300 hover:text-white">
+    Show HUD (H)
+  </button>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. MUSICAL SCALES & NOTE TABLES
+      // ============================================================
+      const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+      const SCALES = {
+        pentatonic: [0, 3, 5, 7, 10],
+        lydian:     [0, 2, 4, 6, 7, 9, 11],
+        hirajoshi:  [0, 2, 3, 7, 8],
+        dorian:     [0, 2, 3, 5, 7, 9, 10],
+        harmonic:   [0, 2, 3, 5, 7, 8, 11],
+        wholetone:  [0, 2, 4, 6, 8, 10]
+      };
+
+      const PALETTE = [
+        '#38bdf8', '#a78bfa', '#fb7185', '#34d399',
+        '#fbbf24', '#f472b6', '#60a5fa', '#2dd4bf'
+      ];
+
+      function midiToFreq(midi) {
+        return 440 * Math.pow(2, (midi - 69) / 12);
+      }
+
+      function midiToName(midi) {
+        const note = NOTE_NAMES[((midi % 12) + 12) % 12];
+        const oct = Math.floor(midi / 12) - 1;
+        return note + oct;
+      }
+
+      // ============================================================
+      // 2. WEB AUDIO POLYPHONIC SYNTH + DRONE + RECORDER ENGINE
+      // ============================================================
+      const synth = {
+        ctx: null,
+        master: null,
+        compressor: null,
+        analyser: null,
+        mediaDest: null,
+        recorder: null,
+        recChunks: [],
+        isRecording: false,
+        recStartTime: 0,
+        delayL: null,
+        delayR: null,
+        feedbackL: null,
+        feedbackR: null,
+        wetGain: null,
+        droneGain: null,
+        droneFilter: null,
+        droneEnabled: true,
+        enabled: false,
+        echoAmount: 0.55,
+        voice: 'crystal',
+        scale: 'pentatonic',
+        activeVoices: 0,
+        maxVoices: 20,
+        lastNoteName: '--',
+
+        init() {
+          if (this.ctx) return;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+
+          this.compressor = this.ctx.createDynamicsCompressor();
+          this.compressor.threshold.value = -14;
+          this.compressor.knee.value = 18;
+          this.compressor.ratio.value = 6;
+          this.compressor.attack.value = 0.005;
+          this.compressor.release.value = 0.18;
+
+          this.master = this.ctx.createGain();
+          this.master.gain.value = 0.72;
+
+          this.analyser = this.ctx.createAnalyser();
+          this.analyser.fftSize = 256;
+
+          // Stereo Ping-Pong Cosmic Delay
+          this.delayL = this.ctx.createDelay(1.2);
+          this.delayR = this.ctx.createDelay(1.2);
+          this.delayL.delayTime.value = 0.34;
+          this.delayR.delayTime.value = 0.51;
+
+          const delayFilter = this.ctx.createBiquadFilter();
+          delayFilter.type = 'lowpass';
+          delayFilter.frequency.value = 2600;
+
+          this.feedbackL = this.ctx.createGain();
+          this.feedbackR = this.ctx.createGain();
+          this.feedbackL.gain.value = 0.42;
+          this.feedbackR.gain.value = 0.38;
+
+          this.wetGain = this.ctx.createGain();
+          this.wetGain.gain.value = this.echoAmount;
+
+          const merger = this.ctx.createChannelMerger(2);
+
+          this.delayL.connect(this.feedbackL);
+          this.feedbackL.connect(delayFilter);
+          delayFilter.connect(this.delayR);
+          this.delayR.connect(this.feedbackR);
+          this.feedbackR.connect(this.delayL);
+
+          this.delayL.connect(merger, 0, 0);
+          this.delayR.connect(merger, 0, 1);
+          merger.connect(this.wetGain);
+          this.wetGain.connect(this.compressor);
+
+          // Ambient Breathing Cosmic Drone (C2 + G2 + C3)
+          this.droneFilter = this.ctx.createBiquadFilter();
+          this.droneFilter.type = 'lowpass';
+          this.droneFilter.frequency.value = 260;
+          this.droneFilter.Q.value = 1.4;
+
+          this.droneGain = this.ctx.createGain();
+          this.droneGain.gain.value = 0.0001;
+
+          const droneFreqs = [65.41, 98.0, 130.81, 131.35];
+          droneFreqs.forEach((f, idx) => {
+            const osc = this.ctx.createOscillator();
+            osc.type = idx % 2 === 0 ? 'sawtooth' : 'triangle';
+            osc.frequency.value = f;
+            const g = this.ctx.createGain();
+            g.gain.value = idx === 0 ? 0.36 : 0.2;
+            osc.connect(g);
+            g.connect(this.droneFilter);
+            osc.start();
+          });
+
+          this.droneFilter.connect(this.droneGain);
+          this.droneGain.connect(this.compressor);
+
+          this.master.connect(this.compressor);
+          this.compressor.connect(this.analyser);
+          this.analyser.connect(this.ctx.destination);
+
+          if (this.ctx.createMediaStreamDestination) {
+            this.mediaDest = this.ctx.createMediaStreamDestination();
+            this.analyser.connect(this.mediaDest);
+          }
+        },
+
+        updateDrone(kineticLevel) {
+          if (!this.ctx || !this.droneGain || !this.droneFilter) return;
+          const now = this.ctx.currentTime;
+          const targetGain = (this.enabled && this.droneEnabled) ? (0.045 + Math.min(0.065, kineticLevel * 0.06)) : 0.0001;
+          const targetFreq = 190 + Math.min(520, kineticLevel * 420);
+          this.droneGain.gain.setTargetAtTime(targetGain, now, 0.25);
+          this.droneFilter.frequency.setTargetAtTime(targetFreq, now, 0.25);
+        },
+
+        ensureStarted() {
+          this.init();
+          if (!this.ctx) return false;
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          if (!this.enabled) {
+            this.enabled = true;
+            updateAudioUI();
+          }
+          return true;
+        },
+
+        toggle() {
+          this.init();
+          if (!this.ctx) return;
+          if (this.enabled) {
+            this.enabled = false;
+          } else {
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+            this.enabled = true;
+          }
+          updateAudioUI();
+        },
+
+        setEcho(val) {
+          this.echoAmount = val;
+          if (this.wetGain && this.ctx) {
+            this.wetGain.gain.setTargetAtTime(val, this.ctx.currentTime, 0.04);
+            this.feedbackL.gain.setTargetAtTime(Math.min(0.68, val * 0.72), this.ctx.currentTime, 0.04);
+            this.feedbackR.gain.setTargetAtTime(Math.min(0.64, val * 0.68), this.ctx.currentTime, 0.04);
+          }
+        },
+
+        toggleRecord() {
+          if (!this.isRecording) {
+            this.ensureStarted();
+            if (!this.mediaDest || typeof MediaRecorder === 'undefined') {
+              showToast('Audio recording is not supported in this browser.');
+              return;
+            }
+            try {
+              this.recChunks = [];
+              this.recorder = new MediaRecorder(this.mediaDest.stream);
+              this.recorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) this.recChunks.push(e.data);
+              };
+              this.recorder.onstop = () => {
+                const blob = new Blob(this.recChunks, { type: this.recorder.mimeType || 'audio/webm' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'kepler9-session-' + Date.now() + '.webm';
+                document.body.appendChild(a);
+                a.click();
+                setTimeout(() => {
+                  document.body.removeChild(a);
+                  URL.revokeObjectURL(url);
+                }, 400);
+                showToast('Saved live KEPLER-9 audio capture!');
+              };
+              this.recorder.start();
+              this.isRecording = true;
+              this.recStartTime = performance.now();
+              updateRecordUI();
+              showToast('Recording live synth output...');
+            } catch (err) {
+              showToast('Could not start audio recorder.');
+            }
+          } else {
+            this.isRecording = false;
+            if (this.recorder && this.recorder.state !== 'inactive') {
+              this.recorder.stop();
+            }
+            updateRecordUI();
+          }
+        },
+
+        radiusToMidi(normDist) {
+          const intervals = SCALES[this.scale] || SCALES.pentatonic;
+          const totalNotes = intervals.length * 3;
+          const clamped = Math.max(0, Math.min(0.999, 1 - normDist));
+          const idx = Math.floor(clamped * totalNotes);
+          const octave = Math.floor(idx / intervals.length);
+          const degree = idx % intervals.length;
+          return 48 + octave * 12 + intervals[degree];
+        },
+
+        triggerWarp(pan = 0) {
+          if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const env = this.ctx.createGain();
+          osc.type = 'sine';
+          osc2.type = 'triangle';
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.22);
+          osc2.frequency.setValueAtTime(330, now);
+          osc2.frequency.exponentialRampToValueAtTime(1320, now + 0.22);
+
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.14, now + 0.03);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.36);
+
+          osc.connect(env);
+          osc2.connect(env);
+          if (this.ctx.createStereoPanner) {
+            const p = this.ctx.createStereoPanner();
+            p.pan.value = Math.max(-0.85, Math.min(0.85, pan));
+            env.connect(p);
+            p.connect(this.master);
+            p.connect(this.delayL);
+          } else {
+            env.connect(this.master);
+            env.connect(this.delayL);
+          }
+          osc.start(now);
+          osc2.start(now);
+          osc.stop(now + 0.4);
+          osc2.stop(now + 0.4);
+        },
+
+        trigger(midi, velocity = 0.7, pan = 0, voiceOverride = null) {
+          if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return null;
+          if (this.activeVoices >= this.maxVoices) return null;
+
+          const now = this.ctx.currentTime;
+          const freq = midiToFreq(midi);
+          const voiceType = voiceOverride || this.voice;
+          const noteName = midiToName(midi);
+          this.lastNoteName = noteName;
+          this.activeVoices++;
+
+          const env = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+          let panner = null;
+          if (this.ctx.createStereoPanner) {
+            panner = this.ctx.createStereoPanner();
+            panner.pan.value = Math.max(-0.85, Math.min(0.85, pan));
+          }
+
+          const vel = Math.max(0.15, Math.min(1.0, velocity));
+          let duration = 1.4;
+
+          if (voiceType === 'crystal') {
+            duration = 1.8;
+            const carrier = this.ctx.createOscillator();
+            const mod = this.ctx.createOscillator();
+            const modGain = this.ctx.createGain();
+            carrier.type = 'sine';
+            carrier.frequency.setValueAtTime(freq, now);
+            mod.type = 'triangle';
+            mod.frequency.setValueAtTime(freq * 2.0, now);
+            modGain.gain.setValueAtTime(freq * (1.2 + vel * 1.4), now);
+            modGain.gain.exponentialRampToValueAtTime(1, now + 0.65);
+            mod.connect(modGain);
+            modGain.connect(carrier.frequency);
+            carrier.connect(filter);
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(1800 + vel * 4800, now);
+            filter.frequency.exponentialRampToValueAtTime(600, now + duration);
+            env.gain.setValueAtTime(0.0001, now);
+            env.gain.linearRampToValueAtTime(0.18 * vel, now + 0.012);
+            env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            carrier.start(now); mod.start(now);
+            carrier.stop(now + duration + 0.05); mod.stop(now + duration + 0.05);
+          } else if (voiceType === 'analog') {
+            duration = 1.1;
+            const osc1 = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            osc1.type = 'sawtooth'; osc2.type = 'triangle';
+            osc1.frequency.setValueAtTime(freq, now);
+            osc2.frequency.setValueAtTime(freq * 1.004, now);
+            osc1.connect(filter); osc2.connect(filter);
+            filter.type = 'lowpass';
+            filter.Q.value = 3.2;
+            filter.frequency.setValueAtTime(500 + vel * 4400, now);
+            filter.frequency.exponentialRampToValueAtTime(220, now + 0.55);
+            env.gain.setValueAtTime(0.0001, now);
+            env.gain.linearRampToValueAtTime(0.14 * vel, now + 0.008);
+            env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc1.start(now); osc2.start(now);
+            osc1.stop(now + duration + 0.05); osc2.stop(now + duration + 0.05);
+          } else if (voiceType === 'pad') {
+            duration = 2.6;
+            const osc1 = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            osc1.type = 'triangle'; osc2.type = 'sine';
+            osc1.frequency.setValueAtTime(freq, now);
+            osc2.frequency.setValueAtTime(freq * 0.5, now);
+            osc1.connect(filter); osc2.connect(filter);
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(1400 + vel * 1600, now);
+            env.gain.setValueAtTime(0.0001, now);
+            env.gain.linearRampToValueAtTime(0.13 * vel, now + 0.24);
+            env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc1.start(now); osc2.start(now);
+            osc1.stop(now + duration + 0.05); osc2.stop(now + duration + 0.05);
+          } else if (voiceType === 'choir') {
+            duration = 2.2;
+            const detunes = [-8, 0, 8];
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(900 + vel * 900, now);
+            filter.Q.value = 2.6;
+            detunes.forEach((d) => {
+              const osc = this.ctx.createOscillator();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(freq, now);
+              osc.detune.value = d;
+              osc.connect(filter);
+              osc.start(now);
+              osc.stop(now + duration + 0.05);
+            });
+            env.gain.setValueAtTime(0.0001, now);
+            env.gain.linearRampToValueAtTime(0.12 * vel, now + 0.16);
+            env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          } else {
+            duration = 0.9;
+            const osc1 = this.ctx.createOscillator();
+            const osc2 = this.ctx.createOscillator();
+            osc1.type = 'square'; osc2.type = 'sine';
+            osc1.frequency.setValueAtTime(freq * 0.5, now);
+            osc2.frequency.setValueAtTime(freq * 0.5, now);
+            osc1.connect(filter); osc2.connect(filter);
+            filter.type = 'lowpass';
+            filter.Q.value = 4.0;
+            filter.frequency.setValueAtTime(320 + vel * 2200, now);
+            filter.frequency.exponentialRampToValueAtTime(110, now + 0.5);
+            env.gain.setValueAtTime(0.0001, now);
+            env.gain.linearRampToValueAtTime(0.17 * vel, now + 0.01);
+            env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+            osc1.start(now); osc2.start(now);
+            osc1.stop(now + duration + 0.05); osc2.stop(now + duration + 0.05);
+          }
+
+          filter.connect(env);
+          if (panner) {
+            env.connect(panner);
+            panner.connect(this.master);
+            panner.connect(this.delayL);
+          } else {
+            env.connect(this.master);
+            env.connect(this.delayL);
+          }
+
+          setTimeout(() => {
+            this.activeVoices = Math.max(0, this.activeVoices - 1);
+          }, (duration + 0.08) * 1000);
+
+          return noteName;
+        },
+
+        triggerSupernova() {
+          if (!this.ensureStarted()) return;
+          const intervals = SCALES[this.scale] || SCALES.pentatonic;
+          for (let i = 0; i < 8; i++) {
+            const oct = Math.floor(i / intervals.length);
+            const midi = 48 + oct * 12 + intervals[i % intervals.length];
+            setTimeout(() => {
+              this.trigger(midi, 0.85, (i / 7) * 1.4 - 0.7, i < 2 ? 'sub' : 'crystal');
+            }, i * 55);
+          }
+        }
+      };
+
+      // ============================================================
+      // 3. PHYSICS & VISUAL ENGINE STATE
+      // ============================================================
+      const canvas = document.getElementById('spaceCanvas');
+      const ctx = canvas.getContext('2d');
+      const scopeCanvas = document.getElementById('scopeCanvas');
+      const scopeCtx = scopeCanvas ? scopeCanvas.getContext('2d') : null;
+
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const state = {
+        paused: false,
+        tool: 'planet',
+        gravity: 1.0,
+        timeScale: 1.0,
+        beamCount: 4,
+        beamAngle: 0,
+        spinBeams: true,
+        proximityChords: true,
+        showGrid: true,
+        hudHidden: false,
+        dockOpen: true,
+        preset: 'wormhole',
+        stars: [],
+        wells: [],       // Stars & Repulsors
+        portals: [],     // Paired Wormhole Portals { id, x, y, pairId, color, radius, pulse, spin }
+        pendingPortal: null,
+        bodies: [],
+        ripples: [],
+        particles: [],
+        tethers: [],
+        noteGlyphs: [],  // Floating musical note tags
+        novaWave: { active: false, x: 0, y: 0, r: 0, strength: 0 },
+        flashAlpha: 0,
+        draggedWell: null,
+        drag: {
+          active: false,
+          startX: 0,
+          startY: 0,
+          currX: 0,
+          currY: 0
+        }
+      };
+
+      const BASE_G = 1450;
+
+      function initStarfield() {
+        state.stars = [];
+        const count = Math.min(220, Math.floor((width * height) / 5500));
+        for (let i = 0; i < count; i++) {
+          state.stars.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: Math.random() * 1.4 + 0.3,
+            alpha: Math.random() * 0.65 + 0.15,
+            twinkleSpeed: Math.random() * 0.02 + 0.005,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function resizeCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        initStarfield();
+      }
+
+      function createWell(x, y, mass = 240, type = 'star') {
+        return {
+          id: Math.random().toString(36).slice(2, 9),
+          x, y, mass, type,
+          radius: type === 'star' ? Math.max(15, Math.min(26, mass / 12)) : 16,
+          pulse: 0
+        };
+      }
+
+      function createPortalPair(x1, y1, x2, y2) {
+        const idA = 'pA_' + Math.random().toString(36).slice(2, 7);
+        const idB = 'pB_' + Math.random().toString(36).slice(2, 7);
+        const pA = { id: idA, pairId: idB, x: x1, y: y1, color: '#38bdf8', radius: 18, pulse: 1, spin: 0 };
+        const pB = { id: idB, pairId: idA, x: x2, y: y2, color: '#f97316', radius: 18, pulse: 1, spin: 0 };
+        state.portals.push(pA, pB);
+        return [pA, pB];
+      }
+
+      function createBody(x, y, vx, vy, colorIdx = null) {
+        const idx = colorIdx !== null ? colorIdx : state.bodies.length % PALETTE.length;
+        return {
+          id: Math.random().toString(36).slice(2, 9),
+          x, y, vx, vy,
+          radius: 5.5 + Math.random() * 2.4,
+          color: PALETTE[idx % PALETTE.length],
+          trail: [],
+          lastSector: -1,
+          cooldown: 0,
+          warpCooldown: 0,
+          glow: 0
+        };
+      }
+
+      function spawnRipple(x, y, color, maxR = 90) {
+        state.ripples.push({ x, y, r: 6, maxR, color, alpha: 0.92 });
+      }
+
+      function spawnNoteGlyph(x, y, text, color) {
+        if (!text) return;
+        state.noteGlyphs.push({
+          x, y: y - 10,
+          text, color,
+          alpha: 0.95,
+          vy: -0.55
+        });
+      }
+
+      function spawnSparks(x, y, color, count = 10, speedMul = 1) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = (Math.random() * 2.8 + 0.8) * speedMul;
+          state.particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1.0,
+            decay: 0.02 + Math.random() * 0.025,
+            color,
+            size: Math.random() * 2.2 + 0.8
+          });
+        }
+      }
+
+      // ============================================================
+      // 4. CURATED COSMIC PRESETS
+      // ============================================================
+      function loadPreset(name) {
+        state.preset = name;
+        state.wells = [];
+        state.portals = [];
+        state.pendingPortal = null;
+        state.bodies = [];
+        state.ripples = [];
+        state.tethers = [];
+        state.noteGlyphs = [];
+
+        const cx = width / 2;
+        const cy = height / 2;
+        const scaleDim = Math.min(width, height);
+
+        if (name === 'wormhole') {
+          state.wells.push(createWell(cx, cy, 310, 'star'));
+          const pOff = Math.min(185, scaleDim * 0.25);
+          createPortalPair(cx - pOff, cy - pOff * 0.45, cx + pOff, cy + pOff * 0.45);
+          const count = 8;
+          for (let i = 0; i < count; i++) {
+            const r = Math.max(70, scaleDim * 0.14) + i * Math.min(26, (scaleDim * 0.24) / count);
+            const ang = (i / count) * Math.PI * 2 + 0.4;
+            const bx = cx + Math.cos(ang) * r;
+            const by = cy + Math.sin(ang) * r;
+            const vMag = Math.sqrt((BASE_G * 310) / r) * 0.0245;
+            state.bodies.push(createBody(bx, by, -Math.sin(ang) * vMag, Math.cos(ang) * vMag, i));
+          }
+        } else if (name === 'binary') {
+          const sep = Math.min(130, scaleDim * 0.17);
+          state.wells.push(createWell(cx - sep, cy, 210, 'star'));
+          state.wells.push(createWell(cx + sep, cy, 210, 'star'));
+          const radii = [sep * 1.65, sep * 2.05, sep * 2.45, sep * 2.85, sep * 1.35, sep * 2.25];
+          radii.forEach((r, i) => {
+            const ang = (i / radii.length) * Math.PI * 2 + 0.3;
+            const bx = cx + Math.cos(ang) * r;
+            const by = cy + Math.sin(ang) * r;
+            const vMag = Math.sqrt((BASE_G * 420) / Math.max(90, r)) * 0.024;
+            const dir = i % 2 === 0 ? 1 : -1;
+            state.bodies.push(createBody(bx, by, -Math.sin(ang) * vMag * dir, Math.cos(ang) * vMag * dir, i));
+          });
+        } else if (name === 'harp') {
+          state.wells.push(createWell(cx, cy, 320, 'star'));
+          const count = 8;
+          const minR = Math.max(55, scaleDim * 0.11);
+          const maxR = Math.min(310, scaleDim * 0.42);
+          for (let i = 0; i < count; i++) {
+            const t = i / (count - 1);
+            const r = minR + t * (maxR - minR);
+            const ang = -Math.PI / 2 + i * 0.28;
+            const bx = cx + Math.cos(ang) * r;
+            const by = cy + Math.sin(ang) * r;
+            const vMag = Math.sqrt((BASE_G * 320) / r) * 0.0245;
+            state.bodies.push(createBody(bx, by, -Math.sin(ang) * vMag, Math.cos(ang) * vMag, i));
+          }
+        } else if (name === 'spiral') {
+          state.wells.push(createWell(cx, cy, 360, 'star'));
+          const count = 13;
+          for (let i = 0; i < count; i++) {
+            const r = 65 + i * Math.min(20, (scaleDim * 0.36) / count);
+            const ang = i * 0.62;
+            const bx = cx + Math.cos(ang) * r;
+            const by = cy + Math.sin(ang) * r;
+            const vMag = Math.sqrt((BASE_G * 360) / r) * 0.0245;
+            state.bodies.push(createBody(bx, by, -Math.sin(ang) * vMag, Math.cos(ang) * vMag, i));
+          }
+        } else if (name === 'chaos') {
+          const rad = Math.min(125, scaleDim * 0.17);
+          for (let i = 0; i < 3; i++) {
+            const a = (i / 3) * Math.PI * 2 - Math.PI / 2;
+            state.wells.push(createWell(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, 190, 'star'));
+          }
+          state.wells.push(createWell(cx, cy, 130, 'repulsor'));
+          for (let i = 0; i < 8; i++) {
+            const a = (i / 8) * Math.PI * 2;
+            const r = rad * 1.9 + (i % 3) * 32;
+            const bx = cx + Math.cos(a) * r;
+            const by = cy + Math.sin(a) * r;
+            const vMag = Math.sqrt((BASE_G * 460) / r) * 0.022;
+            state.bodies.push(createBody(bx, by, -Math.sin(a) * vMag, Math.cos(a) * vMag, i));
+          }
+        }
+
+        updatePresetButtons();
+        updateTelemetry();
+      }
+
+      // ============================================================
+      // 5. SIMULATION UPDATE LOOP
+      // ============================================================
+      function stepPhysics(dt) {
+        const effDt = dt * state.timeScale;
+        if (state.spinBeams) {
+          state.beamAngle = (state.beamAngle + 0.16 * effDt) % (Math.PI * 2);
+        }
+
+        const cx = width / 2;
+        const cy = height / 2;
+        const maxRefDist = Math.min(width, height) * 0.48;
+        const anchor = state.wells.length > 0 ? state.wells[0] : { x: cx, y: cy };
+
+        for (let w of state.wells) {
+          w.pulse = Math.max(0, w.pulse - dt * 2.4);
+        }
+        for (let p of state.portals) {
+          p.pulse = Math.max(0, p.pulse - dt * 2.2);
+          p.spin += dt * 2.4;
+        }
+
+        if (state.novaWave.active) {
+          state.novaWave.r += dt * 520;
+          state.novaWave.strength *= Math.pow(0.18, dt);
+          if (state.novaWave.strength < 0.02) state.novaWave.active = false;
+        }
+
+        const substeps = 3;
+        const subDt = effDt / substeps;
+        let totalSpeed = 0;
+
+        for (let b of state.bodies) {
+          b.cooldown = Math.max(0, b.cooldown - dt);
+          b.warpCooldown = Math.max(0, b.warpCooldown - dt);
+          b.glow = Math.max(0, b.glow - dt * 2.2);
+
+          for (let s = 0; s < substeps; s++) {
+            let ax = 0;
+            let ay = 0;
+
+            for (let w of state.wells) {
+              const dx = w.x - b.x;
+              const dy = w.y - b.y;
+              const distSq = dx * dx + dy * dy;
+              const softening = 950;
+              const dist = Math.sqrt(distSq + softening);
+              const force = (BASE_G * state.gravity * w.mass) / ((distSq + softening) * dist);
+              const sign = w.type === 'repulsor' ? -1.15 : 1;
+              ax += dx * force * sign;
+              ay += dy * force * sign;
+            }
+
+            // Gentle boundary containment
+            const dcx = cx - b.x;
+            const dcy = cy - b.y;
+            const dCenter = Math.hypot(dcx, dcy);
+            const bound = Math.max(width, height) * 0.72;
+            if (dCenter > bound) {
+              ax += (dcx / dCenter) * 140;
+              ay += (dcy / dCenter) * 140;
+            }
+
+            b.vx += ax * subDt * 0.00058;
+            b.vy += ay * subDt * 0.00058;
+
+            const speed = Math.hypot(b.vx, b.vy);
+            if (speed > 13) {
+              b.vx = (b.vx / speed) * 13;
+              b.vy = (b.vy / speed) * 13;
+            }
+
+            b.x += b.vx * subDt * 60;
+            b.y += b.vy * subDt * 60;
+          }
+
+          totalSpeed += Math.hypot(b.vx, b.vy);
+
+          // Check Wormhole Portal Teleportation
+          if (b.warpCooldown <= 0 && state.portals.length >= 2) {
+            for (let p of state.portals) {
+              const d = Math.hypot(b.x - p.x, b.y - p.y);
+              if (d < p.radius + b.radius + 4) {
+                const dest = state.portals.find((o) => o.id === p.pairId);
+                if (dest) {
+                  spawnRipple(p.x, p.y, p.color, 72);
+                  spawnSparks(p.x, p.y, p.color, 12, 1.3);
+                  b.x = dest.x + b.vx * 3;
+                  b.y = dest.y + b.vy * 3;
+                  b.vx *= 1.08;
+                  b.vy *= 1.08;
+                  b.trail = []; // Clean trail break across spacetime jump
+                  b.warpCooldown = 0.55;
+                  b.glow = 1.0;
+                  p.pulse = 1.0;
+                  dest.pulse = 1.0;
+                  spawnRipple(dest.x, dest.y, dest.color, 85);
+                  spawnSparks(dest.x, dest.y, dest.color, 14, 1.5);
+                  synth.triggerWarp((dest.x / width) * 2 - 1);
+                  break;
+                }
+              }
+            }
+          }
+
+          b.trail.push({ x: b.x, y: b.y });
+          if (b.trail.length > 44) b.trail.shift();
+
+          // Check radial harmonic beam crossing
+          const relX = b.x - anchor.x;
+          const relY = b.y - anchor.y;
+          let ang = Math.atan2(relY, relX) - state.beamAngle;
+          ang = ((ang % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+          const sectorSize = (Math.PI * 2) / state.beamCount;
+          const sector = Math.floor(ang / sectorSize);
+
+          if (b.lastSector !== -1 && sector !== b.lastSector && b.cooldown <= 0) {
+            const dist = Math.hypot(relX, relY);
+            const normDist = Math.min(1, dist / Math.max(180, maxRefDist));
+            const speed = Math.hypot(b.vx, b.vy);
+            const vel = Math.min(1, 0.35 + speed * 0.11);
+            const pan = (b.x / width) * 2 - 1;
+            const midi = synth.radiusToMidi(normDist);
+
+            const noteName = synth.trigger(midi, vel, pan);
+            b.cooldown = 0.16;
+            b.glow = 1.0;
+            if (state.wells[0]) state.wells[0].pulse = Math.min(1, state.wells[0].pulse + 0.35);
+            spawnRipple(b.x, b.y, b.color, 52 + vel * 48);
+            spawnSparks(b.x, b.y, b.color, 6, 0.9);
+            if (noteName) spawnNoteGlyph(b.x, b.y, noteName, b.color);
+          }
+          b.lastSector = sector;
+        }
+
+        // Modulate cosmic drone by total system kinetic energy
+        const kineticLevel = state.bodies.length > 0 ? Math.min(1, totalSpeed / (state.bodies.length * 6.5)) : 0;
+        synth.updateDrone(kineticLevel);
+
+        // Proximity Resonance Chords
+        state.tethers = [];
+        if (state.proximityChords && state.bodies.length >= 2) {
+          const threshold = 58;
+          for (let i = 0; i < state.bodies.length; i++) {
+            for (let j = i + 1; j < state.bodies.length; j++) {
+              const a = state.bodies[i];
+              const b = state.bodies[j];
+              const d = Math.hypot(a.x - b.x, a.y - b.y);
+              if (d < threshold) {
+                state.tethers.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, alpha: 1 - d / threshold });
+                if (d < 34 && a.cooldown <= 0 && b.cooldown <= 0) {
+                  const midX = (a.x + b.x) / 2;
+                  const midY = (a.y + b.y) / 2;
+                  const normDist = Math.min(1, Math.hypot(midX - anchor.x, midY - anchor.y) / Math.max(180, maxRefDist));
+                  const baseMidi = synth.radiusToMidi(normDist);
+                  const pan = (midX / width) * 2 - 1;
+                  const n1 = synth.trigger(baseMidi, 0.55, pan, 'crystal');
+                  synth.trigger(baseMidi + 7, 0.45, pan, 'crystal');
+                  a.cooldown = 0.45; b.cooldown = 0.45;
+                  a.glow = 1.0; b.glow = 1.0;
+                  spawnRipple(midX, midY, '#f8fafc', 75);
+                  if (n1) spawnNoteGlyph(midX, midY, n1 + '+5', '#f8fafc');
+                }
+              }
+            }
+          }
+        }
+
+        // Update ripples, particles & floating note glyphs
+        for (let i = state.ripples.length - 1; i >= 0; i--) {
+          const rp = state.ripples[i];
+          rp.r += (rp.maxR - rp.r) * 0.1 + 1.4;
+          rp.alpha -= dt * 1.45;
+          if (rp.alpha <= 0) state.ripples.splice(i, 1);
+        }
+
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx; p.y += p.vy;
+          p.vx *= 0.97; p.vy *= 0.97;
+          p.life -= p.decay;
+          if (p.life <= 0) state.particles.splice(i, 1);
+        }
+
+        for (let i = state.noteGlyphs.length - 1; i >= 0; i--) {
+          const g = state.noteGlyphs[i];
+          g.y += g.vy;
+          g.alpha -= dt * 1.1;
+          if (g.alpha <= 0) state.noteGlyphs.splice(i, 1);
+        }
+
+        state.flashAlpha = Math.max(0, state.flashAlpha - dt * 1.8);
+      }
+
+      // ============================================================
+      // 6. REAL-TIME SPACETIME WARP GRID & HIGH-DPI RENDERER
+      // ============================================================
+      function warpPoint(x, y) {
+        let wx = x;
+        let wy = y;
+        for (let w of state.wells) {
+          const dx = w.x - x;
+          const dy = w.y - y;
+          const d2 = dx * dx + dy * dy + 2600;
+          const pull = (w.mass * 22 * state.gravity) / d2;
+          const sign = w.type === 'repulsor' ? -1.2 : 1;
+          const clamped = Math.min(0.42, pull);
+          wx += dx * clamped * sign;
+          wy += dy * clamped * sign;
+        }
+        for (let p of state.portals) {
+          const dx = p.x - x;
+          const dy = p.y - y;
+          const d2 = dx * dx + dy * dy + 2400;
+          const pull = Math.min(0.32, 4200 / d2);
+          wx += dx * pull;
+          wy += dy * pull;
+        }
+        if (state.novaWave.active) {
+          const dx = x - state.novaWave.x;
+          const dy = y - state.novaWave.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const delta = Math.abs(dist - state.novaWave.r);
+          if (delta < 90) {
+            const wave = Math.cos((delta / 90) * (Math.PI / 2)) * 22 * state.novaWave.strength;
+            wx += (dx / dist) * wave;
+            wy += (dy / dist) * wave;
+          }
+        }
+        return [wx, wy];
+      }
+
+      function renderWarpGrid() {
+        const spacing = 54;
+        const cols = Math.ceil(width / spacing) + 1;
+        const rows = Math.ceil(height / spacing) + 1;
+        const pts = new Array(rows);
+
+        for (let r = 0; r < rows; r++) {
+          pts[r] = new Array(cols);
+          for (let c = 0; c < cols; c++) {
+            pts[r][c] = warpPoint(c * spacing, r * spacing);
+          }
+        }
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.085)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols - 1; c++) {
+            ctx.moveTo(pts[r][c][0], pts[r][c][1]);
+            ctx.lineTo(pts[r][c + 1][0], pts[r][c + 1][1]);
+          }
+        }
+        for (let c = 0; c < cols; c++) {
+          for (let r = 0; r < rows - 1; r++) {
+            ctx.moveTo(pts[r][c][0], pts[r][c][1]);
+            ctx.lineTo(pts[r + 1][c][0], pts[r + 1][c][1]);
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function render(nowMs) {
+        const bgGrad = ctx.createRadialGradient(width / 2, height / 2, 20, width / 2, height / 2, Math.max(width, height) * 0.72);
+        bgGrad.addColorStop(0, '#0d1328');
+        bgGrad.addColorStop(0.55, '#070914');
+        bgGrad.addColorStop(1, '#030408');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
+        if (state.showGrid) {
+          renderWarpGrid();
+        }
+
+        // Background starfield
+        for (let s of state.stars) {
+          const tw = 0.65 + 0.35 * Math.sin(nowMs * s.twinkleSpeed * 0.15 + s.phase);
+          ctx.fillStyle = `rgba(226, 232, 240, ${(s.alpha * tw).toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const anchor = state.wells.length > 0 ? state.wells[0] : { x: width / 2, y: height / 2 };
+
+        // Concentric pitch rings & radial harmonic trigger beams
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.055)';
+        ctx.lineWidth = 1;
+        for (let r = 80; r <= Math.min(width, height) * 0.48; r += 65) {
+          ctx.beginPath();
+          ctx.arc(anchor.x, anchor.y, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        const beamLen = Math.hypot(width, height);
+        for (let i = 0; i < state.beamCount; i++) {
+          const ang = state.beamAngle + (i / state.beamCount) * Math.PI * 2;
+          const grad = ctx.createLinearGradient(
+            anchor.x, anchor.y,
+            anchor.x + Math.cos(ang) * beamLen * 0.55,
+            anchor.y + Math.sin(ang) * beamLen * 0.55
+          );
+          grad.addColorStop(0, 'rgba(56, 189, 248, 0.3)');
+          grad.addColorStop(0.45, 'rgba(167, 139, 250, 0.09)');
+          grad.addColorStop(1, 'rgba(167, 139, 250, 0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(anchor.x, anchor.y);
+          ctx.lineTo(anchor.x + Math.cos(ang) * beamLen, anchor.y + Math.sin(ang) * beamLen);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // Additive cosmic glow pass
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        // Linked Wormhole Quantum Filaments
+        for (let i = 0; i < state.portals.length; i += 2) {
+          const a = state.portals[i];
+          const b = state.portals[i + 1];
+          if (!a || !b) continue;
+          const g = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+          g.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
+          g.addColorStop(0.5, 'rgba(192, 132, 252, 0.14)');
+          g.addColorStop(1, 'rgba(249, 115, 22, 0.25)');
+          ctx.strokeStyle = g;
+          ctx.setLineDash([6, 8]);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // Proximity resonance tethers
+        for (let t of state.tethers) {
+          ctx.strokeStyle = `rgba(186, 230, 253, ${(t.alpha * 0.65).toFixed(3)})`;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(t.x1, t.y1);
+          ctx.lineTo(t.x2, t.y2);
+          ctx.stroke();
+        }
+
+        // Expanding shockwave ripples
+        for (let rp of state.ripples) {
+          ctx.strokeStyle = rp.color;
+          ctx.globalAlpha = Math.max(0, rp.alpha * 0.75);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
+        // Wormhole Portals
+        for (let p of state.portals) {
+          const pr = p.radius + p.pulse * 8;
+          const halo = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, pr * 2.5);
+          halo.addColorStop(0, 'rgba(10, 12, 26, 0.9)');
+          halo.addColorStop(0.45, p.color);
+          halo.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, pr * 2.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Spinning vortex rings
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 2.2;
+          for (let k = 0; k < 2; k++) {
+            const startA = p.spin + k * Math.PI;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.radius * (0.85 + k * 0.25), startA, startA + Math.PI * 0.68);
+            ctx.stroke();
+          }
+        }
+
+        // Pending first portal preview
+        if (state.pendingPortal) {
+          const pp = state.pendingPortal;
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(pp.x, pp.y, 18 + Math.sin(nowMs * 0.008) * 3, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Gravity wells (Stars with spinning accretion rings & Repulsors)
+        for (let w of state.wells) {
+          const pulseR = w.radius + w.pulse * 12;
+          const halo = ctx.createRadialGradient(w.x, w.y, 2, w.x, w.y, pulseR * 3.8);
+          if (w.type === 'star') {
+            halo.addColorStop(0, 'rgba(255, 251, 235, 0.96)');
+            halo.addColorStop(0.22, 'rgba(251, 191, 36, 0.65)');
+            halo.addColorStop(0.55, 'rgba(249, 115, 22, 0.18)');
+            halo.addColorStop(1, 'rgba(249, 115, 22, 0)');
+          } else {
+            halo.addColorStop(0, 'rgba(244, 114, 182, 0.9)');
+            halo.addColorStop(0.25, 'rgba(139, 92, 246, 0.55)');
+            halo.addColorStop(0.6, 'rgba(56, 189, 248, 0.14)');
+            halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          }
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(w.x, w.y, pulseR * 3.8, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Subtle spinning accretion arc for stars
+          if (w.type === 'star') {
+            const spinA = nowMs * 0.0014;
+            ctx.strokeStyle = 'rgba(253, 224, 71, 0.35)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(w.x, w.y, w.radius * 1.45, spinA, spinA + Math.PI * 0.8);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = w.type === 'star' ? '#fffbeb' : '#1e1b4b';
+          ctx.beginPath();
+          ctx.arc(w.x, w.y, w.radius * 0.58, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (w.type === 'repulsor') {
+            ctx.strokeStyle = '#c084fc';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(w.x, w.y, w.radius * 0.85, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        // Orbiting synth bodies + glowing trails
+        for (let b of state.bodies) {
+          if (b.trail.length > 1) {
+            for (let i = 1; i < b.trail.length; i++) {
+              const frac = i / b.trail.length;
+              ctx.strokeStyle = b.color;
+              ctx.globalAlpha = frac * 0.58;
+              ctx.lineWidth = Math.max(0.8, frac * b.radius * 0.72);
+              ctx.beginPath();
+              ctx.moveTo(b.trail[i - 1].x, b.trail[i - 1].y);
+              ctx.lineTo(b.trail[i].x, b.trail[i].y);
+              ctx.stroke();
+            }
+          }
+          ctx.globalAlpha = 1;
+
+          const glowR = b.radius * (2.6 + b.glow * 2.8);
+          const g = ctx.createRadialGradient(b.x, b.y, 1, b.x, b.y, glowR);
+          g.addColorStop(0, '#ffffff');
+          g.addColorStop(0.35, b.color);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, glowR, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.radius * (0.58 + b.glow * 0.25), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Spark particles
+        for (let p of state.particles) {
+          ctx.fillStyle = p.color;
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        if (state.flashAlpha > 0) {
+          ctx.fillStyle = `rgba(255, 224, 178, ${(state.flashAlpha * 0.35).toFixed(3)})`;
+          ctx.fillRect(0, 0, width, height);
+        }
+
+        ctx.restore();
+
+        // Floating musical note glyphs (normal blend for razor readability)
+        if (state.noteGlyphs.length > 0) {
+          ctx.save();
+          ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.textAlign = 'center';
+          for (let ng of state.noteGlyphs) {
+            ctx.globalAlpha = Math.max(0, ng.alpha * 0.85);
+            ctx.fillStyle = ng.color;
+            ctx.fillText(ng.text, ng.x, ng.y);
+          }
+          ctx.restore();
+        }
+
+        // Slingshot trajectory vector preview
+        if (state.drag.active && state.tool === 'planet') {
+          const sx = state.drag.startX;
+          const sy = state.drag.startY;
+          const vx = (sx - state.drag.currX) * 0.045;
+          const vy = (sy - state.drag.currY) * 0.045;
+
+          ctx.save();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(state.drag.currX, state.drag.currY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          let px = sx, py = sy, pvx = vx, pvy = vy;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+          for (let step = 0; step < 26; step++) {
+            let ax = 0, ay = 0;
+            for (let w of state.wells) {
+              const dx = w.x - px;
+              const dy = w.y - py;
+              const distSq = dx * dx + dy * dy;
+              const dist = Math.sqrt(distSq + 950);
+              const force = (BASE_G * state.gravity * w.mass) / ((distSq + 950) * dist);
+              const sign = w.type === 'repulsor' ? -1.15 : 1;
+              ax += dx * force * sign;
+              ay += dy * force * sign;
+            }
+            pvx += ax * 0.00058 * 0.032;
+            pvy += ay * 0.00058 * 0.032;
+            px += pvx * 0.032 * 60;
+            py += pvy * 0.032 * 60;
+
+            ctx.globalAlpha = (1 - step / 26) * 0.75;
+            ctx.beginPath();
+            ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(sx, sy, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        renderOscilloscope();
+      }
+
+      function renderOscilloscope() {
+        if (!scopeCtx || !scopeCanvas) return;
+        const sw = scopeCanvas.width;
+        const sh = scopeCanvas.height;
+        scopeCtx.clearRect(0, 0, sw, sh);
+
+        scopeCtx.strokeStyle = 'rgba(56, 189, 248, 0.92)';
+        scopeCtx.lineWidth = 1.6;
+        scopeCtx.beginPath();
+
+        if (synth.analyser && synth.enabled) {
+          const buf = new Uint8Array(synth.analyser.frequencyBinCount);
+          synth.analyser.getByteTimeDomainData(buf);
+          const slice = sw / buf.length;
+          for (let i = 0; i < buf.length; i++) {
+            const v = buf[i] / 128.0;
+            const y = (v * sh) / 2;
+            if (i === 0) scopeCtx.moveTo(0, y);
+            else scopeCtx.lineTo(i * slice, y);
+          }
+        } else {
+          scopeCtx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+          scopeCtx.moveTo(0, sh / 2);
+          scopeCtx.lineTo(sw, sh / 2);
+        }
+        scopeCtx.stroke();
+      }
+
+      // ============================================================
+      // 7. SUPERNOVA BURST (PLUS ULTRA MODE)
+      // ============================================================
+      function triggerSupernova() {
+        synth.triggerSupernova();
+        state.flashAlpha = 1.0;
+
+        const cx = state.wells[0] ? state.wells[0].x : width / 2;
+        const cy = state.wells[0] ? state.wells[0].y : height / 2;
+
+        state.novaWave = { active: true, x: cx, y: cy, r: 10, strength: 1.0 };
+
+        spawnRipple(cx, cy, '#fbbf24', Math.min(width, height) * 0.62);
+        spawnRipple(cx, cy, '#f472b6', Math.min(width, height) * 0.45);
+        spawnSparks(cx, cy, '#fbbf24', 44, 2.5);
+        spawnSparks(cx, cy, '#38bdf8', 34, 2.0);
+
+        for (let w of state.wells) w.pulse = 1.0;
+        for (let b of state.bodies) {
+          const dx = b.x - cx;
+          const dy = b.y - cy;
+          const d = Math.hypot(dx, dy) || 1;
+          b.vx += (dx / d) * 1.45;
+          b.vy += (dy / d) * 1.45;
+          b.glow = 1.0;
+        }
+      }
+
+      // ============================================================
+      // 8. POINTER, WELL-SCULPTING & KEYBOARD INTERACTION
+      // ============================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const banner = document.getElementById('hintBanner');
+        const text = document.getElementById('hintText');
+        if (!banner || !text) return;
+        text.textContent = msg;
+        banner.style.opacity = '1';
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          banner.style.opacity = '0';
+        }, 3200);
+      }
+
+      function getPointerPos(e) {
+        if (e.touches && e.touches.length > 0) {
+          return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+        return { x: e.clientX, y: e.clientY };
+      }
+
+      function findWellOrPortalAt(x, y) {
+        for (let i = state.portals.length - 1; i >= 0; i--) {
+          const p = state.portals[i];
+          if (Math.hypot(p.x - x, p.y - y) <= p.radius + 10) {
+            return { kind: 'portal', item: p, index: i };
+          }
+        }
+        for (let i = state.wells.length - 1; i >= 0; i--) {
+          const w = state.wells[i];
+          if (Math.hypot(w.x - x, w.y - y) <= w.radius + 12) {
+            return { kind: 'well', item: w, index: i };
+          }
+        }
+        return null;
+      }
+
+      function onPointerDown(e) {
+        if (e.target !== canvas) return;
+        if (e.button === 2) return; // handled by contextmenu
+        synth.ensureStarted();
+        const pos = getPointerPos(e);
+
+        // Allow dragging any existing star, repulsor, or portal directly!
+        const hit = findWellOrPortalAt(pos.x, pos.y);
+        if (hit) {
+          state.draggedWell = hit.item;
+          canvas.style.cursor = 'grabbing';
+          return;
+        }
+
+        if (state.tool === 'star' || state.tool === 'repulsor') {
+          state.wells.push(createWell(pos.x, pos.y, state.tool === 'star' ? 230 : 170, state.tool));
+          spawnRipple(pos.x, pos.y, state.tool === 'star' ? '#fbbf24' : '#c084fc', 110);
+          spawnSparks(pos.x, pos.y, state.tool === 'star' ? '#fbbf24' : '#c084fc', 16, 1.4);
+          synth.trigger(state.tool === 'star' ? 48 : 60, 0.75, (pos.x / width) * 2 - 1, 'pad');
+          updateTelemetry();
+          return;
+        }
+
+        if (state.tool === 'wormhole') {
+          if (!state.pendingPortal) {
+            state.pendingPortal = { x: pos.x, y: pos.y };
+            spawnRipple(pos.x, pos.y, '#38bdf8', 70);
+            showToast('Click a second point in space to link the exit portal');
+          } else {
+            createPortalPair(state.pendingPortal.x, state.pendingPortal.y, pos.x, pos.y);
+            spawnRipple(pos.x, pos.y, '#f97316', 90);
+            spawnSparks(pos.x, pos.y, '#f97316', 18, 1.5);
+            synth.triggerWarp((pos.x / width) * 2 - 1);
+            state.pendingPortal = null;
+            showToast('Wormhole pair linked! Drag either portal to aim.');
+            updateTelemetry();
+          }
+          return;
+        }
+
+        state.drag.active = true;
+        state.drag.startX = pos.x;
+        state.drag.startY = pos.y;
+        state.drag.currX = pos.x;
+        state.drag.currY = pos.y;
+      }
+
+      function onPointerMove(e) {
+        const pos = getPointerPos(e);
+        if (state.draggedWell) {
+          state.draggedWell.x = pos.x;
+          state.draggedWell.y = pos.y;
+          return;
+        }
+        if (state.drag.active) {
+          state.drag.currX = pos.x;
+          state.drag.currY = pos.y;
+          return;
+        }
+        if (e.target === canvas) {
+          const hit = findWellOrPortalAt(pos.x, pos.y);
+          canvas.style.cursor = hit ? 'grab' : 'crosshair';
+        }
+      }
+
+      function onPointerUp() {
+        if (state.draggedWell) {
+          state.draggedWell = null;
+          canvas.style.cursor = 'crosshair';
+          return;
+        }
+        if (!state.drag.active) return;
+        state.drag.active = false;
+
+        const sx = state.drag.startX;
+        const sy = state.drag.startY;
+        let vx = (sx - state.drag.currX) * 0.045;
+        let vy = (sy - state.drag.currY) * 0.045;
+
+        if (Math.hypot(vx, vy) < 0.25 && state.wells.length > 0) {
+          const w = state.wells[0];
+          const dx = sx - w.x;
+          const dy = sy - w.y;
+          const r = Math.max(45, Math.hypot(dx, dy));
+          const vMag = Math.sqrt((BASE_G * state.gravity * w.mass) / r) * 0.0245;
+          vx = (-dy / r) * vMag;
+          vy = (dx / r) * vMag;
+        }
+
+        const body = createBody(sx, sy, vx, vy);
+        body.glow = 1.0;
+        state.bodies.push(body);
+        spawnRipple(sx, sy, body.color, 64);
+        spawnSparks(sx, sy, body.color, 10, 1.1);
+
+        const anchor = state.wells[0] || { x: width / 2, y: height / 2 };
+        const normDist = Math.min(1, Math.hypot(sx - anchor.x, sy - anchor.y) / (Math.min(width, height) * 0.48));
+        const n = synth.trigger(synth.radiusToMidi(normDist), 0.7, (sx / width) * 2 - 1);
+        if (n) spawnNoteGlyph(sx, sy, n, body.color);
+        updateTelemetry();
+      }
+
+      canvas.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        const pos = getPointerPos(e);
+        const hit = findWellOrPortalAt(pos.x, pos.y);
+        if (!hit) return;
+        if (hit.kind === 'well') {
+          const w = hit.item;
+          state.wells.splice(hit.index, 1);
+          spawnRipple(w.x, w.y, '#fb7185', 85);
+          spawnSparks(w.x, w.y, '#fb7185', 14, 1.2);
+        } else if (hit.kind === 'portal') {
+          const p = hit.item;
+          state.portals = state.portals.filter((o) => o.id !== p.id && o.id !== p.pairId);
+          spawnRipple(p.x, p.y, '#fb7185', 90);
+          spawnSparks(p.x, p.y, '#fb7185', 16, 1.3);
+        }
+        updateTelemetry();
+      });
+
+      canvas.addEventListener('mousedown', onPointerDown);
+      window.addEventListener('mousemove', onPointerMove);
+      window.addEventListener('mouseup', onPointerUp);
+
+      canvas.addEventListener('touchstart', (e) => { e.preventDefault(); onPointerDown(e); }, { passive: false });
+      window.addEventListener('touchmove', (e) => { if (state.drag.active || state.draggedWell) onPointerMove(e); }, { passive: true });
+      window.addEventListener('touchend', onPointerUp);
+
+      // ============================================================
+      // 9. UI BINDINGS & TELEMETRY
+      // ============================================================
+      const btnAudio = document.getElementById('btnAudio');
+      const audioLabel = document.getElementById('audioLabel');
+      const iconAudioOn = document.getElementById('iconAudioOn');
+      const iconAudioOff = document.getElementById('iconAudioOff');
+      const btnRecord = document.getElementById('btnRecord');
+      const recDot = document.getElementById('recDot');
+      const recLabel = document.getElementById('recLabel');
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      const iconPause = document.getElementById('iconPause');
+      const iconPlay = document.getElementById('iconPlay');
+      const btnSupernova = document.getElementById('btnSupernova');
+      const btnToggleDock = document.getElementById('btnToggleDock');
+      const btnClear = document.getElementById('btnClear');
+      const btnShowHud = document.getElementById('btnShowHud');
+      const controlDock = document.getElementById('controlDock');
+      const topHud = document.getElementById('topHud');
+      const telemetryHud = document.getElementById('telemetryHud');
+      const statNote = document.getElementById('statNote');
+      const statBodies = document.getElementById('statBodies');
+
+      function updateAudioUI() {
+        if (synth.enabled) {
+          audioLabel.textContent = 'Sound On';
+          iconAudioOn.classList.remove('hidden');
+          iconAudioOff.classList.add('hidden');
+          btnAudio.classList.remove('audio-pulse', 'bg-sky-500/20', 'text-sky-200', 'border-sky-400/40', 'bg-white/10', 'text-slate-300', 'border-white/15');
+          btnAudio.classList.add('bg-emerald-500/20', 'text-emerald-200', 'border-emerald-400/40');
+        } else {
+          audioLabel.textContent = 'Muted';
+          iconAudioOn.classList.add('hidden');
+          iconAudioOff.classList.remove('hidden');
+          btnAudio.classList.remove('bg-emerald-500/20', 'text-emerald-200', 'border-emerald-400/40');
+          btnAudio.classList.add('bg-white/10', 'text-slate-300', 'border-white/15');
+        }
+      }
+
+      function updateRecordUI() {
+        if (synth.isRecording) {
+          btnRecord.classList.add('bg-rose-500/25', 'text-rose-200', 'border-rose-400/50');
+          recDot.classList.add('rec-dot');
+        } else {
+          btnRecord.classList.remove('bg-rose-500/25', 'text-rose-200', 'border-rose-400/50');
+          recDot.classList.remove('rec-dot');
+          recLabel.textContent = 'REC';
+        }
+      }
+
+      function updatePresetButtons() {
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          const active = btn.dataset.preset === state.preset;
+          btn.className = active
+            ? 'pill-btn preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-500/20 text-sky-300 border border-sky-400/40'
+            : 'pill-btn preset-btn px-2.5 py-1 rounded-lg text-xs font-medium text-slate-300 hover:bg-white/10 border border-transparent';
+        });
+      }
+
+      function updateToolButtons() {
+        document.querySelectorAll('.tool-btn').forEach((btn) => {
+          const active = btn.dataset.tool === state.tool;
+          btn.className = active
+            ? 'tool-btn pill-btn py-1.5 rounded-lg text-[11px] font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/40'
+            : 'tool-btn pill-btn py-1.5 rounded-lg text-[11px] font-medium text-slate-400 hover:text-white border border-transparent';
+        });
+      }
+
+      function updateTelemetry() {
+        if (statNote) statNote.textContent = synth.lastNoteName;
+        if (statBodies) {
+          const total = state.bodies.length + state.wells.length + state.portals.length;
+          statBodies.textContent = total + (total === 1 ? ' body' : ' bodies');
+        }
+        if (synth.isRecording) {
+          const secs = Math.floor((performance.now() - synth.recStartTime) / 1000);
+          const m = Math.floor(secs / 60);
+          const s = String(secs % 60).padStart(2, '0');
+          recLabel.textContent = m + ':' + s;
+        }
+      }
+
+      function togglePause() {
+        state.paused = !state.paused;
+        iconPause.classList.toggle('hidden', state.paused);
+        iconPlay.classList.toggle('hidden', !state.paused);
+      }
+
+      function toggleHud() {
+        state.hudHidden = !state.hudHidden;
+        topHud.classList.toggle('hud-hidden', state.hudHidden);
+        controlDock.classList.toggle('hud-hidden', state.hudHidden || !state.dockOpen);
+        telemetryHud.classList.toggle('hud-hidden', state.hudHidden);
+        btnShowHud.classList.toggle('hidden', !state.hudHidden);
+      }
+
+      btnAudio.addEventListener('click', () => synth.toggle());
+      btnRecord.addEventListener('click', () => synth.toggleRecord());
+      btnPlayPause.addEventListener('click', togglePause);
+      btnSupernova.addEventListener('click', triggerSupernova);
+      btnShowHud.addEventListener('click', toggleHud);
+
+      btnToggleDock.addEventListener('click', () => {
+        state.dockOpen = !state.dockOpen;
+        controlDock.classList.toggle('hud-hidden', !state.dockOpen);
+      });
+
+      btnClear.addEventListener('click', () => {
+        state.bodies = [];
+        state.portals = [];
+        state.pendingPortal = null;
+        state.wells = [createWell(width / 2, height / 2, 260, 'star')];
+        state.ripples = [];
+        state.tethers = [];
+        state.noteGlyphs = [];
+        updateTelemetry();
+      });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          synth.ensureStarted();
+          loadPreset(btn.dataset.preset);
+        });
+      });
+
+      document.querySelectorAll('.tool-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.tool = btn.dataset.tool;
+          state.pendingPortal = null;
+          updateToolButtons();
+          if (state.tool === 'wormhole') {
+            showToast('Click two spots in space to place a linked wormhole pair');
+          }
+        });
+      });
+
+      document.getElementById('selectScale').addEventListener('change', (e) => {
+        synth.scale = e.target.value;
+      });
+      document.getElementById('selectVoice').addEventListener('change', (e) => {
+        synth.voice = e.target.value;
+      });
+
+      document.getElementById('sliderGravity').addEventListener('input', (e) => {
+        state.gravity = parseFloat(e.target.value);
+        document.getElementById('valGravity').textContent = state.gravity.toFixed(2) + 'x';
+      });
+      document.getElementById('sliderSpeed').addEventListener('input', (e) => {
+        state.timeScale = parseFloat(e.target.value);
+        document.getElementById('valSpeed').textContent = state.timeScale.toFixed(2) + 'x';
+      });
+      document.getElementById('sliderBeams').addEventListener('input', (e) => {
+        state.beamCount = parseInt(e.target.value, 10);
+        document.getElementById('valBeams').textContent = String(state.beamCount);
+      });
+      document.getElementById('sliderEcho').addEventListener('input', (e) => {
+        const val = parseFloat(e.target.value);
+        synth.setEcho(val);
+        document.getElementById('valEcho').textContent = Math.round(val * 100) + '%';
+      });
+
+      document.getElementById('checkResonance').addEventListener('change', (e) => {
+        state.proximityChords = e.target.checked;
+      });
+      document.getElementById('checkSpin').addEventListener('change', (e) => {
+        state.spinBeams = e.target.checked;
+      });
+      document.getElementById('checkGrid').addEventListener('change', (e) => {
+        state.showGrid = e.target.checked;
+      });
+      document.getElementById('checkDrone').addEventListener('change', (e) => {
+        synth.droneEnabled = e.target.checked;
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT')) return;
+        const k = e.key.toLowerCase();
+        if (e.code === 'Space') {
+          e.preventDefault();
+          togglePause();
+        } else if (k === 's') {
+          triggerSupernova();
+        } else if (k === 'h') {
+          toggleHud();
+        } else if (k === 'c') {
+          btnClear.click();
+        } else if (k === '1') {
+          synth.ensureStarted(); loadPreset('wormhole');
+        } else if (k === '2') {
+          synth.ensureStarted(); loadPreset('binary');
+        } else if (k === '3') {
+          synth.ensureStarted(); loadPreset('harp');
+        } else if (k === '4') {
+          synth.ensureStarted(); loadPreset('spiral');
+        } else if (k === '5') {
+          synth.ensureStarted(); loadPreset('chaos');
+        }
+      });
+
+      // ============================================================
+      // 10. MAIN ANIMATION LOOP
+      // ============================================================
+      let animId = null;
+      let lastTime = performance.now();
+      let telemetryTick = 0;
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (!state.paused) {
+          stepPhysics(dt);
+        }
+        render(now);
+
+        telemetryTick++;
+        if (telemetryTick % 10 === 0) {
+          updateTelemetry();
+        }
+
+        animId = requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+      });
+
+      window.onload = function () {
+        resizeCanvas();
+        loadPreset('wormhole');
+        setTimeout(() => {
+          const hint = document.getElementById('hintBanner');
+          if (hint) hint.style.opacity = '0';
+        }, 5500);
+        if (animId) cancelAnimationFrame(animId);
+        lastTime = performance.now();
+        animId = requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>

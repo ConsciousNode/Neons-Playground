@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CYMATICA // Zero-Dependency Acoustic Chladni Studio</title>
+  <style>
+    :root {
+      --bg: #050508;
+      --glass: rgba(12, 12, 18, 0.74);
+      --border: rgba(251, 191, 36, 0.16);
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: #f8fafc;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+    #plateCanvas {
+      position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+      touch-action: none; cursor: crosshair;
+    }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .hud-layer { transition: opacity 0.28s ease, transform 0.28s ease; }
+    .hud-hidden { opacity: 0 !important; pointer-events: none !important; transform: translateY(6px); }
+
+    button { font-family: inherit; border: 0; background: transparent; color: inherit; cursor: pointer; }
+
+    .top-bar {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 20;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; pointer-events: none;
+    }
+
+    .bar-group {
+      pointer-events: auto; border-radius: 16px; padding: 7px 12px;
+      display: flex; align-items: center; gap: 10px; max-width: 100%; overflow-x: auto;
+    }
+
+    .brand { display: flex; align-items: center; gap: 8px; padding-right: 10px; border-right: 1px solid rgba(255,255,255,0.12); flex-shrink: 0; }
+    .brand-dot { width: 9px; height: 9px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 12px #fbbf24; }
+    .brand-title { font-size: 12px; font-weight: 800; letter-spacing: 0.2em; line-height: 1; color: #fff; }
+    .brand-sub { font-size: 9px; letter-spacing: 0.12em; color: #94a3b8; margin-top: 3px; line-height: 1; }
+    .badge-off {
+      font-size: 9px; font-weight: 700; padding: 2px 6px; border-radius: 999px;
+      background: rgba(52, 211, 153, 0.16); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35); margin-left: 4px;
+    }
+
+    .pill-row { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+
+    .preset-btn {
+      padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 500; color: #cbd5e1;
+      border: 1px solid transparent; transition: all 0.16s ease; white-space: nowrap;
+    }
+    .preset-btn:hover { background: rgba(255,255,255,0.09); color: #fff; }
+    .preset-btn.active { background: rgba(251,191,36,0.2); color: #fde68a; border-color: rgba(251,191,36,0.45); font-weight: 600; }
+
+    .audio-btn {
+      padding: 6px 11px; border-radius: 11px; font-size: 11.5px; font-weight: 600;
+      background: rgba(251,191,36,0.16); color: #fde68a; border: 1px solid rgba(251,191,36,0.4);
+      transition: all 0.16s ease;
+    }
+    .audio-btn.on {
+      background: linear-gradient(135deg, #f59e0b 0%, #eab308 100%); color: #09090b; border-color: transparent;
+      box-shadow: 0 0 20px rgba(245,158,11,0.5);
+    }
+
+    .scatter-btn {
+      padding: 6px 11px; border-radius: 11px; font-size: 11.5px; font-weight: 700; color: #fff;
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.16);
+      transition: all 0.15s ease;
+    }
+    .scatter-btn:hover { background: rgba(255,255,255,0.18); }
+
+    .icon-btn {
+      padding: 6px 9px; border-radius: 10px; font-size: 12px; color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.12); display: inline-flex; align-items: center; gap: 5px;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,0.1); }
+
+    .hint-banner {
+      position: fixed; top: 72px; left: 50%; transform: translateX(-50%); z-index: 15; pointer-events: none;
+      border-radius: 999px; padding: 6px 15px; font-size: 11px; color: #e2e8f0;
+      display: flex; align-items: center; gap: 8px; transition: opacity 0.6s ease;
+    }
+
+    .dock {
+      position: fixed; bottom: 12px; left: 12px; z-index: 20; width: 312px; max-width: calc(100vw - 24px);
+      border-radius: 18px; padding: 14px;
+    }
+    .dock-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .sec-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #fde68a; }
+
+    .shape-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 5px;
+      background: rgba(0,0,0,0.38); padding: 4px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.06);
+      margin-bottom: 11px;
+    }
+    .shape-btn {
+      padding: 6px 4px; border-radius: 8px; font-size: 11px; font-weight: 500; color: #94a3b8;
+      border: 1px solid transparent; transition: all 0.15s ease;
+    }
+    .shape-btn.active { background: rgba(251,191,36,0.22); color: #fef08a; border-color: rgba(251,191,36,0.42); font-weight: 600; }
+
+    .ctrl { margin-bottom: 10px; }
+    .ctrl-meta { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; margin-bottom: 4px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    select {
+      width: 100%; background: rgba(18, 18, 26, 0.94); border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 9px; padding: 6px 8px; font-size: 12px; color: #f1f5f9; outline: none;
+    }
+
+    input[type="range"] { -webkit-appearance: none; appearance: none; width: 100%; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.15); outline: none; cursor: pointer; }
+    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fffbeb; border: 2px solid #f59e0b; box-shadow: 0 0 10px rgba(245,158,11,0.75); }
+    input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fffbeb; border: 2px solid #f59e0b; cursor: pointer; }
+
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.1); font-size: 11px; color: #cbd5e1;
+    }
+    .chk { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+    .chk input { accent-color: #f59e0b; cursor: pointer; }
+
+    .telemetry { position: fixed; bottom: 12px; right: 12px; z-index: 20; border-radius: 16px; padding: 10px 14px; text-align: right; }
+    .restore-btn { position: fixed; bottom: 12px; right: 12px; z-index: 30; border-radius: 999px; padding: 7px 14px; font-size: 11px; color: #e2e8f0; display: none; }
+    @media (max-width: 640px) { .telemetry, .hint-banner { display: none; } }
+  </style>
+</head>
+<body>
+  <canvas id="plateCanvas"></canvas>
+
+  <header id="topHud" class="hud-layer top-bar">
+    <div class="glass bar-group">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <div class="brand-title">CYMATICA <span class="badge-off">0-DEP OFFLINE</span></div>
+          <div class="brand-sub">ACOUSTIC CHLADNI RESONANCE</div>
+        </div>
+      </div>
+
+      <div class="pill-row">
+        <button data-preset="lotus" class="preset-btn active">Sacred Lotus</button>
+        <button data-preset="rose" class="preset-btn">Cathedral Rose</button>
+        <button data-preset="lattice" class="preset-btn">Quantum Lattice</button>
+        <button data-preset="star" class="preset-btn">Celestial Star</button>
+        <button data-preset="sweep" class="preset-btn">Harmonic Sweep</button>
+      </div>
+    </div>
+
+    <div class="glass bar-group" style="gap:6px;padding:7px 9px;">
+      <button id="btnAudio" class="audio-btn" title="Play Singing Bowl Harmonic Resonance">Singing Bowl</button>
+      <button id="btnScatter" class="scatter-btn" title="Scatter Grains Across Plate (Space)">Scatter</button>
+      <button id="btnSnap" class="icon-btn" title="Export PNG">PNG</button>
+      <button id="btnDock" class="icon-btn" title="Toggle Controls">☰</button>
+    </div>
+  </header>
+
+  <div id="hintBanner" class="glass hint-banner">
+    <span style="width:6px;height:6px;border-radius:50%;background:#fbbf24;"></span>
+    <span>22,000 grains settling onto standing-wave nodal lines · Drag across the plate to brush sand · Enable Singing Bowl to hear the resonance</span>
+  </div>
+
+  <aside id="controlDock" class="hud-layer glass dock">
+    <div class="dock-head">
+      <span class="sec-lbl">Harmonic Plate</span>
+      <span id="eqTag" class="mono" style="font-size:10px;color:#fcd34d;">n=3.0 · m=5.0</span>
+    </div>
+
+    <div class="shape-grid">
+      <button data-shape="square" class="shape-btn active">Square Plate</button>
+      <button data-shape="circle" class="shape-btn">Circular Drum</button>
+    </div>
+
+    <div class="two-col ctrl">
+      <div>
+        <div class="ctrl-meta"><span>Mode N</span><span id="valN" class="mono" style="color:#fde68a;">3.0</span></div>
+        <input id="slN" type="range" min="1" max="11" step="0.1" value="3.0" />
+      </div>
+      <div>
+        <div class="ctrl-meta"><span>Mode M</span><span id="valM" class="mono" style="color:#fde68a;">5.0</span></div>
+        <input id="slM" type="range" min="1" max="11" step="0.1" value="5.0" />
+      </div>
+    </div>
+
+    <div class="two-col ctrl">
+      <div>
+        <div class="ctrl-meta"><span>Symmetry Mix</span><span id="valMix" class="mono" style="color:#7dd3fc;">+1.0</span></div>
+        <input id="slMix" type="range" min="-1" max="1" step="0.05" value="1.0" />
+      </div>
+      <div>
+        <div class="ctrl-meta"><span>Vibration</span><span id="valVib" class="mono" style="color:#7dd3fc;">1.0x</span></div>
+        <input id="slVib" type="range" min="0.2" max="2.2" step="0.05" value="1.0" />
+      </div>
+    </div>
+
+    <div class="ctrl">
+      <div class="ctrl-meta"><span>Sand Mineral</span></div>
+      <select id="selMineral">
+        <option value="gold">Champagne Gold</option>
+        <option value="cyan">Celestial Cyan</option>
+        <option value="silver">Moonlight Silver</option>
+        <option value="rose">Sakura Rose</option>
+        <option value="prism">Prism Quartz</option>
+      </select>
+    </div>
+
+    <div class="toggle-row">
+      <label class="chk"><input id="chkMorph" type="checkbox" /><span>Auto-Morph</span></label>
+      <label class="chk"><input id="chkGlow" type="checkbox" checked /><span>Nodal Field</span></label>
+    </div>
+  </aside>
+
+  <div id="telemetryHud" class="hud-layer glass telemetry">
+    <div style="font-size:12px;font-weight:700;color:#fde68a;"><span id="statHz" class="mono">432 Hz</span> <span style="color:#475569;">|</span> <span class="mono" style="color:#7dd3fc;">22,000 grains</span></div>
+    <div style="font-size:10px;color:#94a3b8;margin-top:3px;">Standing-Wave Solver · <span class="mono" style="color:#e2e8f0;">Space</span> Scatter · <span class="mono" style="color:#e2e8f0;">H</span> HUD</div>
+  </div>
+  <button id="btnShowHud" class="glass restore-btn">Show HUD (H)</button>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. SINGING BOWL HARMONIC RESONANCE WEB AUDIO ENGINE
+      // ============================================================
+      const bowl = {
+        ctx: null, gain: null, osc1: null, osc2: null, osc3: null, on: false,
+
+        init() {
+          if (this.ctx) return;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          this.ctx = new AC();
+          this.gain = this.ctx.createGain();
+          this.gain.gain.value = 0.0001;
+
+          const filt = this.ctx.createBiquadFilter();
+          filt.type = 'lowpass';
+          filt.frequency.value = 1800;
+
+          this.osc1 = this.ctx.createOscillator();
+          this.osc2 = this.ctx.createOscillator();
+          this.osc3 = this.ctx.createOscillator();
+          this.osc1.type = 'sine';
+          this.osc2.type = 'sine';
+          this.osc3.type = 'triangle';
+
+          const g1 = this.ctx.createGain(); g1.gain.value = 0.55;
+          const g2 = this.ctx.createGain(); g2.gain.value = 0.25;
+          const g3 = this.ctx.createGain(); g3.gain.value = 0.14;
+
+          this.osc1.connect(g1); g1.connect(filt);
+          this.osc2.connect(g2); g2.connect(filt);
+          this.osc3.connect(g3); g3.connect(filt);
+          filt.connect(this.gain);
+          this.gain.connect(this.ctx.destination);
+
+          this.osc1.start(); this.osc2.start(); this.osc3.start();
+        },
+
+        toggle() {
+          this.init();
+          if (!this.ctx) return;
+          if (this.on) {
+            this.on = false;
+            this.gain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.25);
+          } else {
+            if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+            this.on = true;
+            this.gain.gain.setTargetAtTime(0.14, this.ctx.currentTime, 0.35);
+          }
+          const btn = document.getElementById('btnAudio');
+          btn.classList.toggle('on', this.on);
+          btn.textContent = this.on ? 'Bowl: ON' : 'Singing Bowl';
+        },
+
+        updateFreq(hz) {
+          if (!this.on || !this.ctx || !this.osc1) return;
+          const now = this.ctx.currentTime;
+          this.osc1.frequency.setTargetAtTime(hz, now, 0.08);
+          this.osc2.frequency.setTargetAtTime(hz * 1.501, now, 0.08); // Warm resonant 5th shimmer
+          this.osc3.frequency.setTargetAtTime(hz * 0.5, now, 0.08);   // Deep fundamental
+        }
+      };
+
+      // ============================================================
+      // 2. CHLADNI PARTICLE ENGINE (22,000 SAND GRAINS)
+      // ============================================================
+      const canvas = document.getElementById('plateCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const COUNT = 22000;
+      const px = new Float32Array(COUNT);
+      const py = new Float32Array(COUNT);
+      const pSeed = new Float32Array(COUNT);
+
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let plateSize = 520;
+      let plateCx = 0;
+      let plateCy = 0;
+
+      const state = {
+        preset: 'lotus',
+        shape: 'square', // square | circle
+        n: 3.0,
+        m: 5.0,
+        mix: 1.0,
+        vib: 1.0,
+        mineral: 'gold',
+        autoMorph: false,
+        showField: true,
+        hudHidden: false,
+        dockOpen: true,
+        pointer: { down: false, x: 0, y: 0 }
+      };
+
+      const MINERALS = {
+        gold:   ['#fde68a', '#fbbf24', '#fffbeb'],
+        cyan:   ['#67e8f9', '#38bdf8', '#ecfeff'],
+        silver: ['#e2e8f0', '#94a3b8', '#ffffff'],
+        rose:   ['#fbcfe8', '#f472b6', '#fff1f2'],
+        prism:  ['#38bdf8', '#f472b6', '#34d399']
+      };
+
+      function scatterSand() {
+        for (let i = 0; i < COUNT; i++) {
+          if (state.shape === 'circle') {
+            const a = Math.random() * Math.PI * 2;
+            const r = Math.sqrt(Math.random()) * 0.98;
+            px[i] = Math.cos(a) * r;
+            py[i] = Math.sin(a) * r;
+          } else {
+            px[i] = Math.random() * 2 - 1;
+            py[i] = Math.random() * 2 - 1;
+          }
+          pSeed[i] = Math.random();
+        }
+      }
+
+      // Evaluate Chladni standing-wave amplitude z(x, y) in [-1, 1]^2
+      function chladni(x, y) {
+        const PI = Math.PI;
+        if (state.shape === 'square') {
+          const u = (x + 1) * 0.5;
+          const v = (y + 1) * 0.5;
+          return Math.cos(PI * state.n * u) * Math.cos(PI * state.m * v) +
+                 state.mix * Math.cos(PI * state.m * u) * Math.cos(PI * state.n * v);
+        } else {
+          const r = Math.hypot(x, y);
+          const theta = Math.atan2(y, x);
+          return Math.cos(state.n * theta) * Math.sin(PI * state.m * r) +
+                 state.mix * 0.45 * Math.sin((state.n + 1) * theta) * Math.cos(PI * (state.m * 0.5) * r);
+        }
+      }
+
+      function computeHz() {
+        return Math.round(110 + (state.n * state.n + state.m * state.m) * 9.5);
+      }
+
+      function applyPreset(key) {
+        state.preset = key;
+        state.autoMorph = false;
+        if (key === 'lotus')   { state.shape = 'square'; state.n = 3.0; state.m = 5.0; state.mix = 1.0; }
+        if (key === 'rose')    { state.shape = 'circle'; state.n = 4.0; state.m = 5.0; state.mix = 0.6; }
+        if (key === 'lattice') { state.shape = 'square'; state.n = 6.0; state.m = 8.0; state.mix = -1.0; }
+        if (key === 'star')    { state.shape = 'circle'; state.n = 5.0; state.m = 3.0; state.mix = 0.0; }
+        if (key === 'sweep')   { state.shape = 'square'; state.n = 2.0; state.m = 4.0; state.mix = 1.0; state.autoMorph = true; }
+
+        scatterSand();
+        syncUI();
+      }
+
+      function syncUI() {
+        document.getElementById('slN').value = state.n.toFixed(1);
+        document.getElementById('valN').textContent = state.n.toFixed(1);
+        document.getElementById('slM').value = state.m.toFixed(1);
+        document.getElementById('valM').textContent = state.m.toFixed(1);
+        document.getElementById('slMix').value = state.mix.toFixed(2);
+        document.getElementById('valMix').textContent = (state.mix >= 0 ? '+' : '') + state.mix.toFixed(1);
+        document.getElementById('chkMorph').checked = state.autoMorph;
+        document.getElementById('eqTag').textContent = `n=${state.n.toFixed(1)} · m=${state.m.toFixed(1)}`;
+        const hz = computeHz();
+        document.getElementById('statHz').textContent = hz + ' Hz';
+        bowl.updateFreq(hz);
+
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === state.preset));
+        document.querySelectorAll('.shape-btn').forEach(b => b.classList.toggle('active', b.dataset.shape === state.shape));
+      }
+
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        plateSize = Math.min(width * 0.84, height * 0.78, 680);
+        plateCx = width / 2;
+        plateCy = height / 2 + 12;
+      }
+
+      // ============================================================
+      // 3. PHYSICS STEP & HIGH-DPI RENDERER
+      // ============================================================
+      function stepSand(elapsed) {
+        if (state.autoMorph) {
+          state.n = 3.8 + Math.sin(elapsed * 0.34) * 2.6;
+          state.m = 5.4 + Math.cos(elapsed * 0.27) * 2.9;
+          state.mix = Math.sin(elapsed * 0.21);
+          document.getElementById('eqTag').textContent = `n=${state.n.toFixed(1)} · m=${state.m.toFixed(1)}`;
+          const hz = computeHz();
+          document.getElementById('statHz').textContent = hz + ' Hz';
+          bowl.updateFreq(hz);
+        }
+
+        const stepAmp = 0.024 * state.vib;
+        const eps = 0.014;
+        const isCircle = state.shape === 'circle';
+        const pDown = state.pointer.down;
+        const mx = (state.pointer.x - plateCx) / (plateSize * 0.5);
+        const my = (state.pointer.y - plateCy) / (plateSize * 0.5);
+
+        for (let i = 0; i < COUNT; i++) {
+          let x = px[i];
+          let y = py[i];
+
+          // Brush sand away under pointer
+          if (pDown) {
+            const dx = x - mx;
+            const dy = y - my;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < 0.055 && d2 > 0.00001) {
+              const d = Math.sqrt(d2);
+              const push = (0.24 - d) * 0.18;
+              x += (dx / d) * push;
+              y += (dy / d) * push;
+            }
+          }
+
+          const val = chladni(x, y);
+          const mag = Math.abs(val);
+
+          // Move down the gradient of |chladni(x,y)| toward nodal lines + stochastic thermal vibration
+          if (mag > 0.012) {
+            const gx = Math.abs(chladni(x + eps, y)) - Math.abs(chladni(x - eps, y));
+            const gy = Math.abs(chladni(x, y + eps)) - Math.abs(chladni(x, y - eps));
+            const gLen = Math.hypot(gx, gy) + 0.001;
+            const jitter = mag * stepAmp;
+            x -= (gx / gLen) * mag * 0.012 * state.vib + (Math.random() - 0.5) * jitter;
+            y -= (gy / gLen) * mag * 0.012 * state.vib + (Math.random() - 0.5) * jitter;
+          } else {
+            // Micro-shimmer on settled nodal lines
+            x += (Math.random() - 0.5) * 0.0012 * state.vib;
+            y += (Math.random() - 0.5) * 0.0012 * state.vib;
+          }
+
+          if (isCircle) {
+            const r = Math.hypot(x, y);
+            if (r > 0.985) {
+              x = (x / r) * (0.94 - Math.random() * 0.06);
+              y = (y / r) * (0.94 - Math.random() * 0.06);
+            }
+          } else {
+            if (x < -0.985 || x > 0.985) x = (Math.random() * 2 - 1) * 0.96;
+            if (y < -0.985 || y > 0.985) y = (Math.random() * 2 - 1) * 0.96;
+          }
+
+          px[i] = x;
+          py[i] = y;
+        }
+      }
+
+      function render() {
+        // Obsidian radial backdrop
+        const bg = ctx.createRadialGradient(plateCx, plateCy, plateSize * 0.08, plateCx, plateCy, Math.max(width, height) * 0.72);
+        bg.addColorStop(0, '#101018');
+        bg.addColorStop(0.55, '#07070c');
+        bg.addColorStop(1, '#030306');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, width, height);
+
+        const half = plateSize * 0.5;
+
+        // Brushed obsidian acoustic plate surface + subtle gold rim
+        ctx.save();
+        ctx.fillStyle = '#090a10';
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        if (state.shape === 'circle') {
+          ctx.arc(plateCx, plateCy, half + 6, 0, Math.PI * 2);
+        } else {
+          ctx.roundRect(plateCx - half - 6, plateCy - half - 6, plateSize + 12, plateSize + 12, 18);
+        }
+        ctx.fill();
+        ctx.stroke();
+
+        // Subtle standing-wave nodal field glow
+        if (state.showField) {
+          const glow = ctx.createRadialGradient(plateCx, plateCy, 10, plateCx, plateCy, half);
+          glow.addColorStop(0, 'rgba(251, 191, 36, 0.06)');
+          glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          ctx.fillStyle = glow;
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Draw 22,000 shimmering mineral sand grains in 3 luminance buckets
+        const cols = MINERALS[state.mineral] || MINERALS.gold;
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        for (let bucket = 0; bucket < 3; bucket++) {
+          ctx.fillStyle = cols[bucket];
+          ctx.globalAlpha = bucket === 2 ? 0.92 : (bucket === 1 ? 0.62 : 0.42);
+          const sz = bucket === 2 ? 1.55 : 1.2;
+          for (let i = bucket; i < COUNT; i += 3) {
+            const sx = plateCx + px[i] * half;
+            const sy = plateCy + py[i] * half;
+            ctx.fillRect(sx, sy, sz, sz);
+          }
+        }
+        ctx.restore();
+      }
+
+      // ============================================================
+      // 4. INTERACTION & UI BINDINGS
+      // ============================================================
+      function getPos(e) {
+        const pt = e.touches ? e.touches[0] : e;
+        return { x: pt.clientX, y: pt.clientY };
+      }
+
+      canvas.addEventListener('mousedown', e => { if (e.target !== canvas) return; const p = getPos(e); state.pointer = { down: true, x: p.x, y: p.y }; });
+      window.addEventListener('mousemove', e => { if (!state.pointer.down) return; const p = getPos(e); state.pointer.x = p.x; state.pointer.y = p.y; });
+      window.addEventListener('mouseup', () => state.pointer.down = false);
+      canvas.addEventListener('touchstart', e => { e.preventDefault(); const p = getPos(e); state.pointer = { down: true, x: p.x, y: p.y }; }, { passive: false });
+      window.addEventListener('touchmove', e => { if (!state.pointer.down) return; const p = getPos(e); state.pointer.x = p.x; state.pointer.y = p.y; }, { passive: true });
+      window.addEventListener('touchend', () => state.pointer.down = false);
+
+      function toggleHud() {
+        state.hudHidden = !state.hudHidden;
+        document.getElementById('topHud').classList.toggle('hud-hidden', state.hudHidden);
+        document.getElementById('controlDock').classList.toggle('hud-hidden', state.hudHidden || !state.dockOpen);
+        document.getElementById('telemetryHud').classList.toggle('hud-hidden', state.hudHidden);
+        document.getElementById('btnShowHud').style.display = state.hudHidden ? 'block' : 'none';
+      }
+
+      document.querySelectorAll('.preset-btn').forEach(b => b.addEventListener('click', () => applyPreset(b.dataset.preset)));
+      document.querySelectorAll('.shape-btn').forEach(b => b.addEventListener('click', () => {
+        state.shape = b.dataset.shape;
+        scatterSand();
+        syncUI();
+      }));
+
+      document.getElementById('btnAudio').addEventListener('click', () => { bowl.toggle(); bowl.updateFreq(computeHz()); });
+      document.getElementById('btnScatter').addEventListener('click', scatterSand);
+      document.getElementById('btnShowHud').addEventListener('click', toggleHud);
+      document.getElementById('btnDock').addEventListener('click', () => {
+        state.dockOpen = !state.dockOpen;
+        document.getElementById('controlDock').classList.toggle('hud-hidden', !state.dockOpen);
+      });
+      document.getElementById('btnSnap').addEventListener('click', () => {
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = 'cymatica-' + Date.now() + '.png';
+        document.body.appendChild(a); a.click();
+        setTimeout(() => document.body.removeChild(a), 300);
+      });
+
+      document.getElementById('slN').addEventListener('input', e => { state.n = parseFloat(e.target.value); state.autoMorph = false; syncUI(); });
+      document.getElementById('slM').addEventListener('input', e => { state.m = parseFloat(e.target.value); state.autoMorph = false; syncUI(); });
+      document.getElementById('slMix').addEventListener('input', e => { state.mix = parseFloat(e.target.value); syncUI(); });
+      document.getElementById('slVib').addEventListener('input', e => { state.vib = parseFloat(e.target.value); document.getElementById('valVib').textContent = state.vib.toFixed(2) + 'x'; });
+      document.getElementById('selMineral').addEventListener('change', e => state.mineral = e.target.value);
+      document.getElementById('chkMorph').addEventListener('change', e => state.autoMorph = e.target.checked);
+      document.getElementById('chkGlow').addEventListener('change', e => state.showField = e.target.checked);
+
+      window.addEventListener('keydown', e => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+        const k = e.key.toLowerCase();
+        if (e.code === 'Space') { e.preventDefault(); scatterSand(); }
+        else if (k === 'h') toggleHud();
+      });
+      window.addEventListener('resize', resize);
+
+      // ============================================================
+      // 5. MAIN LOOP
+      // ============================================================
+      let animId = null, startMs = performance.now();
+
+      function loop(now) {
+        stepSand((now - startMs) * 0.001);
+        render();
+        animId = requestAnimationFrame(loop);
+      }
+
+      window.onload = function () {
+        resize();
+        applyPreset('lotus');
+        // Pre-warm 28 steps so the initial frame opens already crystallizing into a mandala!
+        for (let k = 0; k < 28; k++) stepSand(0);
+        setTimeout(() => {
+          const hb = document.getElementById('hintBanner');
+          if (hb) hb.style.opacity = '0';
+        }, 5500);
+        if (animId) cancelAnimationFrame(animId);
+        startMs = performance.now();
+        animId = requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>

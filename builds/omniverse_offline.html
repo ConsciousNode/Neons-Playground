@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OMNIVERSE — Offline 42-Order Powers-of-Ten 3D Reality Explorer</title>
+<style>
+  :root {
+    --bg: #03040a;
+    --panel: rgba(8, 11, 22, 0.84);
+    --panel-border: rgba(135, 192, 255, 0.24);
+    --accent: #6ce5ff;
+    --accent-gold: #ffbe6b;
+    --accent-violet: #b388ff;
+    --text: #f0f5ff;
+    --muted: #8f9fb8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #omni {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: grab;
+  }
+  #omni:active { cursor: grabbing; }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; pointer-events: none; z-index: 20;
+    transition: opacity 0.25s ease;
+  }
+  .topbar-group {
+    display: flex; align-items: center; gap: 4px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 999px;
+    padding: 5px 9px;
+    pointer-events: auto;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.56);
+    flex-wrap: nowrap;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px;
+    padding: 2px 9px 2px 4px;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    margin-right: 2px;
+  }
+  .brand-orb {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: conic-gradient(from 0deg, #6ce5ff, #b388ff, #ffbe6b, #5ef2b6, #6ce5ff);
+    box-shadow: 0 0 12px rgba(108, 229, 255, 0.85);
+  }
+  .brand-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.17em; color: #fff;
+  }
+  .brand-sub {
+    font-size: 9px; letter-spacing: 0.1em; color: var(--muted); display: block; margin-top: 1px;
+  }
+  .offline-badge {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.09em;
+    color: #79f2c0;
+    background: rgba(121, 242, 192, 0.1);
+    border: 1px solid rgba(121, 242, 192, 0.32);
+    border-radius: 999px;
+    padding: 2px 7px;
+    margin-right: 2px;
+  }
+
+  .btn {
+    appearance: none; border: 1px solid transparent;
+    background: transparent; color: var(--muted);
+    font-size: 11.5px; font-weight: 500;
+    padding: 5px 9px; border-radius: 999px;
+    cursor: pointer; transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+  .btn.active {
+    color: #fff;
+    background: rgba(108, 229, 255, 0.2);
+    border-color: rgba(108, 229, 255, 0.65);
+    box-shadow: 0 0 14px rgba(108, 229, 255, 0.24);
+  }
+  .btn.outline {
+    border-color: rgba(255, 255, 255, 0.15);
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .btn.outline:hover { border-color: rgba(108, 229, 255, 0.55); }
+
+  /* Floating Scale Banner */
+  .scale-banner {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    background: rgba(8, 11, 22, 0.76);
+    border: 1px solid rgba(135, 192, 255, 0.22);
+    backdrop-filter: blur(10px);
+    border-radius: 999px;
+    padding: 7px 18px;
+    pointer-events: none; z-index: 15;
+    display: flex; align-items: center; gap: 12px;
+    transition: opacity 0.25s ease;
+    white-space: nowrap;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+  .scale-pow {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 14px; font-weight: 700; color: var(--accent-gold);
+  }
+  .scale-name {
+    font-size: 13px; font-weight: 600; color: #fff; letter-spacing: 0.04em;
+  }
+  .scale-unit {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px; color: var(--accent);
+  }
+
+  /* Bottom Full-Width Logarithmic Scale Dock */
+  .dock {
+    position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+    width: min(820px, calc(100vw - 32px));
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 18px;
+    padding: 12px 16px 11px;
+    z-index: 20;
+    box-shadow: 0 14px 42px rgba(0, 0, 0, 0.6);
+    transition: opacity 0.25s ease;
+  }
+  .dock-top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 8px;
+  }
+  .dock-desc {
+    font-size: 11.5px; color: #c7d5ec;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .dock-controls {
+    display: flex; align-items: center; gap: 6px; flex-shrink: 0;
+  }
+  .mini-btn {
+    appearance: none;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #dbe8ff; font-size: 11px; font-weight: 600;
+    padding: 4px 10px; border-radius: 999px;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .mini-btn:hover { background: rgba(108, 229, 255, 0.18); border-color: rgba(108, 229, 255, 0.5); }
+  .mini-btn.active {
+    background: rgba(255, 190, 107, 0.22);
+    border-color: rgba(255, 190, 107, 0.7);
+    color: #fff3dd;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 6px; border-radius: 999px;
+    background: linear-gradient(90deg, #ff5f8f 0%, #b388ff 22%, #6ce5ff 44%, #5ef2b6 62%, #ffbe6b 80%, #a78bfa 100%);
+    outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 14px rgba(108, 229, 255, 0.95);
+    border: 3px solid #0b1120;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 14px rgba(108, 229, 255, 0.95);
+    border: 3px solid #0b1120;
+  }
+
+  .ticks {
+    display: flex; justify-content: space-between;
+    margin-top: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10px; color: var(--muted);
+  }
+
+  body.hud-hidden .topbar,
+  body.hud-hidden .scale-banner,
+  body.hud-hidden .dock {
+    opacity: 0; pointer-events: none;
+  }
+  .hud-restore {
+    position: fixed; top: 14px; right: 16px; z-index: 30;
+    display: none;
+  }
+  body.hud-hidden .hud-restore { display: inline-block; }
+
+  @media (max-width: 1020px) {
+    .brand-sub, .offline-badge { display: none; }
+    .topbar [data-jump="quarks"],
+    .topbar [data-jump="neuron"] { display: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="omni"></canvas>
+
+<div class="topbar">
+  <div class="topbar-group">
+    <div class="brand">
+      <div class="brand-orb"></div>
+      <div>
+        <div class="brand-title">OMNIVERSE</div>
+        <span class="brand-sub">42 ORDERS OF MAGNITUDE</span>
+      </div>
+    </div>
+    <span class="offline-badge">0-DEP OFFLINE</span>
+    <button class="btn" data-jump="-15.5">Quarks</button>
+    <button class="btn" data-jump="-10.2">Atom</button>
+    <button class="btn active" data-jump="-8.0">DNA</button>
+    <button class="btn" data-jump="-4.8">Neuron</button>
+    <button class="btn" data-jump="7.0">Earth</button>
+    <button class="btn" data-jump="12.0">Solar System</button>
+    <button class="btn" data-jump="20.8">Milky Way</button>
+    <button class="btn" data-jump="25.4">Cosmic Web</button>
+  </div>
+  <div class="topbar-group">
+    <button class="btn outline" id="btnAudio">Scale Synth</button>
+    <button class="btn outline" id="btnPng">PNG</button>
+    <button class="btn outline" id="btnHud" title="Toggle HUD (H)">☰</button>
+  </div>
+</div>
+
+<button class="btn outline hud-restore" id="btnHudRestore">Show HUD (H)</button>
+
+<div class="scale-banner">
+  <span class="scale-pow" id="scalePow">10⁻⁸·⁰ m</span>
+  <span class="scale-name" id="scaleName">DNA Double Helix</span>
+  <span class="scale-unit" id="scaleUnit">10.0 nanometers</span>
+</div>
+
+<div class="dock">
+  <div class="dock-top">
+    <div class="dock-desc" id="scaleDesc">Scroll anywhere to zoom seamlessly across 42 powers of ten · Drag to orbit in 3D at any scale</div>
+    <div class="dock-controls">
+      <button class="mini-btn" id="btnZoomIn">◀ Dive In</button>
+      <button class="mini-btn" id="btnZoomOut">Zoom Out ▶</button>
+      <button class="mini-btn" id="btnOrbit" title="Toggle 3D Auto-Orbit">3D Orbit</button>
+    </div>
+  </div>
+  <input type="range" id="slScale" min="-16.0" max="26.0" step="0.02" value="-8.0">
+  <div class="ticks">
+    <span>10⁻¹⁶ m · Quarks</span>
+    <span>10⁻¹⁰ m · Atom</span>
+    <span>10⁻⁸ m · DNA</span>
+    <span>10⁻⁵ m · Neuron</span>
+    <span>10⁷ m · Earth</span>
+    <span>10¹² m · Solar</span>
+    <span>10²¹ m · Galaxy</span>
+    <span>10²⁶ m · Universe</span>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('omni');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Deterministic PRNG
+  let seed = 20261210;
+  function rand() {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+
+  // State
+  const state = {
+    logScale: -8.0,       // Current continuous log10(meters) from -16 to +26
+    targetScale: -8.0,
+    autoDir: 0,           // -1 dive in, 0 stop, +1 zoom out
+    autoOrbit: true,
+    yaw: 0.45,
+    pitch: 0.28,
+    targetYaw: 0.45,
+    targetPitch: 0.28,
+    time: 0
+  };
+
+  // Landmarks metadata
+  const LANDMARKS = [
+    { s: -15.5, name: 'Quark-Gluon Plasma', desc: 'Proton interior — three color-charged quarks bound by pulsing gluon flux tubes amidst quantum foam.' },
+    { s: -10.2, name: 'Carbon-12 Atom', desc: 'Quantum 2p & 1s electron probability clouds orbiting a dense 12-nucleon atomic core.' },
+    { s: -8.0,  name: 'DNA Double Helix', desc: 'Twin sugar-phosphate backbones linked by complementary A–T and G–C molecular base pairs.' },
+    { s: -4.8,  name: 'Living Neuron', desc: 'Bioluminescent neural soma and branching dendritic arbor firing electric action potentials.' },
+    { s: 7.0,   name: 'Planet Earth', desc: '12,742 km sapphire ocean world wrapped in Rayleigh atmospheric scatter and orbital rings.' },
+    { s: 12.0,  name: 'Solar System', desc: 'Eight planets sweeping Keplerian ellipses around the Sun inside a shimmering asteroid belt.' },
+    { s: 20.8,  name: 'Milky Way Galaxy', desc: '100,000-light-year barred spiral galaxy of hundreds of billions of stars.' },
+    { s: 25.4,  name: 'Observable Universe', desc: '400+ Megaparsec Cosmic Web of dark-matter filaments enclosed by the CMB horizon.' }
+  ];
+
+  // ==========================================================
+  // PRECOMPUTED 3D GEOMETRY FOR ALL 8 SCALES OF REALITY
+  // ==========================================================
+
+  // 1. Quantum Foam sparks
+  const qFoam = [];
+  for (let i = 0; i < 160; i++) {
+    const th = rand() * Math.PI * 2, ph = Math.acos(2 * rand() - 1);
+    const r = 0.22 + rand() * 1.15;
+    qFoam.push({
+      x: Math.sin(ph) * Math.cos(th) * r,
+      y: Math.cos(ph) * r,
+      z: Math.sin(ph) * Math.sin(th) * r,
+      ph: rand() * Math.PI * 2,
+      col: i % 3 === 0 ? '#ff6296' : (i % 3 === 1 ? '#5ef2c8' : '#73aaff')
+    });
+  }
+
+  // 2. Carbon-12 Atom orbital cloud (1s + 2p lobes)
+  const atomCloud = [];
+  for (let i = 0; i < 420; i++) {
+    const lobe = i % 3;
+    const t = rand() * Math.PI * 2;
+    const r = 0.28 + Math.pow(rand(), 0.7) * 0.85;
+    const spread = (rand() - 0.5) * 0.42;
+    let x, y, z;
+    if (lobe === 0) { x = (rand() < 0.5 ? 1 : -1) * r; y = Math.cos(t) * spread * r; z = Math.sin(t) * spread * r; }
+    else if (lobe === 1) { y = (rand() < 0.5 ? 1 : -1) * r; x = Math.cos(t) * spread * r; z = Math.sin(t) * spread * r; }
+    else { z = (rand() < 0.5 ? 1 : -1) * r; x = Math.cos(t) * spread * r; y = Math.sin(t) * spread * r; }
+    atomCloud.push({ x, y, z, col: lobe === 0 ? '#6ce5ff' : (lobe === 1 ? '#b388ff' : '#5ef2c8') });
+  }
+
+  // 3. Living Neuron branching 3D dendrites
+  const neuronSegs = [];
+  function growBranch(x, y, z, dx, dy, dz, len, depth) {
+    if (depth <= 0) return;
+    const nx = x + dx * len, ny = y + dy * len, nz = z + dz * len;
+    neuronSegs.push({ x1: x, y1: y, z1: z, x2: nx, y2: ny, z2: nz, depth, ph: rand() * 6.28 });
+    const children = depth === 4 ? 2 : (rand() < 0.72 ? 2 : 1);
+    for (let c = 0; c < children; c++) {
+      const bx = dx + (rand() - 0.5) * 0.95;
+      const by = dy + (rand() - 0.5) * 0.95;
+      const bz = dz + (rand() - 0.5) * 0.95;
+      const l = Math.hypot(bx, by, bz) || 1;
+      growBranch(nx, ny, nz, bx / l, by / l, bz / l, len * 0.72, depth - 1);
+    }
+  }
+  for (let b = 0; b < 9; b++) {
+    const th = (b / 9) * Math.PI * 2 + rand() * 0.3;
+    const ph = Math.acos(2 * rand() - 1);
+    growBranch(0, 0, 0, Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th), 0.34, 4);
+  }
+
+  // 4. Planet Earth 3D procedural continent/cloud point sphere
+  const earthPts = [];
+  for (let i = 0; i < 1100; i++) {
+    const th = rand() * Math.PI * 2;
+    const y = rand() * 2 - 1;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const x = Math.cos(th) * r, z = Math.sin(th) * r;
+    // Procedural continents via multi-frequency spherical harmonics
+    const n = Math.sin(x * 3.2 + 0.4) * Math.cos(y * 2.8) + Math.sin(z * 4.1 - y * 2.1) * 0.65 + Math.cos((x + z) * 5.2) * 0.35;
+    const isIce = Math.abs(y) > 0.84;
+    const isLand = n > 0.24;
+    const isCloud = !isIce && Math.sin(x * 5.5 + z * 3.8 + y * 4.2) > 0.68;
+    earthPts.push({ x: x * 0.62, y: y * 0.62, z: z * 0.62, isIce, isLand, isCloud });
+  }
+
+  // 5. Solar System planets
+  const PLANETS = [
+    { r: 0.24, speed: 2.8, size: 3.0, col: '#b8b0a4' },
+    { r: 0.34, speed: 2.0, size: 4.2, col: '#f2c98a' },
+    { r: 0.46, speed: 1.5, size: 4.6, col: '#55b8ff' },
+    { r: 0.58, speed: 1.15, size: 3.6, col: '#ff7b54' },
+    { r: 0.80, speed: 0.68, size: 8.2, col: '#e8b47c' },
+    { r: 1.02, speed: 0.48, size: 7.0, col: '#f0d49c', rings: true },
+    { r: 1.22, speed: 0.32, size: 5.2, col: '#7ae8ff' },
+    { r: 1.40, speed: 0.22, size: 5.0, col: '#5c8cff' }
+  ];
+  const asteroids = [];
+  for (let i = 0; i < 220; i++) {
+    const a = rand() * Math.PI * 2;
+    const r = 0.65 + rand() * 0.085;
+    asteroids.push({ a, r, y: (rand() - 0.5) * 0.03 });
+  }
+
+  // 6. Milky Way 2,400-star 3D barred spiral
+  const galaxyStars = [];
+  for (let i = 0; i < 2400; i++) {
+    const frac = Math.pow(rand(), 1.35);
+    const r = frac * 1.18 + 0.03;
+    const arm = i % 2;
+    const ang = arm * Math.PI + Math.log(1 + r * 6.5) * 2.9 + (rand() - 0.5) * (0.48 + frac * 0.9);
+    const y = (rand() - 0.5) * (0.14 * Math.exp(-frac * 3.0) + 0.025);
+    const col = frac < 0.22 ? '#ffe5b4' : (frac < 0.65 ? '#85d0ff' : '#b794ff');
+    galaxyStars.push({ x: Math.cos(ang) * r, y, z: Math.sin(ang) * r, col, big: rand() < 0.14 });
+  }
+
+  // 7. Observable Universe Cosmic Web (58 knots + filaments + 950 galaxies)
+  const webKnots = [];
+  for (let i = 0; i < 58; i++) {
+    const th = rand() * Math.PI * 2, ph = Math.acos(2 * rand() - 1);
+    const r = Math.pow(rand(), 0.55) * 0.98;
+    webKnots.push({ x: Math.sin(ph) * Math.cos(th) * r, y: Math.cos(ph) * r, z: Math.sin(ph) * Math.sin(th) * r });
+  }
+  const webEdges = [];
+  for (let i = 0; i < webKnots.length; i++) {
+    const a = webKnots[i];
+    const nbrs = [];
+    for (let j = i + 1; j < webKnots.length; j++) {
+      const b = webKnots[j];
+      const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+      if (d < 0.52) nbrs.push({ j, d });
+    }
+    nbrs.sort((u, v) => u.d - v.d);
+    for (let k = 0; k < Math.min(3, nbrs.length); k++) webEdges.push([i, nbrs[k].j]);
+  }
+  const webGalaxies = [];
+  for (let i = 0; i < 950; i++) {
+    const e = webEdges[(rand() * webEdges.length) | 0];
+    const a = webKnots[e[0]], b = webKnots[e[1]];
+    const t = rand();
+    const sp = 0.045;
+    webGalaxies.push({
+      x: a.x + (b.x - a.x) * t + (rand() - 0.5) * sp,
+      y: a.y + (b.y - a.y) * t + (rand() - 0.5) * sp,
+      z: a.z + (b.z - a.z) * t + (rand() - 0.5) * sp,
+      col: rand() < 0.35 ? '#ffcf86' : '#b794ff'
+    });
+  }
+
+  // 3D Camera projection helper
+  let camR, camU, camF;
+  function updateCameraBasis() {
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+    const px = cy * cp, py = sp, pz = sy * cp;
+    camF = [-px, -py, -pz];
+    let rx = -camF[2], rz = camF[0];
+    const rl = Math.hypot(rx, rz) || 1;
+    rx /= rl; rz /= rl;
+    camR = [rx, 0, rz];
+    camU = [-rz * camF[1], rz * camF[0] - rx * camF[2], rx * camF[1]];
+  }
+
+  function project(x, y, z, zoom) {
+    const sx = x * zoom, sy = y * zoom, sz = z * zoom;
+    const camDist = 2.65;
+    const dx = sx + camF[0] * camDist;
+    const dy = sy + camF[1] * camDist;
+    const dz = sz + camF[2] * camDist;
+    const zCam = dx * camF[0] + dy * camF[1] + dz * camF[2];
+    if (zCam < 0.08) return null;
+    const fov = Math.min(W, H) * 0.85;
+    const inv = fov / zCam;
+    return {
+      x: W * 0.5 + (dx * camR[0] + dy * camR[1] + dz * camR[2]) * inv,
+      y: H * 0.5 - (dx * camU[0] + dy * camU[1] + dz * camU[2]) * inv,
+      s: inv,
+      z: zCam
+    };
+  }
+
+  // Layer visibility curve
+  function layerParams(center, width) {
+    const diff = state.logScale - center;
+    const alpha = Math.exp(-Math.pow(diff / width, 2));
+    if (alpha < 0.015) return null;
+    // Clamp zoom ratio smoothly so shapes expand naturally past edges without numerical overflow
+    const zoom = Math.pow(2.45, center - state.logScale);
+    if (zoom < 0.02 || zoom > 28) return null;
+    return { alpha, zoom };
+  }
+
+  // ==========================================================
+  // INDIVIDUAL 3D SCALE RENDERERS
+  // ==========================================================
+
+  function drawQuarks(lp) {
+    const { alpha, zoom } = lp;
+    const t = state.time * 2.2;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // Quantum foam sparks
+    for (const q of qFoam) {
+      const p = project(q.x, q.y, q.z, zoom);
+      if (!p) continue;
+      const flick = 0.35 + 0.65 * Math.abs(Math.sin(t + q.ph));
+      ctx.globalAlpha = alpha * flick * 0.55;
+      ctx.fillStyle = q.col;
+      const r = Math.max(1.2, Math.min(6, 0.012 * p.s));
+      ctx.fillRect(p.x - r * 0.5, p.y - r * 0.5, r, r);
+    }
+
+    // 3 orbiting RGB Quarks + pulsing gluon flux tubes
+    const qPos = [];
+    const qCols = ['#ff4d7d', '#54ff9f', '#5ea8ff'];
+    for (let i = 0; i < 3; i++) {
+      const a = t + (i * Math.PI * 2) / 3;
+      const x = Math.cos(a) * 0.42;
+      const y = Math.sin(a * 1.5 + i) * 0.22;
+      const z = Math.sin(a) * 0.42;
+      qPos.push(project(x, y, z, zoom));
+    }
+
+    // Gluon flux tubes
+    ctx.lineWidth = Math.max(1.5, Math.min(8, 0.022 * (qPos[0]?.s || 100)));
+    for (let i = 0; i < 3; i++) {
+      const a = qPos[i], b = qPos[(i + 1) % 3];
+      if (!a || !b) continue;
+      const grad = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+      grad.addColorStop(0, qCols[i]);
+      grad.addColorStop(1, qCols[(i + 1) % 3]);
+      ctx.strokeStyle = grad;
+      ctx.globalAlpha = alpha * 0.72;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+    }
+
+    // Quark spheres
+    for (let i = 0; i < 3; i++) {
+      const p = qPos[i];
+      if (!p) continue;
+      const rad = Math.max(8, Math.min(95, 0.14 * p.s));
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rad);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.32, qCols[i]);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = alpha * 0.95;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawAtom(lp) {
+    const { alpha, zoom } = lp;
+    const t = state.time * 0.7;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // Electron probability cloud
+    for (const pt of atomCloud) {
+      const p = project(pt.x, pt.y, pt.z, zoom);
+      if (!p) continue;
+      ctx.globalAlpha = alpha * 0.34;
+      ctx.fillStyle = pt.col;
+      const r = Math.max(1.4, Math.min(7, 0.015 * p.s));
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 3 Orthogonal Bohr-style luminous orbital paths + electrons
+    const rings = [
+      (a) => [Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0],
+      (a) => [Math.cos(a) * 0.85, 0, Math.sin(a) * 0.85],
+      (a) => [0, Math.cos(a) * 0.85, Math.sin(a) * 0.85]
+    ];
+    for (let r = 0; r < 3; r++) {
+      ctx.strokeStyle = r === 0 ? '#6ce5ff' : (r === 1 ? '#b388ff' : '#5ef2c8');
+      ctx.globalAlpha = alpha * 0.35;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i <= 48; i++) {
+        const a = (i / 48) * Math.PI * 2;
+        const [x, y, z] = rings[r](a);
+        const p = project(x, y, z, zoom);
+        if (!p) continue;
+        if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+
+      // Orbiting electron spark
+      const [ex, ey, ez] = rings[r](t * (1.8 + r * 0.45) + r * 2.1);
+      const ep = project(ex, ey, ez, zoom);
+      if (ep) {
+        const er = Math.max(4, Math.min(26, 0.045 * ep.s));
+        const g = ctx.createRadialGradient(ep.x, ep.y, 0, ep.x, ep.y, er);
+        g.addColorStop(0, '#fff');
+        g.addColorStop(0.4, '#6ce5ff');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = alpha * 0.95;
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(ep.x, ep.y, er, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Nucleus glow
+    const c = project(0, 0, 0, zoom);
+    if (c) {
+      const nr = Math.max(8, Math.min(80, 0.13 * c.s));
+      const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, nr);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.35, '#ffbe6b');
+      g.addColorStop(0.7, '#ff5f8f');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = alpha * 0.95;
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(c.x, c.y, nr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawDNA(lp) {
+    const { alpha, zoom } = lp;
+    const t = state.time * 0.65;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    const steps = 34;
+    const r = 0.34;
+    const ptsA = [], ptsB = [];
+    for (let i = 0; i < steps; i++) {
+      const u = i / (steps - 1) - 0.5;
+      const y = u * 2.15;
+      const ang = u * Math.PI * 4.2 + t;
+      const pA = project(Math.cos(ang) * r, y, Math.sin(ang) * r, zoom);
+      const pB = project(Math.cos(ang + Math.PI) * r, y, Math.sin(ang + Math.PI) * r, zoom);
+      ptsA.push(pA); ptsB.push(pB);
+    }
+
+    // Glowing base-pair rungs (A-T / G-C)
+    for (let i = 0; i < steps; i++) {
+      const a = ptsA[i], b = ptsB[i];
+      if (!a || !b) continue;
+      const mx = (a.x + b.x) * 0.5, my = (a.y + b.y) * 0.5;
+      const isGC = i % 2 === 0;
+      ctx.lineWidth = Math.max(1.4, Math.min(7, 0.014 * a.s));
+      ctx.globalAlpha = alpha * 0.65;
+
+      ctx.strokeStyle = isGC ? '#6ce5ff' : '#ffbe6b';
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mx, my); ctx.stroke();
+
+      ctx.strokeStyle = isGC ? '#b388ff' : '#5ef2b6';
+      ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+
+    // Sugar-phosphate helical backbones
+    const drawStrand = (pts, col) => {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = Math.max(2, Math.min(10, 0.022 * (pts[16]?.s || 120)));
+      ctx.globalAlpha = alpha * 0.9;
+      ctx.beginPath();
+      let started = false;
+      for (const p of pts) {
+        if (!p) continue;
+        if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+
+      for (const p of pts) {
+        if (!p) continue;
+        const nr = Math.max(3, Math.min(18, 0.028 * p.s));
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, nr);
+        g.addColorStop(0, '#fff');
+        g.addColorStop(0.45, col);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(p.x, p.y, nr, 0, Math.PI * 2); ctx.fill();
+      }
+    };
+    drawStrand(ptsA, '#5ee7ff');
+    drawStrand(ptsB, '#ff6ec7');
+    ctx.restore();
+  }
+
+  function drawNeuron(lp) {
+    const { alpha, zoom } = lp;
+    const t = state.time * 2.4;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (const seg of neuronSegs) {
+      const a = project(seg.x1, seg.y1, seg.z1, zoom);
+      const b = project(seg.x2, seg.y2, seg.z2, zoom);
+      if (!a || !b) continue;
+      const pulse = 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(t - seg.depth * 1.1 + seg.ph), 3);
+      ctx.strokeStyle = pulse > 0.82 ? '#fff4d6' : '#5ef2c8';
+      ctx.globalAlpha = alpha * (0.28 + pulse * 0.62);
+      ctx.lineWidth = Math.max(1.0, seg.depth * 0.85 * Math.min(2.2, zoom));
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+
+    // Glowing neural soma
+    const c = project(0, 0, 0, zoom);
+    if (c) {
+      const sr = Math.max(14, Math.min(120, 0.22 * c.s));
+      const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, sr);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.32, '#5ef2c8');
+      g.addColorStop(0.68, '#388bff');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = alpha * 0.92;
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(c.x, c.y, sr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawEarth(lp) {
+    const { alpha, zoom } = lp;
+    const c = project(0, 0, 0, zoom);
+    if (!c) return;
+    const rad = Math.max(6, Math.min(Math.max(W, H) * 1.4, 0.62 * c.s));
+
+    ctx.save();
+    // Deep sapphire ocean sphere
+    const g = ctx.createRadialGradient(c.x - rad * 0.32, c.y - rad * 0.28, rad * 0.08, c.x, c.y, rad);
+    g.addColorStop(0, '#2a85ff');
+    g.addColorStop(0.55, '#0c3178');
+    g.addColorStop(1, '#040c24');
+    ctx.globalAlpha = alpha * 0.96;
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(c.x, c.y, rad, 0, Math.PI * 2); ctx.fill();
+
+    // Rayleigh atmospheric rim glow
+    ctx.globalCompositeOperation = 'lighter';
+    const atm = ctx.createRadialGradient(c.x, c.y, rad * 0.84, c.x, c.y, rad * 1.22);
+    atm.addColorStop(0, 'rgba(100, 210, 255, 0)');
+    atm.addColorStop(0.52, `rgba(92, 205, 255, ${(alpha * 0.62).toFixed(2)})`);
+    atm.addColorStop(1, 'rgba(60, 130, 255, 0)');
+    ctx.fillStyle = atm;
+    ctx.beginPath(); ctx.arc(c.x, c.y, rad * 1.22, 0, Math.PI * 2); ctx.fill();
+
+    // Rotating 3D continents & clouds (front hemisphere only)
+    const rot = state.time * 0.18;
+    const cr = Math.cos(rot), sr_ = Math.sin(rot);
+    for (const pt of earthPts) {
+      const rx = pt.x * cr - pt.z * sr_;
+      const rz = pt.x * sr_ + pt.z * cr;
+      // Front-facing dot check
+      if (rx * camF[0] + pt.y * camF[1] + rz * camF[2] > 0.05) continue;
+      const p = project(rx, pt.y, rz, zoom);
+      if (!p) continue;
+      ctx.fillStyle = pt.isIce ? '#eaf6ff' : (pt.isCloud ? 'rgba(235, 248, 255, 0.72)' : (pt.isLand ? '#46e29c' : '#2a75e8'));
+      ctx.globalAlpha = alpha * (pt.isLand || pt.isIce || pt.isCloud ? 0.78 : 0.18);
+      const sz = Math.max(1.4, Math.min(8, 0.016 * p.s));
+      ctx.fillRect(p.x - sz * 0.5, p.y - sz * 0.5, sz, sz);
+    }
+    ctx.restore();
+  }
+
+  function drawSolarSystem(lp) {
+    const { alpha, zoom } = lp;
+    const t = state.time * 0.45;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    // Blazing Sun
+    const sun = project(0, 0, 0, zoom);
+    if (sun) {
+      const sr = Math.max(10, Math.min(130, 0.17 * sun.s));
+      const g = ctx.createRadialGradient(sun.x, sun.y, 0, sun.x, sun.y, sr);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.28, '#ffde7d');
+      g.addColorStop(0.65, '#ff8533');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = alpha * 0.96;
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(sun.x, sun.y, sr, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Asteroid belt
+    ctx.fillStyle = '#a6b8d9';
+    ctx.globalAlpha = alpha * 0.42;
+    for (const ast of asteroids) {
+      const a = ast.a + t * 0.85;
+      const p = project(Math.cos(a) * ast.r, ast.y, Math.sin(a) * ast.r, zoom);
+      if (p) ctx.fillRect(p.x, p.y, 1.5, 1.5);
+    }
+
+    // Orbits & planets
+    for (let i = 0; i < PLANETS.length; i++) {
+      const pl = PLANETS[i];
+      ctx.strokeStyle = 'rgba(135, 192, 255, 0.28)';
+      ctx.globalAlpha = alpha * 0.55;
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      let started = false;
+      for (let k = 0; k <= 56; k++) {
+        const a = (k / 56) * Math.PI * 2;
+        const p = project(Math.cos(a) * pl.r, 0, Math.sin(a) * pl.r, zoom);
+        if (!p) continue;
+        if (!started) { ctx.moveTo(p.x, p.y); started = true; } else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+
+      const ang = t * pl.speed + i * 1.7;
+      const pp = project(Math.cos(ang) * pl.r, 0, Math.sin(ang) * pl.r, zoom);
+      if (pp) {
+        const pr = Math.max(2.5, Math.min(28, pl.size * (pp.s / 240)));
+        ctx.globalAlpha = alpha * 0.95;
+        ctx.fillStyle = pl.col;
+        ctx.beginPath(); ctx.arc(pp.x, pp.y, pr, 0, Math.PI * 2); ctx.fill();
+        if (pl.rings) {
+          ctx.strokeStyle = 'rgba(245, 222, 168, 0.72)';
+          ctx.lineWidth = Math.max(1.2, pr * 0.35);
+          ctx.beginPath(); ctx.ellipse(pp.x, pp.y, pr * 2.1, pr * 0.75, 0.35, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawMilkyWay(lp) {
+    const { alpha, zoom } = lp;
+    const rot = state.time * 0.14;
+    const cr = Math.cos(rot), sr_ = Math.sin(rot);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (const st of galaxyStars) {
+      const x = st.x * cr - st.z * sr_;
+      const z = st.x * sr_ + st.z * cr;
+      const p = project(x, st.y, z, zoom);
+      if (!p) continue;
+      ctx.fillStyle = st.col;
+      ctx.globalAlpha = alpha * (st.big ? 0.85 : 0.45);
+      const sz = st.big ? Math.max(1.8, Math.min(5, 0.011 * p.s)) : 1.4;
+      ctx.fillRect(p.x - sz * 0.5, p.y - sz * 0.5, sz, sz);
+    }
+
+    const c = project(0, 0, 0, zoom);
+    if (c) {
+      const gr = Math.max(18, Math.min(180, 0.32 * c.s));
+      const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, gr);
+      g.addColorStop(0, '#fffaf0');
+      g.addColorStop(0.28, '#ffd285');
+      g.addColorStop(0.65, 'rgba(130, 175, 255, 0.25)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = alpha * 0.9;
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(c.x, c.y, gr, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawCosmicWeb(lp) {
+    const { alpha, zoom } = lp;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+
+    const projK = webKnots.map(k => project(k.x, k.y, k.z, zoom));
+    ctx.strokeStyle = '#9c82ff';
+    ctx.lineWidth = 1.25;
+    ctx.globalAlpha = alpha * 0.35;
+    ctx.beginPath();
+    for (const [ia, ib] of webEdges) {
+      const a = projK[ia], b = projK[ib];
+      if (a && b) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+    }
+    ctx.stroke();
+
+    for (const g of webGalaxies) {
+      const p = project(g.x, g.y, g.z, zoom);
+      if (!p) continue;
+      ctx.fillStyle = g.col;
+      ctx.globalAlpha = alpha * 0.62;
+      ctx.fillRect(p.x, p.y, 1.8, 1.8);
+    }
+
+    for (const p of projK) {
+      if (!p) continue;
+      const r = Math.max(5, Math.min(28, 0.045 * p.s));
+      const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+      grad.addColorStop(0, '#ffebc2');
+      grad.addColorStop(0.45, 'rgba(167, 139, 250, 0.45)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = alpha * 0.85;
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Cosmic Microwave Background Observable Horizon Sphere
+    const c = project(0, 0, 0, zoom);
+    if (c) {
+      const hr = Math.max(20, Math.min(Math.max(W, H) * 1.4, 1.06 * c.s));
+      ctx.strokeStyle = 'rgba(255, 190, 107, 0.32)';
+      ctx.lineWidth = 1.6;
+      ctx.globalAlpha = alpha * 0.8;
+      ctx.beginPath(); ctx.arc(c.x, c.y, hr, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Format scale readout nicely
+  function formatUnit(s) {
+    const m = Math.pow(10, s);
+    if (s < -13.5) return `${(m * 1e15).toFixed(1)} femtometers`;
+    if (s < -10.5) return `${(m * 1e12).toFixed(1)} picometers`;
+    if (s < -6.5)  return `${(m * 1e9).toFixed(1)} nanometers`;
+    if (s < -3.5)  return `${(m * 1e6).toFixed(1)} micrometers`;
+    if (s < -0.5)  return `${(m * 1e3).toFixed(1)} millimeters`;
+    if (s < 3.0)   return `${m.toFixed(1)} meters`;
+    if (s < 9.0)   return `${(m / 1e3).toLocaleString(undefined, { maximumFractionDigits: 0 })} km`;
+    if (s < 15.0)  return `${(m / 1.496e11).toFixed(2)} AU`;
+    if (s < 21.5)  return `${(m / 9.461e15).toLocaleString(undefined, { maximumFractionDigits: 0 })} light-years`;
+    return `${(m / 3.086e22).toLocaleString(undefined, { maximumFractionDigits: 0 })} Megaparsecs`;
+  }
+
+  function formatPower(s) {
+    const sup = { '-':'⁻', '.':'·', '0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹' };
+    const str = s.toFixed(1).split('').map(ch => sup[ch] || ch).join('');
+    return `10${str} m`;
+  }
+
+  function nearestLandmark(s) {
+    let best = LANDMARKS[0], bestD = 999;
+    for (const lm of LANDMARKS) {
+      const d = Math.abs(s - lm.s);
+      if (d < bestD) { bestD = d; best = lm; }
+    }
+    return best;
+  }
+
+  // Pointer orbit & scroll logarithmic zoom
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    state.targetYaw -= (e.clientX - lastX) * 0.0065;
+    state.targetPitch = Math.max(-1.35, Math.min(1.35, state.targetPitch + (e.clientY - lastY) * 0.0055));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    state.autoDir = 0;
+    updateAutoButtons();
+    state.targetScale = Math.max(-16.0, Math.min(26.0, state.targetScale + e.deltaY * 0.0045));
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hud-hidden');
+    else if (e.key === ' ') {
+      e.preventDefault();
+      state.autoDir = state.autoDir === 0 ? 1 : 0;
+      updateAutoButtons();
+    }
+  });
+
+  // Web Audio Multi-Octave Scale Synth
+  let audioCtx = null, audioEnabled = false, masterGain = null;
+  const synthOscs = [];
+
+  function toggleAudio() {
+    const btn = document.getElementById('btnAudio');
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 950;
+      lp.connect(masterGain); masterGain.connect(audioCtx.destination);
+      const ratios = [1.0, 1.5, 2.0, 3.0];
+      for (let i = 0; i < ratios.length; i++) {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.value = 110 * ratios[i];
+        g.gain.value = 0.075 / (1 + i * 0.45);
+        osc.connect(g); g.connect(lp);
+        osc.start();
+        synthOscs.push({ osc, ratio: ratios[i] });
+      }
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioEnabled = !audioEnabled;
+    btn.classList.toggle('active', audioEnabled);
+    masterGain.gain.setTargetAtTime(audioEnabled ? 0.25 : 0.0001, audioCtx.currentTime, 0.22);
+  }
+
+  // UI Wiring
+  const slScale = document.getElementById('slScale');
+  const btnZoomIn = document.getElementById('btnZoomIn');
+  const btnZoomOut = document.getElementById('btnZoomOut');
+  const btnOrbit = document.getElementById('btnOrbit');
+
+  function updateAutoButtons() {
+    btnZoomIn.classList.toggle('active', state.autoDir === -1);
+    btnZoomOut.classList.toggle('active', state.autoDir === 1);
+    btnOrbit.classList.toggle('active', state.autoOrbit);
+  }
+  updateAutoButtons();
+
+  slScale.addEventListener('input', e => {
+    state.autoDir = 0;
+    updateAutoButtons();
+    state.targetScale = parseFloat(e.target.value);
+    state.logScale = state.targetScale;
+  });
+
+  document.querySelectorAll('.topbar [data-jump]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.autoDir = 0;
+      updateAutoButtons();
+      state.targetScale = parseFloat(btn.dataset.jump);
+    });
+  });
+
+  btnZoomIn.addEventListener('click', () => { state.autoDir = state.autoDir === -1 ? 0 : -1; updateAutoButtons(); });
+  btnZoomOut.addEventListener('click', () => { state.autoDir = state.autoDir === 1 ? 0 : 1; updateAutoButtons(); });
+  btnOrbit.addEventListener('click', () => { state.autoOrbit = !state.autoOrbit; updateAutoButtons(); });
+  document.getElementById('btnAudio').addEventListener('click', toggleAudio);
+  document.getElementById('btnHud').addEventListener('click', () => document.body.classList.add('hud-hidden'));
+  document.getElementById('btnHudRestore').addEventListener('click', () => document.body.classList.remove('hud-hidden'));
+  document.getElementById('btnPng').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `omniverse_1e${state.logScale.toFixed(1)}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+
+  // Main render loop
+  let lastT = performance.now();
+  const scalePow = document.getElementById('scalePow');
+  const scaleName = document.getElementById('scaleName');
+  const scaleUnit = document.getElementById('scaleUnit');
+  const scaleDesc = document.getElementById('scaleDesc');
+  const jumpBtns = Array.from(document.querySelectorAll('.topbar [data-jump]'));
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    state.time += dt;
+
+    if (state.autoDir !== 0) {
+      state.targetScale += state.autoDir * dt * 1.45;
+      if (state.targetScale >= 26.0) { state.targetScale = 26.0; state.autoDir = -1; updateAutoButtons(); }
+      if (state.targetScale <= -16.0) { state.targetScale = -16.0; state.autoDir = 1; updateAutoButtons(); }
+    }
+
+    state.logScale += (state.targetScale - state.logScale) * 0.12;
+    slScale.value = state.logScale;
+
+    if (state.autoOrbit && !dragging) {
+      state.targetYaw += dt * 0.22;
+    }
+    state.yaw += (state.targetYaw - state.yaw) * 0.12;
+    state.pitch += (state.targetPitch - state.pitch) * 0.12;
+
+    // Deep cosmos radial backdrop tinted gently by current realm
+    const normS = (state.logScale + 16) / 42; // 0 (quantum) -> 1 (universe)
+    const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.5, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    bgGrad.addColorStop(0, normS < 0.35 ? '#0c0a22' : (normS < 0.7 ? '#081224' : '#0b081f'));
+    bgGrad.addColorStop(1, '#020308');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle concentric powers-of-ten measurement reticle
+    ctx.save();
+    ctx.strokeStyle = 'rgba(130, 180, 255, 0.065)';
+    ctx.lineWidth = 1;
+    const baseR = Math.min(W, H) * 0.28;
+    const frac = ((state.logScale % 1) + 1) % 1;
+    for (let k = -1; k <= 2; k++) {
+      const r = baseR * Math.pow(2.0, k - frac);
+      if (r > 18 && r < Math.max(W, H)) {
+        ctx.beginPath(); ctx.arc(W * 0.5, H * 0.5, r, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    updateCameraBasis();
+
+    // Render all visible 3D scale layers seamlessly!
+    let lp;
+    if ((lp = layerParams(-15.5, 2.3))) drawQuarks(lp);
+    if ((lp = layerParams(-10.2, 2.1))) drawAtom(lp);
+    if ((lp = layerParams(-8.0,  2.1))) drawDNA(lp);
+    if ((lp = layerParams(-4.8,  2.4))) drawNeuron(lp);
+    if ((lp = layerParams(7.0,   2.8))) drawEarth(lp);
+    if ((lp = layerParams(12.0,  2.7))) drawSolarSystem(lp);
+    if ((lp = layerParams(20.8,  2.7))) drawMilkyWay(lp);
+    if ((lp = layerParams(25.4,  2.5))) drawCosmicWeb(lp);
+
+    // Update telemetry & active landmark button
+    const lm = nearestLandmark(state.logScale);
+    scalePow.textContent = formatPower(state.logScale);
+    scaleName.textContent = lm.name;
+    scaleUnit.textContent = formatUnit(state.logScale);
+    scaleDesc.textContent = lm.desc;
+
+    for (const b of jumpBtns) {
+      b.classList.toggle('active', Math.abs(parseFloat(b.dataset.jump) - lm.s) < 0.2);
+    }
+
+    if (audioEnabled && audioCtx) {
+      // High crystalline harmonics at quantum scales -> deep cosmic bass at universe scale
+      const baseF = 60 * Math.pow(2, (1 - normS) * 2.4);
+      const t = audioCtx.currentTime;
+      for (const s of synthOscs) {
+        s.osc.frequency.setTargetAtTime(baseF * s.ratio, t, 0.14);
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

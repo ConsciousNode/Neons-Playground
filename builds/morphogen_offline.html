@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MORPHOGEN — Offline 3D-Lit Turing Reaction-Diffusion Sculpture Lab</title>
+<style>
+  :root {
+    --bg: #03040a;
+    --panel: rgba(8, 10, 20, 0.85);
+    --panel-border: rgba(255, 202, 132, 0.24);
+    --accent: #ffbe6b;
+    --accent-cyan: #6ce5ff;
+    --text: #f3f5ff;
+    --muted: #939eb8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #dish {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: crosshair;
+  }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; pointer-events: none; z-index: 20;
+    transition: opacity 0.25s ease;
+  }
+  .topbar-group {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 999px;
+    padding: 6px 10px;
+    pointer-events: auto;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.56);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px;
+    padding: 2px 9px 2px 4px;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    margin-right: 2px;
+  }
+  .brand-cell {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 32%, #fff 0%, #ffbe6b 45%, #5c2b99 100%);
+    box-shadow: 0 0 12px rgba(255, 190, 107, 0.9);
+  }
+  .brand-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.17em; color: #fff;
+  }
+  .brand-sub {
+    font-size: 9px; letter-spacing: 0.11em; color: var(--muted); display: block; margin-top: 1px;
+  }
+  .offline-badge {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+    color: #79f2c0;
+    background: rgba(121, 242, 192, 0.1);
+    border: 1px solid rgba(121, 242, 192, 0.32);
+    border-radius: 999px;
+    padding: 2px 7px;
+  }
+
+  .btn {
+    appearance: none; border: 1px solid transparent;
+    background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 500;
+    padding: 6px 11px; border-radius: 999px;
+    cursor: pointer; transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+  .btn.active {
+    color: #fff6e6;
+    background: rgba(255, 190, 107, 0.2);
+    border-color: rgba(255, 190, 107, 0.65);
+    box-shadow: 0 0 14px rgba(255, 190, 107, 0.25);
+  }
+  .btn.outline {
+    border-color: rgba(255, 255, 255, 0.15);
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .btn.outline:hover { border-color: rgba(255, 190, 107, 0.55); }
+
+  /* Top Hint Pill */
+  .hint-pill {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    background: rgba(8, 10, 20, 0.74);
+    border: 1px solid rgba(255, 202, 132, 0.2);
+    backdrop-filter: blur(8px);
+    color: #cdd5eb; font-size: 11.5px;
+    padding: 6px 14px; border-radius: 999px;
+    pointer-events: none; z-index: 15;
+    display: flex; align-items: center; gap: 8px;
+    transition: opacity 0.25s ease;
+    white-space: nowrap;
+  }
+  .hint-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  /* Bottom-Left Panel */
+  .panel {
+    position: fixed; left: 16px; bottom: 16px; width: 294px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 16px;
+    padding: 14px 15px;
+    z-index: 20;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+    transition: opacity 0.25s ease;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .panel-title {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; color: #e2caa5;
+  }
+  .panel-fk {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: var(--accent-cyan);
+  }
+
+  .slider-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .ctrl label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; color: var(--muted); margin-bottom: 5px;
+  }
+  .ctrl label span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: #eef2ff;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(255, 190, 107, 0.9);
+    border: 2px solid #fff;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(255, 190, 107, 0.9);
+    border: 2px solid #fff;
+  }
+
+  .action-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    margin-bottom: 9px;
+  }
+  .mini-btn {
+    appearance: none;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    color: #dbe6ff; font-size: 11px; font-weight: 500;
+    padding: 6px 8px; border-radius: 8px;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .mini-btn:hover {
+    background: rgba(255, 190, 107, 0.18);
+    border-color: rgba(255, 190, 107, 0.5);
+    color: #fff;
+  }
+
+  .checks-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+    padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .toggle-check {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: #d5ddf2; cursor: pointer;
+  }
+  .toggle-check input { accent-color: var(--accent); cursor: pointer; }
+
+  /* Bottom-Right Telemetry */
+  .stats-badge {
+    position: fixed; right: 16px; bottom: 16px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    padding: 8px 13px;
+    z-index: 20;
+    text-align: right;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    transition: opacity 0.25s ease;
+  }
+  .stats-top {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; font-weight: 600; color: #fff;
+  }
+  .stats-top .gold { color: var(--accent); }
+  .stats-top .cyan { color: var(--accent-cyan); }
+  .stats-sub {
+    font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+
+  body.hud-hidden .topbar,
+  body.hud-hidden .hint-pill,
+  body.hud-hidden .panel,
+  body.hud-hidden .stats-badge {
+    opacity: 0; pointer-events: none;
+  }
+  .hud-restore {
+    position: fixed; top: 14px; right: 16px; z-index: 30;
+    display: none;
+  }
+  body.hud-hidden .hud-restore { display: inline-block; }
+
+  @media (max-width: 920px) {
+    .hint-pill { display: none; }
+    .brand-sub, .offline-badge { display: none; }
+    .panel { width: 268px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="dish"></canvas>
+
+<div class="topbar">
+  <div class="topbar-group">
+    <div class="brand">
+      <div class="brand-cell"></div>
+      <div>
+        <div class="brand-title">MORPHOGEN</div>
+        <span class="brand-sub">3D TURING REACTION-DIFFUSION</span>
+      </div>
+    </div>
+    <span class="offline-badge">0-DEP OFFLINE</span>
+    <button class="btn active" data-preset="coral">Liquid Coral</button>
+    <button class="btn" data-preset="mitosis">Cell Mitosis</button>
+    <button class="btn" data-preset="opal">Opal Mazes</button>
+    <button class="btn" data-preset="soliton">Abyssal Waves</button>
+    <button class="btn" data-preset="anemone">Alien Anemone</button>
+  </div>
+  <div class="topbar-group">
+    <button class="btn outline" id="btnAudio">Organic Pad</button>
+    <button class="btn outline" id="btnPng">PNG</button>
+    <button class="btn outline" id="btnHud" title="Gallery Mode — Hide HUD (H)">☰</button>
+  </div>
+</div>
+
+<button class="btn outline hud-restore" id="btnHudRestore">Show HUD (H)</button>
+
+<div class="hint-pill">
+  <span class="hint-dot"></span>
+  <span>Drag to seed living morphogen V · 3D Phong normal-map lighting sculpts Turing's 1952 equations in real time · H Gallery Mode</span>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">GRAY-SCOTT PDE</span>
+    <span class="panel-fk" id="fkReadout">F=0.0545 · k=0.0620</span>
+  </div>
+
+  <div class="slider-grid">
+    <div class="ctrl">
+      <label>Feed Rate F <span id="valF">0.0545</span></label>
+      <input type="range" id="slF" min="0.014" max="0.075" step="0.0005" value="0.0545">
+    </div>
+    <div class="ctrl">
+      <label>Kill Rate k <span id="valK">0.0620</span></label>
+      <input type="range" id="slK" min="0.044" max="0.068" step="0.0005" value="0.0620">
+    </div>
+    <div class="ctrl">
+      <label>3D Relief <span id="valRelief">1.25</span></label>
+      <input type="range" id="slRelief" min="0.00" max="2.40" step="0.05" value="1.25">
+    </div>
+    <div class="ctrl">
+      <label>Growth Rate <span id="valSteps">10x</span></label>
+      <input type="range" id="slSteps" min="2" max="18" step="1" value="10">
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button class="mini-btn" id="btnSeed">Seed Blooms</button>
+    <button class="mini-btn" id="btnClear">Reset Dish</button>
+  </div>
+
+  <div class="checks-grid">
+    <label class="toggle-check"><input type="checkbox" id="chkLight" checked> Orbiting Light</label>
+    <label class="toggle-check"><input type="checkbox" id="chkPause"> Freeze Growth</label>
+  </div>
+</div>
+
+<div class="stats-badge">
+  <div class="stats-top">
+    <span class="gold" id="statMass">Biomass 0%</span> · <span class="cyan">280×176 PDE</span>
+  </div>
+  <div class="stats-sub">Alan Turing Morphogenesis · Space Pause · H Gallery Mode</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('dish');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  // PDE grid resolution (smooth 60fps + 3D Phong normal lighting)
+  const GW = 280;
+  const GH = 176;
+  const GN = GW * GH;
+
+  let U = new Float32Array(GN);
+  let V = new Float32Array(GN);
+  let U2 = new Float32Array(GN);
+  let V2 = new Float32Array(GN);
+
+  const off = document.createElement('canvas');
+  off.width = GW; off.height = GH;
+  const offCtx = off.getContext('2d');
+  const imgData = offCtx.createImageData(GW, GH);
+  const px = imgData.data;
+
+  let W = window.innerWidth, H = window.innerHeight;
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W; canvas.height = H;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const PRESETS = {
+    coral: {
+      F: 0.0545, k: 0.0620, preSteps: 950,
+      bg: [6, 7, 15], mid: [132, 68, 178], hi: [248, 192, 108], spec: [255, 248, 224]
+    },
+    mitosis: {
+      F: 0.0367, k: 0.0649, preSteps: 850,
+      bg: [4, 9, 20], mid: [44, 128, 228], hi: [192, 240, 255], spec: [255, 255, 255]
+    },
+    opal: {
+      F: 0.0290, k: 0.0570, preSteps: 900,
+      bg: [7, 6, 18], mid: [158, 92, 238], hi: [108, 238, 232], spec: [255, 245, 255]
+    },
+    soliton: {
+      F: 0.0180, k: 0.0510, preSteps: 750,
+      bg: [3, 10, 16], mid: [28, 172, 158], hi: [148, 255, 198], spec: [245, 255, 248]
+    },
+    anemone: {
+      F: 0.0380, k: 0.0610, preSteps: 880,
+      bg: [12, 4, 12], mid: [198, 52, 92], hi: [255, 212, 178], spec: [255, 250, 242]
+    }
+  };
+
+  const state = {
+    preset: 'coral',
+    F: 0.0545,
+    k: 0.0620,
+    relief: 1.25,
+    stepsPerFrame: 10,
+    orbitLight: true,
+    paused: false,
+    lightAngle: 0.85,
+    biomass: 0,
+    theme: PRESETS.coral
+  };
+
+  function seedSpot(cx, cy, rad) {
+    const r2 = rad * rad;
+    for (let dy = -rad; dy <= rad; dy++) {
+      for (let dx = -rad; dx <= rad; dx++) {
+        if (dx * dx + dy * dy > r2) continue;
+        const x = (cx + dx + GW) % GW;
+        const y = (cy + dy + GH) % GH;
+        const i = y * GW + x;
+        U[i] = 0.50;
+        V[i] = 0.25 + Math.random() * 0.12;
+      }
+    }
+  }
+
+  function resetDish(seedMany) {
+    U.fill(1.0);
+    V.fill(0.0);
+    if (seedMany) {
+      // Organic curved tendrils + asymmetric blooms so patterns grow lush & natural
+      const cx = GW >> 1, cy = GH >> 1;
+      for (let s = 0; s < 5; s++) {
+        const baseA = (s / 5) * Math.PI * 2 + Math.random() * 0.6;
+        for (let t = 0; t < 16; t++) {
+          const r = 8 + t * 3.4;
+          const a = baseA + t * 0.22 + Math.sin(t * 0.5) * 0.18;
+          seedSpot((cx + Math.cos(a) * r * 1.25) | 0, (cy + Math.sin(a) * r * 0.85) | 0, 2 + (t % 2));
+        }
+      }
+      for (let c = 0; c < 22; c++) {
+        const x = Math.floor(18 + Math.random() * (GW - 36));
+        const y = Math.floor(16 + Math.random() * (GH - 32));
+        seedSpot(x, y, 2 + ((Math.random() * 3) | 0));
+      }
+    }
+  }
+
+  function loadPreset(name) {
+    const p = PRESETS[name];
+    if (!p) return;
+    state.preset = name;
+    state.F = p.F;
+    state.k = p.k;
+    state.theme = p;
+    document.getElementById('slF').value = p.F;
+    document.getElementById('slK').value = p.k;
+    syncReadouts();
+
+    resetDish(true);
+    for (let s = 0; s < p.preSteps; s++) stepPDE();
+
+    document.querySelectorAll('.topbar [data-preset]').forEach(b => {
+      b.classList.toggle('active', b.dataset.preset === name);
+    });
+  }
+
+  function syncReadouts() {
+    document.getElementById('valF').textContent = state.F.toFixed(4);
+    document.getElementById('valK').textContent = state.k.toFixed(4);
+    document.getElementById('valRelief').textContent = state.relief.toFixed(2);
+    document.getElementById('valSteps').textContent = state.stepsPerFrame + 'x';
+    document.getElementById('fkReadout').textContent = `F=${state.F.toFixed(4)} · k=${state.k.toFixed(4)}`;
+  }
+
+  // 9-point isotropic Gray-Scott Reaction-Diffusion PDE step
+  function stepPDE() {
+    const Du = 0.96;
+    const Dv = 0.48;
+    const F = state.F;
+    const k = state.k;
+    const Fk = F + k;
+
+    for (let y = 0; y < GH; y++) {
+      const yUp = (y === 0 ? GH - 1 : y - 1) * GW;
+      const yMid = y * GW;
+      const yDn = (y === GH - 1 ? 0 : y + 1) * GW;
+
+      for (let x = 0; x < GW; x++) {
+        const xL = x === 0 ? GW - 1 : x - 1;
+        const xR = x === GW - 1 ? 0 : x + 1;
+        const i = yMid + x;
+
+        const u = U[i], v = V[i];
+
+        // 9-point isotropic Laplacian (0.2 orthogonal, 0.05 diagonal, -1.0 center)
+        const lapU =
+          (U[yMid + xL] + U[yMid + xR] + U[yUp + x] + U[yDn + x]) * 0.2 +
+          (U[yUp + xL] + U[yUp + xR] + U[yDn + xL] + U[yDn + xR]) * 0.05 - u;
+
+        const lapV =
+          (V[yMid + xL] + V[yMid + xR] + V[yUp + x] + V[yDn + x]) * 0.2 +
+          (V[yUp + xL] + V[yUp + xR] + V[yDn + xL] + V[yDn + xR]) * 0.05 - v;
+
+        const uvv = u * v * v;
+        let nu = u + (Du * lapU - uvv + F * (1.0 - u));
+        let nv = v + (Dv * lapV + uvv - Fk * v);
+
+        U2[i] = nu < 0 ? 0 : (nu > 1 ? 1 : nu);
+        V2[i] = nv < 0 ? 0 : (nv > 1 ? 1 : nv);
+      }
+    }
+
+    let tmp = U; U = U2; U2 = tmp;
+    tmp = V; V = V2; V2 = tmp;
+  }
+
+  // Render live 3D Phong normal-mapped sculpted relief from chemical field V(x,y)
+  function renderField() {
+    const th = state.theme;
+    const relief = state.relief * 7.5;
+    const lx = Math.cos(state.lightAngle) * 0.72;
+    const ly = Math.sin(state.lightAngle) * 0.72;
+    const lz = 0.68;
+
+    let massSum = 0;
+
+    for (let y = 0; y < GH; y++) {
+      const yUp = (y === 0 ? GH - 1 : y - 1) * GW;
+      const yMid = y * GW;
+      const yDn = (y === GH - 1 ? 0 : y + 1) * GW;
+
+      for (let x = 0; x < GW; x++) {
+        const xL = x === 0 ? GW - 1 : x - 1;
+        const xR = x === GW - 1 ? 0 : x + 1;
+        const i = yMid + x;
+
+        const v = V[i];
+        massSum += v;
+
+        // Height field gradient -> 3D surface normal N
+        const gx = (V[yMid + xR] - V[yMid + xL]) * relief;
+        const gy = (V[yDn + x] - V[yUp + x]) * relief;
+        const invL = 1.0 / Math.sqrt(gx * gx + gy * gy + 1.0);
+        const nx = -gx * invL;
+        const ny = -gy * invL;
+        const nz = invL;
+
+        // Diffuse + Blinn-Phong Specular highlight (view vector = [0, 0, 1])
+        const diff = Math.max(0.18, nx * lx + ny * ly + nz * lz);
+        const hx = lx, hy = ly, hz = lz + 1.0;
+        const hLen = Math.hypot(hx, hy, hz);
+        const ndh = Math.max(0, (nx * hx + ny * hy + nz * hz) / hLen);
+        const spec = Math.pow(ndh, 22) * Math.min(1, v * 3.8) * (state.relief > 0.05 ? 0.95 : 0);
+
+        // Smooth organic height tint (deep obsidian -> rich jewel ridge -> glowing crest)
+        const t = Math.min(1, v * 2.75);
+        let r, g, b;
+        if (t < 0.45) {
+          const u = t / 0.45;
+          r = th.bg[0] + (th.mid[0] - th.bg[0]) * u;
+          g = th.bg[1] + (th.mid[1] - th.bg[1]) * u;
+          b = th.bg[2] + (th.mid[2] - th.bg[2]) * u;
+        } else {
+          const u = (t - 0.45) / 0.55;
+          r = th.mid[0] + (th.hi[0] - th.mid[0]) * u;
+          g = th.mid[1] + (th.hi[1] - th.mid[1]) * u;
+          b = th.mid[2] + (th.hi[2] - th.mid[2]) * u;
+        }
+
+        // Apply 3D relief shading + wet specular sheen
+        const shade = state.relief > 0.05 ? (0.38 + 0.85 * diff) : 1.0;
+        r = r * shade + th.spec[0] * spec;
+        g = g * shade + th.spec[1] * spec;
+        b = b * shade + th.spec[2] * spec;
+
+        const o = i * 4;
+        px[o]     = r > 255 ? 255 : r;
+        px[o + 1] = g > 255 ? 255 : g;
+        px[o + 2] = b > 255 ? 255 : b;
+        px[o + 3] = 255;
+      }
+    }
+
+    state.biomass = (massSum / GN) * 260;
+    offCtx.putImageData(imgData, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(off, 0, 0, W, H);
+  }
+
+  // Pointer seeding
+  let down = false;
+  function brush(e) {
+    const gx = Math.floor((e.clientX / W) * GW);
+    const gy = Math.floor((e.clientY / H) * GH);
+    seedSpot(gx, gy, 5);
+  }
+  canvas.addEventListener('pointerdown', e => {
+    down = true;
+    canvas.setPointerCapture(e.pointerId);
+    brush(e);
+  });
+  canvas.addEventListener('pointermove', e => { if (down) brush(e); });
+  canvas.addEventListener('pointerup', () => { down = false; });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hud-hidden');
+    else if (e.key === ' ') {
+      e.preventDefault();
+      state.paused = !state.paused;
+      document.getElementById('chkPause').checked = state.paused;
+    }
+  });
+
+  // Web Audio Organic Liquid Pad
+  let audioCtx = null, audioEnabled = false, masterGain = null, lpFilter = null;
+  function toggleAudio() {
+    const btn = document.getElementById('btnAudio');
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      lpFilter = audioCtx.createBiquadFilter();
+      lpFilter.type = 'lowpass'; lpFilter.frequency.value = 540;
+      lpFilter.connect(masterGain); masterGain.connect(audioCtx.destination);
+
+      const freqs = [110.0, 164.81, 220.0, 293.66, 369.99];
+      for (let i = 0; i < freqs.length; i++) {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.value = freqs[i];
+        g.gain.value = 0.065 / (1 + i * 0.35);
+        osc.connect(g); g.connect(lpFilter);
+        osc.start();
+      }
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioEnabled = !audioEnabled;
+    btn.classList.toggle('active', audioEnabled);
+    masterGain.gain.setTargetAtTime(audioEnabled ? 0.25 : 0.0001, audioCtx.currentTime, 0.22);
+  }
+
+  // UI wiring
+  document.querySelectorAll('.topbar [data-preset]').forEach(btn => {
+    btn.addEventListener('click', () => loadPreset(btn.dataset.preset));
+  });
+  document.getElementById('slF').addEventListener('input', e => { state.F = parseFloat(e.target.value); syncReadouts(); });
+  document.getElementById('slK').addEventListener('input', e => { state.k = parseFloat(e.target.value); syncReadouts(); });
+  document.getElementById('slRelief').addEventListener('input', e => { state.relief = parseFloat(e.target.value); syncReadouts(); });
+  document.getElementById('slSteps').addEventListener('input', e => { state.stepsPerFrame = parseInt(e.target.value, 10); syncReadouts(); });
+  document.getElementById('chkLight').addEventListener('change', e => { state.orbitLight = e.target.checked; });
+  document.getElementById('chkPause').addEventListener('change', e => { state.paused = e.target.checked; });
+  document.getElementById('btnSeed').addEventListener('click', () => {
+    for (let c = 0; c < 6; c++) seedSpot((Math.random() * GW) | 0, (Math.random() * GH) | 0, 5);
+  });
+  document.getElementById('btnClear').addEventListener('click', () => resetDish(true));
+  document.getElementById('btnAudio').addEventListener('click', toggleAudio);
+  document.getElementById('btnHud').addEventListener('click', () => document.body.classList.add('hud-hidden'));
+  document.getElementById('btnHudRestore').addEventListener('click', () => document.body.classList.remove('hud-hidden'));
+  document.getElementById('btnPng').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `morphogen_${state.preset}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+
+  // Main loop
+  const statMass = document.getElementById('statMass');
+  function loop() {
+    if (!state.paused) {
+      for (let s = 0; s < state.stepsPerFrame; s++) stepPDE();
+    }
+    if (state.orbitLight) {
+      state.lightAngle += 0.008;
+    }
+    renderField();
+    statMass.textContent = `Biomass ${Math.min(100, state.biomass).toFixed(0)}%`;
+    if (audioEnabled && audioCtx && lpFilter) {
+      lpFilter.frequency.setTargetAtTime(280 + Math.min(100, state.biomass) * 5.5, audioCtx.currentTime, 0.16);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  loadPreset('coral');
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

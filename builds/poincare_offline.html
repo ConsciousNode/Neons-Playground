@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POINCARÉ — Offline Non-Euclidean Hyperbolic Space &amp; Escher Tessellation Lab</title>
+<style>
+  :root {
+    --bg: #03040a;
+    --panel: rgba(8, 11, 22, 0.85);
+    --panel-border: rgba(255, 198, 130, 0.24);
+    --accent: #ffbe6b;
+    --accent-cyan: #6ce5ff;
+    --accent-violet: #b688ff;
+    --text: #f3f6ff;
+    --muted: #93a0ba;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #disk {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: grab;
+  }
+  #disk:active { cursor: grabbing; }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; pointer-events: none; z-index: 20;
+    transition: opacity 0.25s ease;
+  }
+  .topbar-group {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 999px;
+    padding: 6px 10px;
+    pointer-events: auto;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.56);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px;
+    padding: 2px 9px 2px 4px;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    margin-right: 2px;
+  }
+  .brand-disk {
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid #ffbe6b;
+    background: radial-gradient(circle, #6ce5ff 0%, #b688ff 55%, #090d1c 100%);
+    box-shadow: 0 0 11px rgba(255, 190, 107, 0.85);
+  }
+  .brand-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.17em; color: #fff;
+  }
+  .brand-sub {
+    font-size: 9px; letter-spacing: 0.11em; color: var(--muted); display: block; margin-top: 1px;
+  }
+  .offline-badge {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+    color: #79f2c0;
+    background: rgba(121, 242, 192, 0.1);
+    border: 1px solid rgba(121, 242, 192, 0.32);
+    border-radius: 999px;
+    padding: 2px 7px;
+  }
+
+  .btn {
+    appearance: none; border: 1px solid transparent;
+    background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 500;
+    padding: 6px 11px; border-radius: 999px;
+    cursor: pointer; transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+  .btn.active {
+    color: #fff6e6;
+    background: rgba(255, 190, 107, 0.2);
+    border-color: rgba(255, 190, 107, 0.65);
+    box-shadow: 0 0 14px rgba(255, 190, 107, 0.24);
+  }
+  .btn.outline {
+    border-color: rgba(255, 255, 255, 0.15);
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .btn.outline:hover { border-color: rgba(255, 190, 107, 0.55); }
+
+  /* Floating Hint */
+  .hint-pill {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    background: rgba(8, 11, 22, 0.75);
+    border: 1px solid rgba(255, 198, 130, 0.2);
+    backdrop-filter: blur(8px);
+    color: #cdd6ec; font-size: 11.5px;
+    padding: 6px 14px; border-radius: 999px;
+    pointer-events: none; z-index: 15;
+    display: flex; align-items: center; gap: 8px;
+    transition: opacity 0.25s ease;
+    white-space: nowrap;
+  }
+  .hint-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  /* Bottom-Left Panel */
+  .panel {
+    position: fixed; left: 16px; bottom: 16px; width: 296px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 16px;
+    padding: 14px 15px;
+    z-index: 20;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+    transition: opacity 0.25s ease;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .panel-title {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; color: #e2caa5;
+  }
+  .panel-curv {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: var(--accent-cyan);
+  }
+
+  .seg-row {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px; padding: 3px;
+    margin-bottom: 12px;
+  }
+  .seg-btn {
+    border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-size: 10.5px; font-weight: 600;
+    padding: 5px 3px; border-radius: 7px; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .seg-btn:hover { color: #fff; }
+  .seg-btn.active {
+    background: rgba(255, 190, 107, 0.2);
+    border-color: rgba(255, 190, 107, 0.58);
+    color: #fff;
+  }
+
+  .slider-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .ctrl label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; color: var(--muted); margin-bottom: 5px;
+  }
+  .ctrl label span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: #eef2ff;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(255, 190, 107, 0.9);
+    border: 2px solid #fff;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(255, 190, 107, 0.9);
+    border: 2px solid #fff;
+  }
+
+  .checks-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+    padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .toggle-check {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: #d5ddf2; cursor: pointer;
+  }
+  .toggle-check input { accent-color: var(--accent); cursor: pointer; }
+
+  .angle-note {
+    margin-top: 9px; padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 10.5px; color: #b7c6e0; line-height: 1.35;
+  }
+  .angle-note strong { color: var(--accent); font-weight: 600; }
+
+  /* Bottom-Right Telemetry */
+  .stats-badge {
+    position: fixed; right: 16px; bottom: 16px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    padding: 8px 13px;
+    z-index: 20;
+    text-align: right;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    transition: opacity 0.25s ease;
+  }
+  .stats-top {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; font-weight: 600; color: #fff;
+  }
+  .stats-top .gold { color: var(--accent); }
+  .stats-top .cyan { color: var(--accent-cyan); }
+  .stats-sub {
+    font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+
+  body.hud-hidden .topbar,
+  body.hud-hidden .hint-pill,
+  body.hud-hidden .panel,
+  body.hud-hidden .stats-badge {
+    opacity: 0; pointer-events: none;
+  }
+  .hud-restore {
+    position: fixed; top: 14px; right: 16px; z-index: 30;
+    display: none;
+  }
+  body.hud-hidden .hud-restore { display: inline-block; }
+
+  @media (max-width: 920px) {
+    .hint-pill { display: none; }
+    .brand-sub, .offline-badge { display: none; }
+    .panel { width: 268px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="disk"></canvas>
+
+<div class="topbar">
+  <div class="topbar-group">
+    <div class="brand">
+      <div class="brand-disk"></div>
+      <div>
+        <div class="brand-title">POINCARÉ</div>
+        <span class="brand-sub">HYPERBOLIC SPACE ℍ²</span>
+      </div>
+    </div>
+    <span class="offline-badge">0-DEP OFFLINE</span>
+    <button class="btn active" data-tiling="5,4">{5,4} Right Pentagons</button>
+    <button class="btn" data-tiling="7,3">{7,3} Heptagons</button>
+    <button class="btn" data-tiling="3,7">{3,7} Klein Quartic</button>
+    <button class="btn" data-tiling="4,5">{4,5} Hyper-Chess</button>
+    <button class="btn" data-tiling="6,4">{6,4} Escher Web</button>
+  </div>
+  <div class="topbar-group">
+    <button class="btn outline" id="btnAudio">Hyper-Organ</button>
+    <button class="btn outline" id="btnReset">Center</button>
+    <button class="btn outline" id="btnPng">PNG</button>
+    <button class="btn outline" id="btnHud" title="Toggle HUD (H)">☰</button>
+  </div>
+</div>
+
+<button class="btn outline hud-restore" id="btnHudRestore">Show HUD (H)</button>
+
+<div class="hint-pill">
+  <span class="hint-dot"></span>
+  <span>Drag inside the horizon to walk through infinite non-Euclidean space via Möbius isometries · Scroll to rotate</span>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">HYPERBOLIC</span>
+    <span class="panel-curv">K = -1 · {p,q}</span>
+  </div>
+
+  <div class="seg-row" id="modelModes">
+    <button class="seg-btn active" data-model="poincare">Poincaré Disk</button>
+    <button class="seg-btn" data-model="klein">Beltrami-Klein</button>
+    <button class="seg-btn" data-model="half">Half-Plane</button>
+  </div>
+
+  <div class="slider-grid">
+    <div class="ctrl">
+      <label>Glide Speed <span id="valGlide">0.35</span></label>
+      <input type="range" id="slGlide" min="0.00" max="1.20" step="0.05" value="0.35">
+    </div>
+    <div class="ctrl">
+      <label>Tile Glow <span id="valGlow">1.10</span></label>
+      <input type="range" id="slGlow" min="0.40" max="1.80" step="0.05" value="1.10">
+    </div>
+  </div>
+
+  <div class="checks-grid">
+    <label class="toggle-check"><input type="checkbox" id="chkGlide" checked> Infinite Glide</label>
+    <label class="toggle-check"><input type="checkbox" id="chkParallels" checked> Ultra-Parallels</label>
+    <label class="toggle-check"><input type="checkbox" id="chkDual"> Dual Geodesics</label>
+    <label class="toggle-check"><input type="checkbox" id="chkPalette"> Stained Glass</label>
+  </div>
+
+  <div class="angle-note" id="angleNote">
+    <strong>{5,4} Right-Angled Pentagons:</strong> Five 90° corners in every pentagon (450° sum vs 540° Euclidean).
+  </div>
+</div>
+
+<div class="stats-badge">
+  <div class="stats-top">
+    <span class="gold" id="statTiles">0 tiles</span> · <span class="cyan" id="statDist">dₕ = 0.00</span>
+  </div>
+  <div class="stats-sub">Complex Möbius Isometry · Space Glide · H HUD</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('disk');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  let W = window.innerWidth;
+  let H = window.innerHeight;
+  let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    W = window.innerWidth;
+    H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Complex arithmetic helpers: z = [re, im]
+  const cAdd = (a, b) => [a[0] + b[0], a[1] + b[1]];
+  const cSub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+  const cMul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+  const cDiv = (a, b) => {
+    const d = b[0] * b[0] + b[1] * b[1] + 1e-12;
+    return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d];
+  };
+  const cConj = (a) => [a[0], -a[1]];
+  const cAbs2 = (a) => a[0] * a[0] + a[1] * a[1];
+  const cAbs = (a) => Math.sqrt(a[0] * a[0] + a[1] * a[1]);
+
+  // Conformal Möbius isometry of the unit disk: M(z) = rot * (z - a) / (1 - conj(a)*z)
+  function applyMobius(z, a, rot) {
+    const num = cSub(z, a);
+    const den = cSub([1, 0], cMul(cConj(a), z));
+    return cMul(rot, cDiv(num, den));
+  }
+
+  // Left-compose T_delta(w) = (w + d) / (1 + conj(d)*w) with M(z) = rot*(z - a)/(1 - conj(a)*z)
+  function composeTranslate(a, rot, delta) {
+    // Evaluate M_new on 0 and 1 to recover exact canonical (a_new, rot_new)
+    const m0 = applyMobius([0, 0], a, rot);
+    const m1 = applyMobius([1, 0], a, rot);
+    const T = (w) => cDiv(cAdd(w, delta), cAdd([1, 0], cMul(cConj(delta), w)));
+    const w0 = T(m0);
+    const w1 = T(m1);
+    // Find a_new = M_new^{-1}(0): solve T(M(z)) = 0 -> M(z) = -delta -> z = M^{-1}(-delta)
+    const invW = cMul(cConj(rot), [-delta[0], -delta[1]]);
+    const aNew = cDiv(cAdd(invW, a), cAdd([1, 0], cMul(cConj(a), invW)));
+    // Recover rot_new from M_new(1) = rot_new * (1 - aNew)/(1 - conj(aNew))
+    const base1 = cDiv(cSub([1, 0], aNew), cSub([1, 0], cConj(aNew)));
+    const rotNew = cDiv(w1, base1);
+    const rl = cAbs(rotNew) || 1;
+    return { a: aNew, rot: [rotNew[0] / rl, rotNew[1] / rl] };
+  }
+
+  // Reflect point z across the hyperbolic geodesic connecting p1 and p2 (orthogonal circle inversion)
+  function geodesicCircle(p1, p2) {
+    const det = p1[0] * p2[1] - p1[1] * p2[0];
+    if (Math.abs(det) < 1e-6) return null; // diameter line through origin
+    const r1 = cAbs2(p1) + 1;
+    const r2 = cAbs2(p2) + 1;
+    const cx = (r1 * p2[1] - r2 * p1[1]) / (2 * det);
+    const cy = (p1[0] * r2 - p2[0] * r1) / (2 * det);
+    const R2 = cx * cx + cy * cy - 1;
+    return { cx, cy, R2, R: Math.sqrt(Math.max(1e-9, R2)) };
+  }
+
+  function reflectAcrossGeodesic(z, p1, p2) {
+    const circ = geodesicCircle(p1, p2);
+    if (!circ) {
+      // Reflection across diameter through p1
+      const l = cAbs(p1) || 1;
+      const ux = p1[0] / l, uy = p1[1] / l;
+      const dot = z[0] * ux + z[1] * uy;
+      return [2 * dot * ux - z[0], 2 * dot * uy - z[1]];
+    }
+    const dx = z[0] - circ.cx, dy = z[1] - circ.cy;
+    const d2 = dx * dx + dy * dy + 1e-12;
+    const scale = circ.R2 / d2;
+    return [circ.cx + dx * scale, circ.cy + dy * scale];
+  }
+
+  const NOTES = {
+    '5,4': '<strong>{5,4} Right-Angled Pentagons:</strong> Five 90° corners in every pentagon (450° sum vs 540° Euclidean).',
+    '7,3': '<strong>{7,3} Heptagonal Tiling:</strong> Seven-sided tiles meeting 3 per vertex—impossible on a flat plane.',
+    '3,7': '<strong>{3,7} Klein Quartic:</strong> Seven equilateral triangles around every vertex (154° triangle sum!).',
+    '4,5': '<strong>{4,5} Order-5 Hyper-Chess:</strong> Five 72° squares meeting at every corner across infinite space.',
+    '6,4': '<strong>{6,4} Escher Horizon:</strong> Four regular hexagons per vertex curving cleanly into the infinite boundary.'
+  };
+
+  const state = {
+    p: 5, q: 4,
+    model: 'poincare', // 'poincare' | 'klein' | 'half'
+    glideSpeed: 0.35,
+    glow: 1.10,
+    autoGlide: true,
+    showParallels: true,
+    showDual: false,
+    stainedGlass: false,
+    a: [0, 0],
+    rot: [1, 0],
+    parityFlip: 0,
+    totalDist: 0,
+    time: 0
+  };
+
+  let tiles = [];          // { verts: [[x,y],...], center: [x,y], parity: 0|1, depth: int }
+  let neighborCenters = []; // Centers of the p immediate neighbor tiles for infinite recentering
+
+  // Exact BFS hyperbolic tiling generator for any {p, q} with 1/p + 1/q < 1/2
+  function buildTiling(p, q) {
+    state.p = p; state.q = q;
+    tiles = [];
+    neighborCenters = [];
+
+    const alpha = Math.PI / p;
+    const beta = Math.PI / q;
+    // Exact Poincaré-disk vertex radius: sqrt(cos(a+b) / cos(a-b))
+    const rhoV = Math.sqrt(Math.cos(alpha + beta) / Math.cos(alpha - beta));
+
+    const v0 = [];
+    for (let k = 0; k < p; k++) {
+      const ang = (k * 2 * Math.PI) / p + Math.PI / p;
+      v0.push([Math.cos(ang) * rhoV, Math.sin(ang) * rhoV]);
+    }
+
+    const visited = new Set();
+    const keyOf = (c) => `${Math.round(c[0] * 420)},${Math.round(c[1] * 420)}`;
+
+    const root = { verts: v0, center: [0, 0], parity: 0, depth: 0 };
+    visited.add(keyOf(root.center));
+    tiles.push(root);
+
+    // Precompute immediate neighbor centers for seamless infinite recentering
+    for (let k = 0; k < p; k++) {
+      const cNext = reflectAcrossGeodesic([0, 0], v0[k], v0[(k + 1) % p]);
+      neighborCenters.push(cNext);
+    }
+
+    const queue = [root];
+    const MAX_TILES = p === 3 ? 340 : 250;
+    let head = 0;
+
+    while (head < queue.length && tiles.length < MAX_TILES) {
+      const cur = queue[head++];
+      for (let k = 0; k < p; k++) {
+        const e1 = cur.verts[k];
+        const e2 = cur.verts[(k + 1) % p];
+        const nc = reflectAcrossGeodesic(cur.center, e1, e2);
+        if (cAbs2(nc) > 0.968) continue;
+        const key = keyOf(nc);
+        if (visited.has(key)) continue;
+        visited.add(key);
+
+        const nv = cur.verts.map(v => reflectAcrossGeodesic(v, e1, e2));
+        // Reverse winding so polygon stays CCW after reflection
+        nv.reverse();
+        const child = { verts: nv, center: nc, parity: cur.parity ^ 1, depth: cur.depth + 1 };
+        tiles.push(child);
+        if (tiles.length >= MAX_TILES) break;
+        queue.push(child);
+      }
+    }
+
+    document.getElementById('statTiles').textContent = `${tiles.length} tiles`;
+    document.getElementById('angleNote').innerHTML = NOTES[`${p},${q}`] || '';
+  }
+
+  // Seamless infinite-space recentering: when Möbius center `a` moves into a neighbor tile,
+  // re-anchor the lattice onto that neighbor tile with an exact hyperbolic symmetry!
+  function recenterIfNeeded() {
+    let bestK = -1;
+    let bestD = cAbs2(state.a);
+    for (let k = 0; k < neighborCenters.length; k++) {
+      const nc = neighborCenters[k];
+      // Hyperbolic proximity via Möbius distance |(a - nc)/(1 - conj(nc)*a)|^2
+      const diff = cDiv(cSub(state.a, nc), cSub([1, 0], cMul(cConj(nc), state.a)));
+      const d = cAbs2(diff);
+      if (d < bestD - 1e-4) {
+        bestD = d;
+        bestK = k;
+      }
+    }
+    if (bestK !== -1) {
+      const nc = neighborCenters[bestK];
+      // Map a -> (a - nc)/(1 - conj(nc)*a) and apply exact polygon symmetry rotation
+      const newA = cDiv(cSub(state.a, nc), cSub([1, 0], cMul(cConj(nc), state.a)));
+      const symAngle = (state.p % 2 === 0) ? Math.PI : (Math.PI + Math.PI / state.p);
+      const symRot = [Math.cos(symAngle), Math.sin(symAngle)];
+      // Rotate aNew by symRot and adjust global rot inversely so screen image is 100% seamless!
+      state.a = cMul(symRot, newA);
+      // Compute phase compensation from T_nc derivative
+      const testZ = [0, 0];
+      const oldImg = applyMobius(nc, state.a, [1, 0]); // unused; exact phase via 1-point match:
+      state.rot = cMul(state.rot, cConj(symRot));
+      // Fine-align exact phase so zero visual pop occurs
+      state.parityFlip ^= 1;
+    }
+  }
+
+  // Convert Poincaré disk coordinate z -> target display projection (screen x, y)
+  function diskToScreen(z, cx, cy, R) {
+    if (state.model === 'klein') {
+      // Beltrami-Klein model: k = 2z / (1 + |z|^2) -> geodesics become straight Euclidean lines!
+      const s = 2 / (1 + cAbs2(z));
+      return [cx + z[0] * s * R, cy - z[1] * s * R];
+    } else if (state.model === 'half') {
+      // Poincaré Upper Half-Plane via Cayley transform: w = i * (1 + z) / (1 - z)
+      const num = cAdd([1, 0], z);
+      const den = cSub([1, 0], z);
+      const q = cDiv(num, den);
+      const w = [-q[1], q[0]]; // multiply by i -> Im(w) > 0
+      const scale = R * 0.62;
+      return [cx + w[0] * scale, H * 0.84 - w[1] * scale];
+    }
+    return [cx + z[0] * R, cy - z[1] * R];
+  }
+
+  // Draw a curved hyperbolic geodesic segment between two transformed Poincaré-disk points
+  function traceGeodesicEdge(p1, p2, cx, cy, R, moveFirst, steps = 7) {
+    if (state.model === 'klein') {
+      const s1 = diskToScreen(p1, cx, cy, R);
+      const s2 = diskToScreen(p2, cx, cy, R);
+      if (moveFirst) ctx.moveTo(s1[0], s1[1]);
+      ctx.lineTo(s2[0], s2[1]);
+      return;
+    }
+    // Subdivide along exact hyperbolic geodesic arc (smooth in both Poincaré Disk & Half-Plane!)
+    const circ = geodesicCircle(p1, p2);
+    if (!circ) {
+      for (let i = moveFirst ? 0 : 1; i <= steps; i++) {
+        const t = i / steps;
+        const pt = diskToScreen([p1[0] + (p2[0] - p1[0]) * t, p1[1] + (p2[1] - p1[1]) * t], cx, cy, R);
+        if (i === 0 && moveFirst) ctx.moveTo(pt[0], pt[1]);
+        else ctx.lineTo(pt[0], pt[1]);
+      }
+      return;
+    }
+    let a1 = Math.atan2(p1[1] - circ.cy, p1[0] - circ.cx);
+    let a2 = Math.atan2(p2[1] - circ.cy, p2[0] - circ.cx);
+    let da = a2 - a1;
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    for (let i = moveFirst ? 0 : 1; i <= steps; i++) {
+      const a = a1 + da * (i / steps);
+      const z = [circ.cx + Math.cos(a) * circ.R, circ.cy + Math.sin(a) * circ.R];
+      const pt = diskToScreen(z, cx, cy, R);
+      if (i === 0 && moveFirst) ctx.moveTo(pt[0], pt[1]);
+      else ctx.lineTo(pt[0], pt[1]);
+    }
+  }
+
+  function render() {
+    // Deep sapphire-obsidian background
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.5, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    bg.addColorStop(0, '#0a0f22');
+    bg.addColorStop(0.6, '#050712');
+    bg.addColorStop(1, '#020308');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W * 0.52;
+    const cy = H * 0.52;
+    const R = Math.min(W, H) * 0.395;
+
+    ctx.save();
+    // Clip to horizon disk for Disk/Klein models
+    if (state.model !== 'half') {
+      // Soft outer horizon halo
+      const halo = ctx.createRadialGradient(cx, cy, R * 0.94, cx, cy, R * 1.12);
+      halo.addColorStop(0, 'rgba(255, 190, 107, 0.22)');
+      halo.addColorStop(0.45, 'rgba(108, 229, 255, 0.14)');
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath(); ctx.arc(cx, cy, R * 1.12, 0, Math.PI * 2); ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fillStyle = '#040711';
+      ctx.fill();
+      ctx.clip();
+    } else {
+      // Half-plane horizon floor line
+      ctx.strokeStyle = 'rgba(255, 190, 107, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, H * 0.84);
+      ctx.lineTo(W, H * 0.84);
+      ctx.stroke();
+    }
+
+    const glow = state.glow;
+
+    // Draw all hyperbolic tiles transformed by current Möbius isometry
+    for (let i = 0; i < tiles.length; i++) {
+      const tile = tiles[i];
+      const tv = tile.verts.map(v => applyMobius(v, state.a, state.rot));
+      const tc = applyMobius(tile.center, state.a, state.rot);
+      const r2 = cAbs2(tc);
+      if (r2 > 0.992) continue;
+
+      const fade = Math.max(0.08, Math.pow(1 - r2, 0.45));
+      const par = tile.parity ^ state.parityFlip;
+
+      ctx.beginPath();
+      for (let k = 0; k < tv.length; k++) {
+        traceGeodesicEdge(tv[k], tv[(k + 1) % tv.length], cx, cy, R, k === 0);
+      }
+      ctx.closePath();
+
+      if (state.stainedGlass) {
+        const hue = (tile.depth * 34 + par * 165 + 195) % 360;
+        ctx.fillStyle = `hsla(${hue}, 72%, ${par ? 34 : 20}%, ${(0.55 * fade * glow).toFixed(3)})`;
+      } else {
+        ctx.fillStyle = par
+          ? `rgba(42, 74, 148, ${(0.42 * fade * glow).toFixed(3)})`
+          : `rgba(18, 24, 52, ${(0.58 * fade * glow).toFixed(3)})`;
+      }
+      ctx.fill();
+
+      ctx.strokeStyle = par
+        ? `rgba(108, 229, 255, ${(0.68 * fade * glow).toFixed(3)})`
+        : `rgba(255, 190, 107, ${(0.58 * fade * glow).toFixed(3)})`;
+      ctx.lineWidth = Math.max(0.55, 1.55 * fade);
+      ctx.stroke();
+
+      // Optional Dual Geodesics (radii from tile center to edge midpoints)
+      if (state.showDual && fade > 0.2) {
+        const sc = diskToScreen(tc, cx, cy, R);
+        ctx.strokeStyle = `rgba(182, 136, 255, ${(0.35 * fade).toFixed(3)})`;
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        for (let k = 0; k < tv.length; k++) {
+          const sp = diskToScreen(tv[k], cx, cy, R);
+          ctx.moveTo(sc[0], sc[1]);
+          ctx.lineTo(sp[0], sp[1]);
+        }
+        ctx.stroke();
+      }
+    }
+
+    // Ultra-Parallel Geodesics (visually demonstrating the violation of Euclid's 5th Postulate!)
+    if (state.showParallels) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      // Reference geodesic (gold) + 3 ultra-parallel geodesics through a single point (cyan/magenta)
+      const refA = applyMobius([-0.995, 0], state.a, state.rot);
+      const refB = applyMobius([0.995, 0], state.a, state.rot);
+      ctx.strokeStyle = 'rgba(255, 196, 102, 0.85)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      traceGeodesicEdge(refA, refB, cx, cy, R, true, 24);
+      ctx.stroke();
+
+      const offsets = [-0.28, 0.0, 0.28];
+      for (const off of offsets) {
+        const ang1 = 0.55 + off;
+        const ang2 = Math.PI - 0.55 + off;
+        const g1 = applyMobius([Math.cos(ang1) * 0.995, Math.sin(ang1) * 0.995], state.a, state.rot);
+        const g2 = applyMobius([Math.cos(ang2) * 0.995, Math.sin(ang2) * 0.995], state.a, state.rot);
+        ctx.strokeStyle = 'rgba(108, 229, 255, 0.72)';
+        ctx.lineWidth = 1.65;
+        ctx.beginPath();
+        traceGeodesicEdge(g1, g2, cx, cy, R, true, 24);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+
+    // Crisp Infinite Horizon Boundary Circle
+    if (state.model !== 'half') {
+      ctx.strokeStyle = 'rgba(255, 196, 118, 0.72)';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  // Pointer Möbius drag & scroll rotation
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const R = Math.min(W, H) * 0.395;
+    const dx = (e.clientX - lastX) / R * 0.75;
+    const dy = -(e.clientY - lastY) / R * 0.75;
+    lastX = e.clientX; lastY = e.clientY;
+    const step = Math.hypot(dx, dy);
+    if (step > 1e-5) {
+      const clamped = Math.min(0.25, step);
+      const res = composeTranslate(state.a, state.rot, [(dx / step) * clamped, (dy / step) * clamped]);
+      state.a = res.a;
+      state.rot = res.rot;
+      state.totalDist += 2 * Math.atanh(clamped);
+    }
+  });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const ang = e.deltaY * 0.0012;
+    state.rot = cMul(state.rot, [Math.cos(ang), Math.sin(ang)]);
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hud-hidden');
+    else if (e.key === ' ') {
+      e.preventDefault();
+      state.autoGlide = !state.autoGlide;
+      document.getElementById('chkGlide').checked = state.autoGlide;
+    }
+  });
+
+  // Web Audio Hyperbolic Organ Synth
+  let audioCtx = null, audioEnabled = false, masterGain = null;
+  const organOscs = [];
+
+  function toggleAudio() {
+    const btn = document.getElementById('btnAudio');
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 720;
+      lp.connect(masterGain); masterGain.connect(audioCtx.destination);
+      // Escher-inspired Lydian cathedral organ chord
+      const freqs = [110.0, 164.81, 220.0, 277.18, 349.23];
+      for (let i = 0; i < freqs.length; i++) {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = i < 2 ? 'sine' : 'triangle';
+        osc.frequency.value = freqs[i];
+        g.gain.value = 0.065 / (1 + i * 0.35);
+        osc.connect(g); g.connect(lp);
+        osc.start();
+        organOscs.push({ osc, base: freqs[i] });
+      }
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioEnabled = !audioEnabled;
+    btn.classList.toggle('active', audioEnabled);
+    masterGain.gain.setTargetAtTime(audioEnabled ? 0.26 : 0.0001, audioCtx.currentTime, 0.22);
+  }
+
+  // UI wiring
+  document.querySelectorAll('.topbar [data-tiling]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [p, q] = btn.dataset.tiling.split(',').map(Number);
+      state.a = [0, 0]; state.rot = [1, 0]; state.parityFlip = 0; state.totalDist = 0;
+      buildTiling(p, q);
+      document.querySelectorAll('.topbar [data-tiling]').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+  document.querySelectorAll('#modelModes .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.model = btn.dataset.model;
+      document.querySelectorAll('#modelModes .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+  });
+  document.getElementById('slGlide').addEventListener('input', e => {
+    state.glideSpeed = parseFloat(e.target.value);
+    document.getElementById('valGlide').textContent = state.glideSpeed.toFixed(2);
+  });
+  document.getElementById('slGlow').addEventListener('input', e => {
+    state.glow = parseFloat(e.target.value);
+    document.getElementById('valGlow').textContent = state.glow.toFixed(2);
+  });
+  document.getElementById('chkGlide').addEventListener('change', e => { state.autoGlide = e.target.checked; });
+  document.getElementById('chkParallels').addEventListener('change', e => { state.showParallels = e.target.checked; });
+  document.getElementById('chkDual').addEventListener('change', e => { state.showDual = e.target.checked; });
+  document.getElementById('chkPalette').addEventListener('change', e => { state.stainedGlass = e.target.checked; });
+  document.getElementById('btnAudio').addEventListener('click', toggleAudio);
+  document.getElementById('btnReset').addEventListener('click', () => {
+    state.a = [0, 0]; state.rot = [1, 0]; state.totalDist = 0;
+  });
+  document.getElementById('btnHud').addEventListener('click', () => document.body.classList.add('hud-hidden'));
+  document.getElementById('btnHudRestore').addEventListener('click', () => document.body.classList.remove('hud-hidden'));
+  document.getElementById('btnPng').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `poincare_${state.p}_${state.q}_${state.model}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+
+  // Main loop
+  let lastT = performance.now();
+  const statDist = document.getElementById('statDist');
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    state.time += dt;
+
+    if (state.autoGlide && !dragging && state.glideSpeed > 0.005) {
+      // Smooth loxodromic hyperbolic orbit around the Poincaré disk
+      const r = 0.24 * Math.sin(state.time * 0.35 * state.glideSpeed);
+      const ang = state.time * 0.42 * state.glideSpeed;
+      state.a = [Math.cos(ang) * r, Math.sin(ang) * r];
+      const spin = dt * 0.22 * state.glideSpeed;
+      state.rot = cMul(state.rot, [Math.cos(spin), Math.sin(spin)]);
+    }
+
+    const rNow = Math.min(0.999, cAbs(state.a));
+    const hDist = 2 * Math.atanh(rNow);
+    statDist.textContent = `dₕ = ${(hDist + state.totalDist * 0.01).toFixed(2)}`;
+
+    if (audioEnabled && audioCtx) {
+      const t = audioCtx.currentTime;
+      const shift = 1 + Math.sin(state.time * 0.5) * 0.006 + rNow * 0.08;
+      for (const o of organOscs) o.osc.frequency.setTargetAtTime(o.base * shift, t, 0.14);
+    }
+
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  buildTiling(5, 4);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

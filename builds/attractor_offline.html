@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATTRACTOR — Offline 3D Strange Attractor &amp; Chaos Sculpture Studio</title>
+<style>
+  :root {
+    --bg: #03040a;
+    --panel: rgba(8, 10, 22, 0.84);
+    --panel-border: rgba(145, 195, 255, 0.22);
+    --accent: #6ce5ff;
+    --accent-gold: #ffbe6b;
+    --accent-pink: #ff6ec7;
+    --text: #f0f5ff;
+    --muted: #909eb8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  #chaos {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    display: block; cursor: grab;
+  }
+  #chaos:active { cursor: grabbing; }
+
+  /* Top Bar */
+  .topbar {
+    position: fixed; top: 14px; left: 16px; right: 16px;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; pointer-events: none; z-index: 20;
+    transition: opacity 0.25s ease;
+  }
+  .topbar-group {
+    display: flex; align-items: center; gap: 6px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 999px;
+    padding: 6px 10px;
+    pointer-events: auto;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.56);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px;
+    padding: 2px 9px 2px 4px;
+    border-right: 1px solid rgba(255, 255, 255, 0.12);
+    margin-right: 2px;
+  }
+  .brand-wing {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: radial-gradient(circle, #fff 0%, #6ce5ff 45%, #ff6ec7 100%);
+    box-shadow: 0 0 12px rgba(108, 229, 255, 0.9);
+  }
+  .brand-title {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.17em; color: #fff;
+  }
+  .brand-sub {
+    font-size: 9px; letter-spacing: 0.11em; color: var(--muted); display: block; margin-top: 1px;
+  }
+  .offline-badge {
+    font-size: 9px; font-weight: 700; letter-spacing: 0.1em;
+    color: #79f2c0;
+    background: rgba(121, 242, 192, 0.1);
+    border: 1px solid rgba(121, 242, 192, 0.32);
+    border-radius: 999px;
+    padding: 2px 7px;
+  }
+
+  .btn {
+    appearance: none; border: 1px solid transparent;
+    background: transparent; color: var(--muted);
+    font-size: 12px; font-weight: 500;
+    padding: 6px 11px; border-radius: 999px;
+    cursor: pointer; transition: all 0.16s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+  .btn.active {
+    color: #fff;
+    background: rgba(108, 229, 255, 0.2);
+    border-color: rgba(108, 229, 255, 0.65);
+    box-shadow: 0 0 14px rgba(108, 229, 255, 0.25);
+  }
+  .btn.butterfly {
+    color: #fff1db;
+    background: rgba(255, 190, 107, 0.18);
+    border-color: rgba(255, 190, 107, 0.58);
+  }
+  .btn.butterfly:hover { background: rgba(255, 190, 107, 0.32); color: #fff; }
+  .btn.outline {
+    border-color: rgba(255, 255, 255, 0.15);
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .btn.outline:hover { border-color: rgba(108, 229, 255, 0.55); }
+
+  /* Top Hint Pill */
+  .hint-pill {
+    position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+    background: rgba(8, 10, 22, 0.74);
+    border: 1px solid rgba(145, 195, 255, 0.2);
+    backdrop-filter: blur(8px);
+    color: #c8d5ec; font-size: 11.5px;
+    padding: 6px 14px; border-radius: 999px;
+    pointer-events: none; z-index: 15;
+    display: flex; align-items: center; gap: 8px;
+    transition: opacity 0.25s ease;
+    white-space: nowrap;
+  }
+  .hint-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent-pink);
+    box-shadow: 0 0 8px var(--accent-pink);
+  }
+
+  /* Bottom-Left Panel */
+  .panel {
+    position: fixed; left: 16px; bottom: 16px; width: 294px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-radius: 16px;
+    padding: 14px 15px;
+    z-index: 20;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6);
+    transition: opacity 0.25s ease;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .panel-title {
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; color: #b7cff2;
+  }
+  .panel-eq {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: var(--accent-gold);
+  }
+
+  .slider-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .ctrl label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 11px; color: var(--muted); margin-bottom: 5px;
+  }
+  .ctrl label span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px; color: #e8f0ff;
+  }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.14);
+    outline: none; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(108, 229, 255, 0.9);
+    border: 2px solid #fff;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 13px; height: 13px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px rgba(108, 229, 255, 0.9);
+    border: 2px solid #fff;
+  }
+
+  .checks-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 7px;
+    padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .toggle-check {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: #d5ddf2; cursor: pointer;
+  }
+  .toggle-check input { accent-color: var(--accent); cursor: pointer; }
+
+  /* Bottom-Right Telemetry */
+  .stats-badge {
+    position: fixed; right: 16px; bottom: 16px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    backdrop-filter: blur(12px);
+    border-radius: 12px;
+    padding: 8px 13px;
+    z-index: 20;
+    text-align: right;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    transition: opacity 0.25s ease;
+  }
+  .stats-top {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; font-weight: 600; color: #fff;
+  }
+  .stats-top .gold { color: var(--accent-gold); }
+  .stats-top .cyan { color: var(--accent); }
+  .stats-sub {
+    font-size: 10px; color: var(--muted); margin-top: 2px;
+  }
+
+  body.hud-hidden .topbar,
+  body.hud-hidden .hint-pill,
+  body.hud-hidden .panel,
+  body.hud-hidden .stats-badge {
+    opacity: 0; pointer-events: none;
+  }
+  .hud-restore {
+    position: fixed; top: 14px; right: 16px; z-index: 30;
+    display: none;
+  }
+  body.hud-hidden .hud-restore { display: inline-block; }
+
+  @media (max-width: 920px) {
+    .hint-pill { display: none; }
+    .brand-sub, .offline-badge { display: none; }
+    .panel { width: 268px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="chaos"></canvas>
+
+<div class="topbar">
+  <div class="topbar-group">
+    <div class="brand">
+      <div class="brand-wing"></div>
+      <div>
+        <div class="brand-title">ATTRACTOR</div>
+        <span class="brand-sub">3D CHAOS SCULPTURE STUDIO</span>
+      </div>
+    </div>
+    <span class="offline-badge">0-DEP OFFLINE</span>
+    <button class="btn active" data-sys="aizawa">Aizawa Sphere</button>
+    <button class="btn" data-sys="lorenz">Lorenz Butterfly</button>
+    <button class="btn" data-sys="thomas">Thomas Labyrinth</button>
+    <button class="btn" data-sys="halvorsen">Halvorsen Star</button>
+    <button class="btn" data-sys="dadras">Dadras Nebula</button>
+  </div>
+  <div class="topbar-group">
+    <button class="btn butterfly" id="btnButterfly" title="Spawn twin particles separated by 0.0001">Butterfly Split</button>
+    <button class="btn outline" id="btnAudio">Chaos Harp</button>
+    <button class="btn outline" id="btnPng">PNG</button>
+    <button class="btn outline" id="btnHud" title="Gallery Mode — Hide HUD (H)">☰</button>
+  </div>
+</div>
+
+<button class="btn outline hud-restore" id="btnHudRestore">Show HUD (H)</button>
+
+<div class="hint-pill">
+  <span class="hint-dot"></span>
+  <span>Drag to orbit the 3D phase-space sculpture · Scroll to zoom · Click Butterfly Split to witness exponential Lyapunov divergence</span>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <span class="panel-title">PHASE SPACE</span>
+    <span class="panel-eq" id="sysEq">RK4 · 3D ODE</span>
+  </div>
+
+  <div class="slider-grid">
+    <div class="ctrl">
+      <label>Flow Speed <span id="valSpeed">1.0x</span></label>
+      <input type="range" id="slSpeed" min="0.2" max="2.5" step="0.1" value="1.0">
+    </div>
+    <div class="ctrl">
+      <label>Ribbon Length <span id="valLen">44</span></label>
+      <input type="range" id="slLen" min="14" max="75" step="1" value="44">
+    </div>
+    <div class="ctrl">
+      <label>Perturb Param <span id="valParam">1.00</span></label>
+      <input type="range" id="slParam" min="0.70" max="1.35" step="0.02" value="1.00">
+    </div>
+    <div class="ctrl">
+      <label>Luminous Glow <span id="valGlow">1.15</span></label>
+      <input type="range" id="slGlow" min="0.50" max="2.00" step="0.05" value="1.15">
+    </div>
+  </div>
+
+  <div class="checks-grid">
+    <label class="toggle-check"><input type="checkbox" id="chkOrbit" checked> 3D Auto-Orbit</label>
+    <label class="toggle-check"><input type="checkbox" id="chkVelColor" checked> Velocity Hue</label>
+    <label class="toggle-check"><input type="checkbox" id="chkTwin" checked> Butterfly Pair</label>
+    <label class="toggle-check"><input type="checkbox" id="chkPause"> Freeze Flow</label>
+  </div>
+</div>
+
+<div class="stats-badge">
+  <div class="stats-top">
+    <span class="gold" id="statDiv">|Δx| = 0.0001</span> · <span class="cyan" id="statStreams">260 ribbons</span>
+  </div>
+  <div class="stats-sub">4th-Order Runge-Kutta · Space Pause · H Gallery Mode</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('chaos');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  let W = window.innerWidth, H = window.innerHeight;
+  let DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Strange Attractor ODE Definitions
+  const SYSTEMS = {
+    aizawa: {
+      eq: 'Aizawa · a=0.95 b=0.70',
+      dt: 0.014, scale: 0.55, center: [0, 0, 0.62], radius: 3.15, speedNorm: 1.9,
+      init: () => [(Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 0.8 + 0.2],
+      deriv: (x, y, z, p) => {
+        const a = 0.95 * p, b = 0.7, c = 0.6, d = 3.5, e = 0.25, f = 0.1;
+        return [
+          (z - b) * x - d * y,
+          d * x + (z - b) * y,
+          c + a * z - (z * z * z) / 3 - (x * x + y * y) * (1 + e * z) + f * z * x * x * x
+        ];
+      }
+    },
+    lorenz: {
+      eq: 'Lorenz · σ=10 ρ=28 β=8/3',
+      dt: 0.0055, scale: 0.044, center: [0, 0, 27], radius: 3.10, speedNorm: 52,
+      init: () => [(Math.random() - 0.5) * 24, (Math.random() - 0.5) * 24, 15 + Math.random() * 20],
+      deriv: (x, y, z, p) => {
+        const s = 10, rho = 28 * p, beta = 8 / 3;
+        return [s * (y - x), x * (rho - z) - y, x * y - beta * z];
+      }
+    },
+    thomas: {
+      eq: 'Thomas · b=0.19',
+      dt: 0.055, scale: 0.26, center: [0, 0, 0], radius: 3.10, speedNorm: 1.6,
+      init: () => [(Math.random() - 0.5) * 3.8, (Math.random() - 0.5) * 3.8, (Math.random() - 0.5) * 3.8],
+      deriv: (x, y, z, p) => {
+        const b = 0.19 / p;
+        return [Math.sin(y) - b * x, Math.sin(z) - b * y, Math.sin(x) - b * z];
+      }
+    },
+    halvorsen: {
+      eq: 'Halvorsen · a=1.40',
+      dt: 0.0045, scale: 0.105, center: [-1.5, -1.5, -1.5], radius: 3.15, speedNorm: 24,
+      init: () => [-1.5 + (Math.random() - 0.5) * 7, -1.5 + (Math.random() - 0.5) * 7, -1.5 + (Math.random() - 0.5) * 7],
+      deriv: (x, y, z, p) => {
+        const a = 1.4 * p;
+        return [
+          -a * x - 4 * y - 4 * z - y * y,
+          -a * y - 4 * z - 4 * x - z * z,
+          -a * z - 4 * x - 4 * y - x * x
+        ];
+      }
+    },
+    dadras: {
+      eq: 'Dadras · a=3 b=2.7 c=1.7',
+      dt: 0.0065, scale: 0.115, center: [0, 0, 0], radius: 3.15, speedNorm: 22,
+      init: () => [(Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 6],
+      deriv: (x, y, z, p) => {
+        const a = 3 * p, b = 2.7, c = 1.7, d = 2, e = 9;
+        return [y - a * x + b * y * z, c * y - x * z + z, d * x * y - e * z];
+      }
+    }
+  };
+
+  const state = {
+    sysKey: 'aizawa',
+    speed: 1.0,
+    ribbonLen: 44,
+    param: 1.0,
+    glow: 1.15,
+    autoOrbit: true,
+    velColor: true,
+    showTwin: true,
+    paused: false,
+    yaw: 0.55,
+    pitch: 0.36,
+    zoom: 1.0,
+    targetYaw: 0.55,
+    targetPitch: 0.36,
+    targetZoom: 1.0
+  };
+
+  // Ribbon pool (260 luminous 3D streamlines, each storing ring buffer of positions & speeds)
+  const NUM_RIBBONS = 260;
+  const MAX_HIST = 76;
+  let ribbons = [];
+  let twinA = null, twinB = null; // Butterfly-effect divergence pair!
+
+  function rk4Step(pt, sys, dt, p) {
+    const [x, y, z] = pt;
+    const k1 = sys.deriv(x, y, z, p);
+    const k2 = sys.deriv(x + 0.5 * dt * k1[0], y + 0.5 * dt * k1[1], z + 0.5 * dt * k1[2], p);
+    const k3 = sys.deriv(x + 0.5 * dt * k2[0], y + 0.5 * dt * k2[1], z + 0.5 * dt * k2[2], p);
+    const k4 = sys.deriv(x + dt * k3[0], y + dt * k3[1], z + dt * k3[2], p);
+    const nx = x + (dt / 6) * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]);
+    const ny = y + (dt / 6) * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+    const nz = z + (dt / 6) * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2]);
+    const spd = Math.hypot(k1[0], k1[1], k1[2]);
+    return { pos: [nx, ny, nz], spd };
+  }
+
+  function makeRibbon(pos, hueBase) {
+    return { pos, hist: [pos], spds: [0], hueBase };
+  }
+
+  function spawnButterflyPair() {
+    const sys = SYSTEMS[state.sysKey];
+    const base = ribbons.length > 0 ? ribbons[0].pos.slice() : sys.init();
+    twinA = makeRibbon([base[0], base[1], base[2]], 42);           // Molten Gold
+    twinB = makeRibbon([base[0] + 0.0001, base[1], base[2]], 190); // Electric Cyan
+  }
+
+  function loadSystem(key) {
+    state.sysKey = key;
+    const sys = SYSTEMS[key];
+    document.getElementById('sysEq').textContent = sys.eq;
+    document.querySelectorAll('.topbar [data-sys]').forEach(b => {
+      b.classList.toggle('active', b.dataset.sys === key);
+    });
+
+    ribbons = [];
+    for (let i = 0; i < NUM_RIBBONS; i++) {
+      let p = sys.init();
+      // Warm up onto the attractor manifold
+      for (let w = 0; w < 60; w++) {
+        const res = rk4Step(p, sys, sys.dt, state.param);
+        if (!Number.isFinite(res.pos[0]) || Math.abs(res.pos[0]) > 200) { p = sys.init(); break; }
+        p = res.pos;
+      }
+      ribbons.push(makeRibbon(p, (i / NUM_RIBBONS) * 360));
+    }
+
+    spawnButterflyPair();
+
+    // Pre-populate full silky ribbons so Frame 1 is immediately museum-ready!
+    for (let s = 0; s < state.ribbonLen; s++) {
+      advanceRibbons(1.0);
+    }
+  }
+
+  function advanceRibbons(mult) {
+    const sys = SYSTEMS[state.sysKey];
+    const dt = sys.dt * mult;
+    const maxLen = state.ribbonLen;
+
+    const stepOne = (rb) => {
+      const res = rk4Step(rb.pos, sys, dt, state.param);
+      if (!Number.isFinite(res.pos[0]) || Math.abs(res.pos[0]) > 180) {
+        rb.pos = sys.init();
+        rb.hist = [rb.pos];
+        rb.spds = [0];
+        return;
+      }
+      rb.pos = res.pos;
+      rb.hist.push(res.pos);
+      rb.spds.push(res.spd);
+      while (rb.hist.length > maxLen) {
+        rb.hist.shift();
+        rb.spds.shift();
+      }
+    };
+
+    for (let i = 0; i < ribbons.length; i++) stepOne(ribbons[i]);
+    if (twinA) stepOne(twinA);
+    if (twinB) stepOne(twinB);
+  }
+
+  function render() {
+    // Deep velvet-indigo gallery backdrop
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.5, 30, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+    bg.addColorStop(0, '#0a0e22');
+    bg.addColorStop(0.58, '#050712');
+    bg.addColorStop(1, '#020308');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    const sys = SYSTEMS[state.sysKey];
+    const sc = sys.scale;
+    const [cx0, cy0, cz0] = sys.center;
+
+    // 3D Orbit camera basis
+    const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
+    const cy = Math.cos(state.yaw), sy = Math.sin(state.yaw);
+    const camDist = sys.radius / state.zoom;
+    const camPos = [cy * cp * camDist, sp * camDist, sy * cp * camDist];
+    const fl = Math.hypot(camPos[0], camPos[1], camPos[2]) || 1;
+    const fwd = [-camPos[0] / fl, -camPos[1] / fl, -camPos[2] / fl];
+    let rx = -fwd[2], rz = fwd[0];
+    const rl = Math.hypot(rx, rz) || 1;
+    rx /= rl; rz /= rl;
+    const ux = -rz * fwd[1], uy = rz * fwd[0] - rx * fwd[2], uz = rx * fwd[1];
+
+    const fov = Math.min(W, H) * 0.78;
+    const hw = W * 0.5, hh = H * 0.5;
+
+    function proj(pt) {
+      const x = (pt[0] - cx0) * sc;
+      const y = (pt[2] - cz0) * sc; // map ODE Z to screen Y for upright Lorenz butterfly & Aizawa sphere!
+      const z = (pt[1] - cy0) * sc;
+      const dx = x - camPos[0], dy = y - camPos[1], dz = z - camPos[2];
+      const zCam = dx * fwd[0] + dy * fwd[1] + dz * fwd[2];
+      if (zCam < 0.12) return null;
+      const inv = fov / zCam;
+      return [hw + (dx * rx + dz * rz) * inv, hh - (dx * ux + dy * uy + dz * uz) * inv, zCam];
+    }
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineCap = 'round';
+    const glow = state.glow;
+
+    // Draw all 260 silky phase-space ribbons
+    for (let i = 0; i < ribbons.length; i++) {
+      const rb = ribbons[i];
+      const h = rb.hist;
+      if (h.length < 2) continue;
+
+      const lastSpd = rb.spds[rb.spds.length - 1] / sys.speedNorm;
+      const u = Math.min(1, lastSpd);
+      let hue;
+      if (state.velColor) {
+        // Deep violet (slow) -> electric cyan (mid) -> champagne gold / magenta (fast)
+        hue = (195 + u * 195) % 360;
+      } else {
+        hue = (rb.hueBase + 190) % 360;
+      }
+
+      // Draw ribbon in 3 smooth tapered segments for glowing comet-like flow
+      const n = h.length;
+      const segs = 3;
+      for (let s = 0; s < segs; s++) {
+        const i0 = Math.floor((s / segs) * (n - 1));
+        const i1 = Math.floor(((s + 1) / segs) * (n - 1));
+        const fade = ((s + 1) / segs);
+        ctx.strokeStyle = `hsla(${hue.toFixed(0)}, 92%, ${(54 + fade * 20).toFixed(0)}%, ${(fade * 0.34 * glow).toFixed(3)})`;
+        ctx.lineWidth = 0.7 + fade * 1.1;
+        ctx.beginPath();
+        let started = false;
+        for (let k = i0; k <= i1; k++) {
+          const p = proj(h[k]);
+          if (!p) continue;
+          if (!started) { ctx.moveTo(p[0], p[1]); started = true; } else ctx.lineTo(p[0], p[1]);
+        }
+        ctx.stroke();
+      }
+    }
+
+    // Highlight Butterfly-Effect Twin Trajectories (Gold vs Cyan!)
+    if (state.showTwin && twinA && twinB) {
+      const drawTwin = (rb, col, headCol) => {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        let started = false;
+        let lastP = null;
+        for (let k = 0; k < rb.hist.length; k++) {
+          const p = proj(rb.hist[k]);
+          if (!p) continue;
+          if (!started) { ctx.moveTo(p[0], p[1]); started = true; } else ctx.lineTo(p[0], p[1]);
+          lastP = p;
+        }
+        ctx.stroke();
+        if (lastP) {
+          const g = ctx.createRadialGradient(lastP[0], lastP[1], 0, lastP[0], lastP[1], 14);
+          g.addColorStop(0, '#ffffff');
+          g.addColorStop(0.4, headCol);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath(); ctx.arc(lastP[0], lastP[1], 14, 0, Math.PI * 2); ctx.fill();
+        }
+      };
+      drawTwin(twinA, 'rgba(255, 198, 102, 0.92)', '#ffbe6b');
+      drawTwin(twinB, 'rgba(108, 229, 255, 0.92)', '#6ce5ff');
+    }
+
+    ctx.restore();
+  }
+
+  // Orbit interaction
+  let dragging = false, lastX = 0, lastY = 0;
+  canvas.addEventListener('pointerdown', e => {
+    dragging = true; lastX = e.clientX; lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    state.targetYaw -= (e.clientX - lastX) * 0.0065;
+    state.targetPitch = Math.max(-1.38, Math.min(1.38, state.targetPitch + (e.clientY - lastY) * 0.0055));
+    lastX = e.clientX; lastY = e.clientY;
+  });
+  canvas.addEventListener('pointerup', () => { dragging = false; });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    state.targetZoom = Math.max(0.45, Math.min(2.6, state.targetZoom - e.deltaY * 0.0008));
+  }, { passive: false });
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('hud-hidden');
+    else if (e.key === ' ') {
+      e.preventDefault();
+      state.paused = !state.paused;
+      document.getElementById('chkPause').checked = state.paused;
+    }
+  });
+
+  // Web Audio Chaos Harp (tracks twin Butterfly trajectories in 3D!)
+  let audioCtx = null, audioEnabled = false, masterGain = null;
+  let oscA = null, oscB = null, padOsc = null;
+  const PENTA = [196.0, 220.0, 261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33];
+
+  function toggleAudio() {
+    const btn = document.getElementById('btnAudio');
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.0001;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 920;
+      lp.connect(masterGain); masterGain.connect(audioCtx.destination);
+
+      padOsc = audioCtx.createOscillator();
+      oscA = audioCtx.createOscillator();
+      oscB = audioCtx.createOscillator();
+      const gP = audioCtx.createGain(), gA = audioCtx.createGain(), gB = audioCtx.createGain();
+      padOsc.type = 'sine'; padOsc.frequency.value = 98.0; gP.gain.value = 0.14;
+      oscA.type = 'triangle'; oscA.frequency.value = 261.63; gA.gain.value = 0.06;
+      oscB.type = 'sine'; oscB.frequency.value = 392.0; gB.gain.value = 0.06;
+      padOsc.connect(gP); gP.connect(lp);
+      oscA.connect(gA); gA.connect(lp);
+      oscB.connect(gB); gB.connect(lp);
+      padOsc.start(); oscA.start(); oscB.start();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audioEnabled = !audioEnabled;
+    btn.classList.toggle('active', audioEnabled);
+    masterGain.gain.setTargetAtTime(audioEnabled ? 0.26 : 0.0001, audioCtx.currentTime, 0.22);
+  }
+
+  // UI wiring
+  document.querySelectorAll('.topbar [data-sys]').forEach(btn => {
+    btn.addEventListener('click', () => loadSystem(btn.dataset.sys));
+  });
+  document.getElementById('slSpeed').addEventListener('input', e => {
+    state.speed = parseFloat(e.target.value);
+    document.getElementById('valSpeed').textContent = state.speed.toFixed(1) + 'x';
+  });
+  document.getElementById('slLen').addEventListener('input', e => {
+    state.ribbonLen = parseInt(e.target.value, 10);
+    document.getElementById('valLen').textContent = String(state.ribbonLen);
+  });
+  document.getElementById('slParam').addEventListener('input', e => {
+    state.param = parseFloat(e.target.value);
+    document.getElementById('valParam').textContent = state.param.toFixed(2);
+  });
+  document.getElementById('slGlow').addEventListener('input', e => {
+    state.glow = parseFloat(e.target.value);
+    document.getElementById('valGlow').textContent = state.glow.toFixed(2);
+  });
+  document.getElementById('chkOrbit').addEventListener('change', e => { state.autoOrbit = e.target.checked; });
+  document.getElementById('chkVelColor').addEventListener('change', e => { state.velColor = e.target.checked; });
+  document.getElementById('chkTwin').addEventListener('change', e => { state.showTwin = e.target.checked; });
+  document.getElementById('chkPause').addEventListener('change', e => { state.paused = e.target.checked; });
+  document.getElementById('btnButterfly').addEventListener('click', spawnButterflyPair);
+  document.getElementById('btnAudio').addEventListener('click', toggleAudio);
+  document.getElementById('btnHud').addEventListener('click', () => document.body.classList.add('hud-hidden'));
+  document.getElementById('btnHudRestore').addEventListener('click', () => document.body.classList.remove('hud-hidden'));
+  document.getElementById('btnPng').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = `attractor_${state.sysKey}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+
+  // Main loop
+  let lastT = performance.now();
+  const statDiv = document.getElementById('statDiv');
+
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+
+    if (state.autoOrbit && !dragging) {
+      state.targetYaw += dt * 0.22;
+    }
+    state.yaw += (state.targetYaw - state.yaw) * 0.12;
+    state.pitch += (state.targetPitch - state.pitch) * 0.12;
+    state.zoom += (state.targetZoom - state.zoom) * 0.12;
+
+    if (!state.paused) {
+      advanceRibbons(state.speed);
+    }
+
+    if (twinA && twinB) {
+      const sys = SYSTEMS[state.sysKey];
+      const d = Math.hypot(
+        twinA.pos[0] - twinB.pos[0],
+        twinA.pos[1] - twinB.pos[1],
+        twinA.pos[2] - twinB.pos[2]
+      ) * sys.scale;
+      statDiv.textContent = `|Δx| = ${d < 0.01 ? d.toFixed(4) : d.toFixed(2)}`;
+
+      if (audioEnabled && audioCtx) {
+        const iA = Math.min(PENTA.length - 1, Math.max(0, Math.floor((twinA.pos[0] * sys.scale + 1.2) * 3.5)));
+        const iB = Math.min(PENTA.length - 1, Math.max(0, Math.floor((twinB.pos[1] * sys.scale + 1.2) * 3.5)));
+        const t = audioCtx.currentTime;
+        oscA.frequency.setTargetAtTime(PENTA[iA], t, 0.16);
+        oscB.frequency.setTargetAtTime(PENTA[iB] * 1.5, t, 0.16);
+      }
+    }
+
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  loadSystem('aizawa');
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
